@@ -205,6 +205,18 @@ for(const [a,b,o] of COMBOS)def(pk(a,b),{cost:40,...o});
 // moves choose what they leave on the floor: ess {hit: amount where it lands, rad: spread, trail: poured along the path}
 Object.assign(S['water+water'],{n:'Surge',ess:{trail:.018,rad:1.4,hit:1.2},d:'A wave that floods the ground along its whole path. Follow it with lightning.'});
 S['fire+fire'].ess={hit:1.3,rad:1.2};
+// combo casts (two different elements): each pair has its own move too
+const CMB=[['fire','earth','magma','Magma wave','A low wave of molten rock rolls along the ground, launching whoever it hits and leaving the ground burning behind it.'],
+ ['fire','water','geyser','Geyser','The ground bubbles under your target, then a scalding column of steam blasts them into the air and leaves a steam cloud.'],
+ ['fire','air','tornado','Fire tornado','A spinning column of flame drifts after your target, pulling in and burning anyone it catches.'],
+ ['fire','lightning','beam','Plasma beam','A quick charge, then a searing beam that pierces everyone in a line.'],
+ ['water','air','glacier','Glacier','A line of ice crystals races along the ground, freezing whoever it touches and icing the floor.'],
+ ['water','lightning','cloud','Thunderhead','A rain cloud gathers over your target and follows them, soaking them and calling down four lightning strikes. Soaked targets take more.'],
+ ['water','earth','sink','Quicksand','A mud pit opens under your target and drags everything toward its middle, then leaves mud behind.'],
+ ['air','lightning','chain','Chain lightning','A bolt that leaps from enemy to enemy, hitting up to four.'],
+ ['air','earth','sand','Sandstorm','A wide blast of sand at close range that hurls enemies back and scours away their spells.'],
+ ['lightning','earth','magnet','Magnet pull','A magnetic tether that yanks your target right up to you, ready for a combo.']];
+for(const [a,b,h,n,d] of CMB)Object.assign(S[pk(a,b)],{heavy:h,n,d});
 // heavy casts (same element twice): each element has its own move instead of a bigger ball
 Object.assign(S['fire+fire'],{n:'Meteor',spd:215,r:24,dmg:20,heavy:'fire',d:'A huge, slow fireball that sinks as it flies and explodes on whatever it touches: a fighter, a wall, the ground. The blast hits everyone nearby and leaves the ground burning.'});
 Object.assign(S['water+water'],{n:'Tidal wave',heavy:'water',d:'A wall of water rolls out in front of you, carrying anyone it catches, then crashes down and floods the area.'});
@@ -1499,7 +1511,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 /* ================= effects ================= */
 function burst(x,y,h,cols,n,sp,up=.3,grav=1){for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*7,s=sp*(.3+Math.random());parts.push({x,y,h,vx:Math.cos(a)*s,vy:Math.sin(a)*s,vh:(Math.random()-up)*sp,t:.45+Math.random()*.45,m:.9,c:C3(cols[i%cols.length]),g:grav})}}
 function txt(x,y,h,s,c,bg){texts.push({x,y,h,s,c,t:bg?1.3:.85,m:bg?1.3:.85,big:bg})}
-function inside(x,y,m){const d=Math.hypot(x,y),lim=AR-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
+function inside(x,y,m){const d=Math.hypot(x,y),lim=(mode==='boss'?BOUND.boss:AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
 function addField(k,x,y){[x,y]=inside(x,y,25);const F=FIELD[k],z={k,x,y,r:F.r,t:F.t,m:F.t};z.mesh=fieldMesh(z);fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
 function dmgF(f,d,src,quiet){if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){f.hurt=.2;f.hitN=(f.hitN||0)+1;txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
 function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt(f.x,f.y,f.z+BODY+40,'Interrupted!','#ffd27a',true);if(by)by.st.intr++}}
@@ -1769,6 +1781,169 @@ const HEAVY={
  // AIR: three quick bullets, one after another, each aimed at the target as it fires
  air(f,o,sp){heavies.push({k:'burst',o:f,tg:o,n:3,t:0});castFX(f,'#bff7ea')}
 };
+/* ----- combo casts: every two-element mix gets its own move ----- */
+const HK={};
+function cDmg(f,t,d){dmgF(t,d*(t.guard?.6:1)*(f.foe?.5:1),f)}
+function dodged(t){if(t.dashT>0){t.st&&t.st.dodges++;txt(t.x,t.y,t.z+BODY+30,'Dodged','#ffffff');return true}return false}
+const tgtOf=(f,o)=>o&&o!==dummyT&&o.hp>0?o:null;
+const gzOf=f=>f.onG?f.z:Math.max(0,f.z-200);
+const glowM=(c,o=.8,add)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
+function aimPoint(f,o,maxR,lead){const t=tgtOf(f,o);let x,y;if(t){x=t.x+t.vx*(lead||0);y=t.y+t.vy*(lead||0)}else{x=f.x+Math.cos(f.face)*maxR*.75;y=f.y+Math.sin(f.face)*maxR*.75}
+ const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy)||1;if(d>maxR){x=f.x+dx/d*maxR;y=f.y+dy/d*maxR}if(mode!=='parkour')[x,y]=inside(x,y,20);return[x,y]}
+function addH(H){if(H.m)scene.add(H.m);heavies.push(H);return H}
+function killH(H){if(H.m){scene.remove(H.m);disposeObj(H.m)}H.dead=true}
+const rad=t=>t.rad||FR;
+// the first enemy along an aim: the target if it's in reach, else the nearest in a cone
+function pickIn(f,o,a,R,cone){const t=tgtOf(f,o);if(t&&Math.hypot(t.x-f.x,t.y-f.y)<R+rad(t))return t;let best=null,bd=1e9;
+ for(const e of enemiesOf(f)){const d=Math.hypot(e.x-f.x,e.y-f.y);if(d>R+rad(e))continue;if(Math.abs(angDiff(Math.atan2(e.y-f.y,e.x-f.x),a))>cone)continue;if(d<bd){bd=d;best=e}}return best}
+
+// FIRE+EARTH, Magma wave: a low molten wave that rolls along the ground, launches what it hits and leaves the ground burning
+HEAVY.magma=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group();
+ // a churning ridge of molten lumps with dark crust riding on it
+ const lumps=[],lg=new THREE.IcosahedronGeometry(1,1);for(let i=0;i<13;i++){const r=new THREE.Mesh(lg,toon(i%2?'#d8360a':'#f2561a',{emissive:i%2?'#5a0e00':'#6a1a00'}));m.add(r);lumps.push({r,u:i/12-.5,ph:Math.random()*6,s:.8+Math.random()*.4})}
+ const rocks=[];for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),toon(i%3?'#2e1a12':'#4a2a18'));m.add(r);rocks.push({r,u:Math.random()-.5,v:Math.random(),ph:Math.random()*6,s:.6+Math.random()*.7})}
+ const body=null,glowL=null;
+ addH({k:'magma',o:f,z:gzOf(f),x:f.x+Math.cos(a)*36,y:f.y+Math.sin(a)*36,a,d:0,len:320,wd:160,spd:260,m,lumps,rocks,hit:new Set(),lastF:-99});castFX(f,'#ff6a1f')};
+HK.magma=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
+ if(H.crash==null){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;const hh=34+40*clamp(H.d/90,0,1);
+  for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const rx=t.x-H.x,ry=t.y-H.y,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;
+   if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,17);t.burn=Math.max(t.burn,2.5);
+    if(!t.guard&&!t.boss){t.vx+=ca*380;t.vy+=sa*380;t.vz=Math.max(t.vz,300);t.onG=false}if(!t.guard){t.stun=Math.max(t.stun,.5);interrupt(t,f)}
+    burst(t.x,t.y,t.z+20,['#ff6a1f','#ffd04a','#3a2218'],24,300);txt(t.x,t.y,t.z+BODY+40,'Scorched!','#ff7a2e',true);impact(.5)}}
+  if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;H.side=-(H.side||-1);const k=.3*H.side;addField('magma',H.x-ca*26-sa*k*H.wd,H.y-sa*26+ca*k*H.wd)}
+  for(const w of walls){if(w.gone||w.up<.5||w.o===f)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
+   if(w.el==='water'){addField('steam',H.x,H.y);wallDamage(w,999);txt(H.x,H.y,90,'Hiss!','#eaf6ff',true)}else wallDamage(w,30);H.crash=0;break}}
+  if(Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20&&mode!=='parkour'||H.d>=H.len)H.crash=0;
+  H.m.position.copy(W3(H.x,H.y,H.z));H.m.rotation.y=-H.a+Math.PI/2;
+  for(const q of H.lumps){q.ph+=dt*(6+q.s*3);const w=H.wd/12*1.25*q.s,h=hh*(.62+.22*Math.sin(q.ph))*q.s;q.r.scale.set(w*K,h*K,w*1.2*K);q.r.position.set(q.u*H.wd*K,h*K*.55,Math.sin(q.ph*.7)*6*K);q.r.rotation.set(q.ph*.6,q.ph*.4,0)}
+  // dark crust chunks tumbling over the back and crest of the wave
+  for(const q of H.rocks){q.ph+=dt*7;q.v=(q.v+dt*1.4)%1;const x=-1.2+q.v*1.7,y=x<.3?(.35+.65*(x+1.2)/1.5):1-(x-.3)*1.2;q.r.scale.setScalar((7+3*Math.sin(q.ph))*q.s*K);q.r.position.set(q.u*H.wd*K,hh*K*Math.max(.15,y)*.9,-x*hh*K*.5);q.r.rotation.set(q.ph,q.ph*.7,0)}
+  if(Math.random()<.9)burst(H.x+ca*6-sa*(Math.random()-.5)*H.wd,H.y+sa*6+ca*(Math.random()-.5)*H.wd,hh,['#ffd04a','#ff6a1f'],3,160,.7)}
+ else{H.crash+=dt;const u=clamp(H.crash/.35,0,1);H.m.scale.set(1,Math.max(.02,1-u),1);if(H.crash<dt*1.5){E.flame(W3(H.x,H.y,16),2);shock(H.x,H.y,3,'#ff7a2e',H.wd*K*1.1,true,.45)}if(u>=1)killH(H)}};
+
+// FIRE+WATER, Geyser: the ground bubbles under the target, then a scalding column blasts them skyward
+HEAVY.geyser=(f,o,sp)=>{const [x,y]=aimPoint(f,o,300,.45),t=tgtOf(f,o),z=t&&t.onG?t.z:gzOf(f);f.face=Math.atan2(y-f.y,x-f.x);const m=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.55,1,32),glowM('#eaf6ff',0));ring.rotation.x=-Math.PI/2;ring.position.y=.05;m.add(ring);
+ const col=new THREE.Mesh(new THREE.CylinderGeometry(.62,1,1,18,1,true),glowM('#f6fbff',.8));col.visible=false;m.add(col);
+ const core=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,1,12,1,true),glowM('#bfe6ff',.9));core.visible=false;m.add(core);
+ m.position.copy(W3(x,y,z+1));addH({k:'geyser',o:f,x,y,z,t:0,m,ring,col,core,R:72});castFX(f,'#dff2ff')};
+HK.geyser=(H,f,dt)=>{H.t+=0;const T0=.6;
+ if(H.t<T0){H.ring.material.opacity=Math.min(.85,H.t*2.4);H.ring.scale.setScalar((H.R+Math.sin(H.t*34)*6)*K);if(Math.random()<.8)burst(H.x+(Math.random()-.5)*H.R*1.4,H.y+(Math.random()-.5)*H.R*1.4,H.z+3,['#ffffff','#bfe6ff'],2,90,.9)}
+ else{if(!H.fired){H.fired=true;H.col.visible=H.core.visible=true;
+   for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>90||dodged(t))continue;cDmg(f,t,16);t.wet=3;t.burn=0;
+    if(!t.guard&&!t.boss){t.vz=Math.max(t.vz,600);t.onG=false;t.vx*=.3;t.vy*=.3}if(!t.guard){t.stun=Math.max(t.stun,.7);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+44,'Geyser!','#eaf6ff',true)}
+   addField('steam',H.x,H.y);E.splash(W3(H.x,H.y,20),2.6);shock(H.x,H.y,3,'#eaf6ff',4,true,.5);impact(.8)}
+  const u=(H.t-T0)/.8,h=260*Math.min(1,u*6);H.col.scale.set(H.R*K*.8,h*K,H.R*K*.8);H.col.position.y=h*K/2;H.core.scale.set(H.R*K*.8,h*K*1.04,H.R*K*.8);H.core.position.y=h*K*.52;
+  H.col.material.opacity=.8*(1-u);H.core.material.opacity=.9*(1-u);H.ring.material.opacity=.85*(1-u);
+  if(u<.7)burst(H.x,H.y,H.z+h,['#ffffff','#dff2ff'],5,260,.2,.4);if(u>=1)killH(H)}};
+
+// FIRE+AIR, Fire tornado: a spinning column of flame that drifts after the target, drawing in and burning whoever it catches
+HEAVY.tornado=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group(),rings=[];
+ for(let i=0;i<6;i++){const r0=(14+i*6)*K,h=20*K,c=new THREE.Mesh(new THREE.CylinderGeometry(r0+6*K,r0,h,16,1,true),glowM(i%2?'#ff9a1a':i%3?'#ff4a0a':'#d42a00',.78));c.position.y=h/2+i*h*.92;m.add(c);rings.push(c)}
+ addH({k:'tornado',o:f,tg:tgtOf(f,o),z:gzOf(f),x:f.x+Math.cos(a)*50,y:f.y+Math.sin(a)*50,a,t:0,life:2.8,tick:0,m,rings});castFX(f,'#ff7a2e')};
+HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.atan2(T.y-H.y,T.x-H.x);H.a+=clamp(angDiff(want,H.a),-1.6*dt,1.6*dt)}
+ H.x+=Math.cos(H.a)*175*dt;H.y+=Math.sin(H.a)*175*dt;if(mode!=='parkour')[H.x,H.y]=inside(H.x,H.y,30);
+ const R=48,fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):clamp(H.t/.2,0,1);H.tick-=dt;
+ for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130)continue;
+  if(!t.boss&&!t.guard){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;t.vz=Math.max(t.vz,90)}
+  if(H.tick<=0){cDmg(f,t,5);t.burn=Math.max(t.burn,1.5);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
+ if(H.tick<=0)H.tick=.24;
+ for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&w.el==='water'&&wallTouch(w,H.x,H.y,30,R)){addField('steam',H.x,H.y);txt(H.x,H.y,90,'Snuffed!','#eaf6ff',true);H.t=H.life}
+ H.m.position.copy(W3(H.x,H.y,H.z));H.rings.forEach((c,i)=>{c.rotation.y+=dt*(8+i*2.5)*(i%2?-1:1);c.position.x=Math.sin(H.t*6+i)*3*K*i;c.scale.setScalar(Math.max(.01,fade));c.material.opacity=.78*fade});
+ if(Math.random()<.9)burst(H.x,H.y,H.z+10+Math.random()*100,['#ff6a1f','#ffd04a','#ffffff'],3,170,.9);if(H.t>=H.life)killH(H)};
+
+// FIRE+LIGHTNING, Plasma beam: a short charge, then a searing beam that pierces everyone in its line
+HEAVY.beam=(f,o,sp)=>{const m=new THREE.Group();const orb=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),glowM('#ff8ae8',.9,true));m.add(orb);
+ addH({k:'beam',o:f,tg:o,t:0,m,orb});castFX(f,'#ff6ad5')};
+HK.beam=(H,f,dt)=>{const T=tgtOf(f,H.tg),a=aimAt(f,H.tg);if(!H.fired)f.face=a;const hx=f.x+Math.cos(f.face)*30,hy=f.y+Math.sin(f.face)*30,hh=f.z+PH+6;
+ if(H.t<.2){if(f.hp<=0||f.stun>0){killH(H);return}H.orb.position.copy(W3(hx,hy,hh));H.orb.scale.setScalar((4+H.t*60)*K);if(Math.random()<.8)bolt(W3(hx,hy,hh),W3(hx+(Math.random()-.5)*40,hy+(Math.random()-.5)*40,hh+(Math.random()-.5)*40),'#ffd0f4',.025,.06,.8,5);return}
+ if(!H.fired){H.fired=true;let L=470;const ca=Math.cos(f.face),sa=Math.sin(f.face),th=mode==='boss'&&T?T.z+PH:hh,slope=(th-hh)/Math.max(60,Math.hypot((T||f).x-f.x,(T||f).y-f.y));
+  for(let d=0;d<L;d+=12){const x=hx+ca*d,y=hy+sa*d,h=hh+slope*d;const w=walls.find(w=>!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,x,y,h,8));if(w){wallDamage(w,40);L=d;break}}
+  for(const t of enemiesOf(f)){const rx=t.x-hx,ry=t.y-hy,fw=rx*ca+ry*sa,lat=Math.abs(-rx*sa+ry*ca);if(fw<-10||fw>L+rad(t)||lat>24+rad(t))continue;const bh=hh+slope*fw;if(bh<t.z-10||bh>t.z+(t.tall||BODY)+30)continue;if(dodged(t))continue;
+   cDmg(f,t,22);t.burn=Math.max(t.burn,1.2);if(!t.guard&&!t.boss){t.vx+=ca*320;t.vy+=sa*320}if(!t.guard){t.stun=Math.max(t.stun,.4);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6ad5','#ffffff','#ffd04a'],26,320);txt(t.x,t.y,t.z+BODY+40,'Seared!','#ff8ae8',true)}
+  const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);g.position.copy(W3(hx,hy,hh));g.rotation.y=-f.face;inner.rotation.z=Math.atan(slope);
+  const outer=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,14,1,true),glowM('#ff5ad0',.75,true)),core=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10,1,true),glowM('#ffffff',.95,true));
+  for(const [c,r] of[[outer,15],[core,6]]){c.rotation.z=Math.PI/2;c.scale.set(r*K,L*K,r*K);c.position.x=L*K/2;inner.add(c)}
+  H.m.add(g);H.g=g;H.outer=outer;H.core=core;H.L=L;H.orb.scale.setScalar(16*K);const ex=hx+ca*L,ey=hy+sa*L,eh=hh+slope*L;burst(ex,ey,eh,['#ff6ad5','#ffffff'],30,360);shock(ex,ey,eh,'#ff8ae8',2.4,false,.35);impact(.9);hitstop=Math.max(hitstop,.05)}
+ const u=(H.t-.2)/.38,fl=1+.25*Math.sin(H.t*90);H.outer.material.opacity=.75*(1-u);H.core.material.opacity=.95*(1-u);H.outer.scale.x=H.outer.scale.z=15*K*fl*(1-u*.6);H.orb.material.opacity=.9*(1-u);if(u>=1)killH(H)};
+
+// WATER+AIR, Glacier: a line of ice crystals races along the ground, freezing what it touches and icing the floor
+HEAVY.glacier=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;addH({k:'glacier',o:f,a,x:f.x+Math.cos(a)*30,y:f.y+Math.sin(a)*30,z:gzOf(f),d:0,len:380,spd:640,m:new THREE.Group(),hit:new Set(),lastC:-99,lastF:-99,cr:[],hold:0});castFX(f,'#bfeaff')};
+HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
+ if(H.d<H.len){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;let stop=mode!=='parkour'&&Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20;
+  for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,H.x,H.y,H.z+20,16)){w.el==='fire'?(wallDamage(w,999),addField('steam',H.x,H.y)):wallDamage(w,30);stop=true}
+  if(stop)H.d=H.len;
+  if(H.d-H.lastC>20){H.lastC=H.d;for(let j=0;j<2;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(1,1,5),toon(j?'#e8f8ff':'#9fdcff',{transparent:true,opacity:.92}));const lat=(Math.random()-.5)*44,hgt=26+Math.random()*34;
+   c.position.copy(W3(H.x-sa*lat,H.y+ca*lat,H.z));c.rotation.set((Math.random()-.5)*.7,Math.random()*3,(Math.random()-.5)*.7);c.userData={h:hgt,w:7+Math.random()*6,u:0};c.scale.set(.01,.01,.01);H.m.add(c);H.cr.push(c)}
+   burst(H.x,H.y,H.z+8,['#e8f8ff','#9fdcff'],4,150,.6)}
+  if(H.d-H.lastF>80){H.lastF=H.d;addField('ice',H.x,H.y)}
+  for(const t of enemiesOf(f)){if(H.hit.has(t))continue;if(Math.hypot(t.x-H.x,t.y-H.y)>34+rad(t)||t.z-H.z>70)continue;H.hit.add(t);if(dodged(t))continue;
+   cDmg(f,t,12);t.stun=Math.max(t.stun,t.boss?.3:t.guard?.4:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
+ else H.hold+=dt;
+ for(const c of H.cr){const d=c.userData;d.u=Math.min(1,d.u+dt*9);const s=H.hold>.9?clamp(1-(H.hold-.9)/.35,0,1):1;c.scale.set(d.w*K*s,d.h*K*d.u*s,d.w*K*s);c.position.y=H.z*K+d.h*K*d.u*s*.42}
+ if(H.hold>1.3)killH(H)};
+
+// WATER+LIGHTNING, Thunderhead: a rain cloud gathers over the target and follows them, soaking them and calling down strikes
+HEAVY.cloud=(f,o,sp)=>{const t=tgtOf(f,o),[x,y]=aimPoint(f,o,320,0),m=new THREE.Group();
+ for(let i=0;i<9;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshToonMaterial({color:i%3?'#3e4458':'#565d76',gradientMap:gm,transparent:true,opacity:0}));const a=i*.7,r=i?22+Math.random()*30:0;s.position.set(Math.cos(a)*r*K,(Math.random()-.5)*12*K,Math.sin(a)*r*K);s.scale.setScalar((20+Math.random()*16)*K);m.add(s)}
+ addH({k:'cloud',o:f,tg:t,x,y,z:t&&t.onG?t.z:gzOf(f),t:0,life:3.4,next:.55,n:0,m,pend:null});castFX(f,'#7fb2ff')};
+HK.cloud=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const dx=T.x-H.x,dy=T.y-H.y,d=Math.hypot(dx,dy);if(d>4){const s=Math.min(d,135*dt);H.x+=dx/d*s;H.y+=dy/d*s}if(T.onG)H.z+=(T.z-H.z)*Math.min(1,dt*3)}
+ const fade=H.t>H.life-.5?clamp((H.life-H.t)/.5,0,1):clamp(H.t/.35,0,1),ch=H.z+220;H.m.position.copy(W3(H.x,H.y,ch));H.m.rotation.y+=dt*.4;H.m.children.forEach(s=>s.material.opacity=.88*fade);
+ for(let i=0;i<4&&parts.length<MAXP;i++)parts.push({x:H.x+(Math.random()-.5)*110,y:H.y+(Math.random()-.5)*110,h:ch-15,vx:0,vy:0,vh:-620,t:.34,m:.34,c:C3('#8fc4ff'),g:0});
+ for(const t of enemiesOf(f))if(Math.hypot(t.x-H.x,t.y-H.y)<80+rad(t))t.wet=Math.max(t.wet||0,2);
+ if(!H.pend&&H.n<4&&H.t>=H.next){const px=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.x+T.vx*.2:H.x,py=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.y+T.vy*.2:H.y;
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.6,1,28),glowM('#ffe83a',.0,true));ring.rotation.x=-Math.PI/2;ring.position.copy(W3(px,py,H.z+1.5));ring.scale.setScalar(44*K);scene.add(ring);H.pend={x:px,y:py,t:0,ring}}
+ if(H.pend){const P2=H.pend;P2.t+=dt;P2.ring.material.opacity=Math.min(.9,P2.t*4);if(P2.t>=.3){scene.remove(P2.ring);disposeObj(P2.ring);H.pend=null;H.n++;H.next=H.t+.62;
+  for(let i=0;i<3;i++)bolt(W3(P2.x+(Math.random()-.5)*30,P2.y+(Math.random()-.5)*30,ch),W3(P2.x,P2.y,H.z+2),i?'#ffe83a':'#ffffff',.07,.28,.9,12);
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?1.4:1;cDmg(f,t,8*wet);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
+  shock(P2.x,P2.y,3,'#ffe83a',2.2,true,.3);impact(.45)}}
+ if(H.t>=H.life&&!H.pend)killH(H)};
+
+// WATER+EARTH, Quicksand: a mud pit opens under the target and drags everything toward its middle
+HEAVY.sink=(f,o,sp)=>{const [x,y]=aimPoint(f,o,280,.3),t=tgtOf(f,o),z=t&&t.onG?t.z:gzOf(f),m=new THREE.Group();
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(1,36),new THREE.MeshToonMaterial({color:'#5a3c22',gradientMap:gm,transparent:true,opacity:.95}));disc.rotation.x=-Math.PI/2;m.add(disc);
+ const sw=new THREE.Mesh(new THREE.RingGeometry(.35,.5,36,1,0,4.4),glowM('#8a6440',.9));sw.rotation.x=-Math.PI/2;sw.position.y=.02;m.add(sw);
+ const sw2=sw.clone();sw2.material=sw.material.clone();sw2.scale.setScalar(1.6);m.add(sw2);
+ m.position.copy(W3(x,y,z+1.2));addH({k:'sink',o:f,x,y,z,t:0,life:3.4,R:90,m,disc,sw,sw2});castFX(f,'#8a6440')};
+HK.sink=(H,f,dt)=>{const grow=clamp(H.t/.18,0,1),fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):1,R=H.R*grow;H.disc.scale.setScalar(Math.max(.01,R*K*fade));H.sw.scale.setScalar(Math.max(.01,R*K*fade));H.sw2.scale.setScalar(Math.max(.01,R*K*.6*fade));H.sw.rotation.z+=dt*2.2;H.sw2.rotation.z-=dt*3.1;
+ if(!H.erupt&&H.t>=.18){H.erupt=true;for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,8);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
+ if(H.erupt)for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>24)continue;t.slow=Math.max(t.slow||0,.4);
+  if(!t.boss){const k=(t.guard?.4:1)*(.35+.65*d/R);t.vx+=dx/(d||1)*520*k*dt;t.vy+=dy/(d||1)*520*k*dt;t.vx*=Math.exp(-2.5*dt);t.vy*=Math.exp(-2.5*dt)}
+  dmgF(t,4*dt*(f.foe?.5:1),f,true);if(Math.random()<.2)burst(t.x,t.y,4,['#5a3c22'],2,80,.8)}
+ if(H.t>=H.life){addField('mud',H.x,H.y);killH(H)}};
+
+// AIR+LIGHTNING, Chain lightning: a bolt that leaps from enemy to enemy, up to four of them
+HEAVY.chain=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const first=pickIn(f,o,a,380,.9);
+ const hx=f.x+Math.cos(a)*28,hy=f.y+Math.sin(a)*28,hh=f.z+PH;castFX(f,'#bff3ff');
+ if(!first){for(let i=0;i<2;i++)bolt(W3(hx,hy,hh),W3(f.x+Math.cos(a)*240,f.y+Math.sin(a)*240,hh-20+Math.random()*40),'#bff3ff',.05,.25,.9,10);return}
+ addH({k:'chain',o:f,t:0,i:0,next:first,prev:{x:hx,y:hy,z:hh},hit:new Set()})};
+HK.chain=(H,f,dt)=>{if(H.t<H.i*.09)return;const T=H.next;if(!T||T.hp<=0||H.i>=4){H.dead=true;return}
+ const tp=W3(T.x,T.y,T.z+(T.tall||BODY)*.6),pp=W3(H.prev.x,H.prev.y,H.prev.z);for(let i=0;i<3;i++)bolt(pp,tp,i?'#7fdcff':'#ffffff',.06,.3,.9,11);
+ H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?1.3:1;cDmg(f,T,13*Math.pow(.8,H.i)*wet);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
+ H.prev={x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6};H.i++;let best=null,bd=230;for(const e of enemiesOf(f)){if(H.hit.has(e))continue;const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;best=e}}H.next=best;if(!best)H.dead=true};
+
+// AIR+EARTH, Sandstorm: a wide blast of sand at close range that hurls enemies back and scours away their spells
+HEAVY.sand=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const R=215,half=.72,m=new THREE.Group(),g=new THREE.Group();
+ const fan=new THREE.Mesh(new THREE.CircleGeometry(1,28,-half,2*half),glowM('#e0c088',.55));fan.rotation.x=-Math.PI/2;g.add(fan);g.rotation.y=-a;m.add(g);m.position.copy(W3(f.x,f.y,f.z+14));
+ for(let i=0;i<80&&parts.length<MAXP;i++){const aa=a+(Math.random()*2-1)*half,s=320+Math.random()*460;parts.push({x:f.x+Math.cos(aa)*20,y:f.y+Math.sin(aa)*20,h:f.z+8+Math.random()*55,vx:Math.cos(aa)*s,vy:Math.sin(aa)*s,vh:(Math.random()-.3)*140,t:.45,m:.45,c:C3(Math.random()<.5?'#e0c088':'#b88a50'),g:0})}
+ for(const t of enemiesOf(f)){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
+  cDmg(f,t,11);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
+ for(const p of proj)if(!p.dead&&team(p.o)!==team(f)){const dx=p.x-f.x,dy=p.y-f.y;if(Math.hypot(dx,dy)<R&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.1){p.dead=true;burst(p.x,p.y,p.h,['#e0c088'],10,160)}}
+ if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts){const dx=b.x-f.x,dy=b.y-f.y;if(!b.dead&&Math.hypot(dx,dy)<R&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.1)b.dead=true}
+ for(const w of walls)if(!w.gone&&w.o!==f){const dx=w.x-f.x,dy=w.y-f.y;if(Math.hypot(dx,dy)<R+40&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.2)wallDamage(w,22)}
+ addH({k:'sandfan',o:f,t:0,m,fan,R});impact(.6);castFX(f,'#e0c088')};
+HK.sandfan=(H,f,dt)=>{const u=clamp(H.t/.4,0,1);H.fan.scale.setScalar(Math.max(.01,H.R*K*(.3+.7*Math.sqrt(u))));H.fan.material.opacity=.55*(1-u);if(u>=1)killH(H)};
+
+// LIGHTNING+EARTH, Magnet pull: a magnetic tether that yanks the target right up to you
+HEAVY.magnet=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const T=pickIn(f,o,a,390,.8);castFX(f,'#9fb4ff');
+ if(!T){for(let i=0;i<2;i++)bolt(W3(f.x+Math.cos(a)*28,f.y+Math.sin(a)*28,f.z+PH),W3(f.x+Math.cos(a)*230,f.y+Math.sin(a)*230,f.z+PH),'#9fb4ff',.04,.25,.5,9);return}
+ addH({k:'magnet',o:f,T,t:0})};
+HK.magnet=(H,f,dt)=>{const T=H.T;if(!T||T.hp<=0||f.hp<=0){H.dead=true;return}const a=W3(f.x+Math.cos(f.face)*24,f.y+Math.sin(f.face)*24,f.z+PH),b=W3(T.x,T.y,T.z+(T.tall||BODY)*.55);
+ if(Math.random()<.9)bolt(a,b,Math.random()<.5?'#9fb4ff':'#ffe83a',.035,.06,.45,9);
+ if(!H.caught&&H.t>=.12){H.caught=true;if(dodged(T)){H.dead=true;return}cDmg(f,T,8);if(!T.guard||T.boss){T.stun=Math.max(T.stun,T.boss?.2:.8);interrupt(T,f)}txt(T.x,T.y,T.z+BODY+40,T.boss?'Magnetised!':'Pulled!','#9fb4ff',true);burst(T.x,T.y,T.z+30,['#9fb4ff','#ffe83a','#8a6440'],18,240)}
+ if(H.caught&&!T.boss&&!T.guard&&H.t<.5){const tx=f.x+Math.cos(f.face)*62,ty=f.y+Math.sin(f.face)*62,dx=tx-T.x,dy=ty-T.y,d=Math.hypot(dx,dy);if(d>8){const s=Math.min(d/.05,950);T.vx=dx/d*s;T.vy=dy/d*s;T.vz=Math.max(T.vz,60)}else{T.vx*=.3;T.vy*=.3}}
+ if(H.t>=.55){burst(T.x,T.y,T.z+30,['#9fb4ff','#ffffff'],10,180);H.dead=true}};
+
 function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Math.max(p.h,10);
  for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR)continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
   if(!t._hitBy||t._hitBy!==p){dmgF(t,p.dmg*k*(t.guard?.6:1),f);t.burn=Math.max(t.burn,2.5);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}}
@@ -1778,6 +1953,7 @@ function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Mat
  burst(p.x,p.y,h,['#ff6a1f','#ffd04a','#ffffff'],70,520);txt(p.x,p.y,h+70,'Meteor!','#ff7a2e',true);impact(1.1)}
 function heavyUpdate(dt){
  for(const H of heavies){const f=H.o;H.t+=dt;
+  if(HK[H.k]){if(!H.dead)HK[H.k](H,f,dt);continue}
   if(H.k==='burst'){
    if(f.hp<=0||f.stun>0){H.dead=true;continue}
    if(H.t>=.16*(3-H.n)){const a=aimAt(f,H.tg);f.face=a;
@@ -1850,7 +2026,7 @@ function heavyUpdate(dt){
     if(H.crash>.4){scene.remove(H.m);disposeObj(H.m);H.dead=true}}}
  }
  heavies=heavies.filter(H=>!H.dead)}
-function clearHeavies(){for(const H of heavies){if(H.m){scene.remove(H.m);disposeObj(H.m)}if(H.list)for(const s of H.list){if(s.spike){scene.remove(s.spike);disposeObj(s.spike)}scene.remove(s.crack);disposeObj(s.crack)}}heavies=[]}
+function clearHeavies(){for(const H of heavies){if(H.m){scene.remove(H.m);disposeObj(H.m)}if(H.pend&&H.pend.ring){scene.remove(H.pend.ring);disposeObj(H.pend.ring)}if(H.list)for(const s of H.list){if(s.spike){scene.remove(s.spike);disposeObj(s.spike)}scene.remove(s.crack);disposeObj(s.crack)}}heavies=[]}
 function castSpell(f,o,sp){
  if(sp.heavy){HEAVY[sp.heavy](f,o,sp);return}
  const n=sp.multi||1;
