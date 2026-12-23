@@ -902,7 +902,11 @@ function drawBoss(){
  hc.fillStyle='#140a0bdd';hc.fillRect(bx-3,by-3,bw+6,22);hc.fillStyle='#ffd1a8';hc.fillRect(bx,by,bw*Math.max(0,B.hpLag)/B.maxHp,16);hc.fillStyle='#d8344f';hc.fillRect(bx,by,bw*Math.max(0,B.hp)/B.maxHp,16);
  hc.fillStyle='#140a0b';hc.fillRect(bx+bw/2-1,by,2,16);
 }
+function angDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
 function pLocked(){return mode==='arena'?lockOn:multi()?!!tgt:false}
+function switchTarget(dir){if(!multi()||!tgt)return;const live=(mode==='horde'?foes:[boss]).filter(e=>e&&e.hp>0&&e!==tgt);if(!live.length)return;
+ const c=toScreen(tgt.x,tgt.y,tgt.z+40);let best=null,bd=1e9;for(const e of live){const q=toScreen(e.x,e.y,e.z+40);const dx=(q.x-c.x)*dir;if(dx<=4||!q.ok)continue;const sc=dx+Math.abs(q.y-c.y)*.5+Math.hypot(e.x-P.x,e.y-P.y)*.15;if(sc<bd){bd=sc;best=e}}
+ if(best){tgt=best;lockOn=true}}
 function toggleLock(){
  if(mode==='arena'){lockOn=!lockOn;if(!lockOn){cYaw=Math.atan2(cam.position.x-P.x*K,cam.position.z-P.y*K);cPitch=.3;camHold=.6}return}
  if(!multi())return;
@@ -911,7 +915,7 @@ function toggleLock(){
 }
 function startHorde(){
  if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='horde';solids=[];course.visible=false;state='play';ov.hidden=true;introT=0;
- P.x=0;P.y=60;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.42;camInit=true;lockOn=false;tgt=null;camHold=0;
+ P.x=0;P.y=60;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.3;camInit=true;lockOn=false;tgt=null;camHold=0;
  Object.assign(hz,{wave:0,kills:0,next:1.2});bigTxt('Survive','#ffe08a',1.2);netStarted();
 }
 // the player's corner, identical in every mode: name, health, segmented magic meter
@@ -1439,6 +1443,7 @@ addEventListener('keydown',e=>{
  if(state==='play'&&mode==='parkour'&&c==='KeyR'){if(!(NET.rm&&!NET.host))startParkour();return}
  if(state==='play'&&mode==='parkour'&&c==='KeyT'){toCheckpoint();return}
  if(state==='play'&&c==='Tab'){if(!e.repeat)toggleLock();return}
+ if(state==='play'&&multi()&&tgt&&(c==='KeyQ'||c==='KeyE')&&!e.repeat){switchTarget(c==='KeyE'?1:-1);return}
  if(c==='Escape'||c==='KeyP'){if(state==='play')pause(true);else if(state==='pause')pause(false);return}
  if(state!=='play')return;
  keys[c]=true;
@@ -1468,13 +1473,19 @@ function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(
 /* ================= fighters ================= */
 // who a swing is aimed at: the opponent in a 1v1 (or the lock-on target) if they're close enough to reach with a step
 const TRACK=150;
-function atkTarget(f){if(f.pup||f.foe||f.ally||f.boss)return null;const T=mode==='arena'?(f===P?A:f===A?P:null):(f===P?tgt:null);
+function atkTarget(f){if(f.pup||f.foe||f.ally||f.boss)return null;f.aimDir=null;
+ if(f===P&&multi()){const sx=f.ctl.mx,sy=f.ctl.my,stick=Math.hypot(sx,sy)>.3;
+  const dir=stick?Math.atan2(sy,sx):tgt&&tgt.hp>0?Math.atan2(tgt.y-f.y,tgt.x-f.x):f.face;f.aimDir=dir;
+  let best=null,bs=1e9;for(const e of(mode==='horde'?foes:[boss]))if(e&&e.hp>0&&Math.abs(e.z-f.z)<70){const d=Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR);if(d>TRACK)continue;
+   const da=Math.abs(angDiff(Math.atan2(e.y-f.y,e.x-f.x),dir));if(da>1.3)continue;const sc=d+da*85-(e===tgt&&!stick?60:0);if(sc<bs){bs=sc;best=e}}
+  return best}
+ const T=mode==='arena'?(f===P?A:f===A?P:null):(f===P?tgt:null);
  if(!T||T.hp<=0)return null;const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);return d<TRACK&&Math.abs(T.z-f.z)<70?T:null}
 function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=s;f.step=s;f.atkT=0;f.hit=false;f.buffer=false;
- const T=f.aimT=atkTarget(f);let lk=1;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}
+ const T=f.aimT=atkTarget(f);let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(s===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
 function upd(f,o,dt,free){
- if(f.pup){}else if(mode==='parkour'||(f===P&&!pLocked())){const mx=f.ctl.mx,my=f.ctl.my;if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))}else f.face=Math.atan2(o.y-f.y,o.x-f.x);
+ if(f.pup){}else if(mode==='parkour'||(f===P&&!pLocked())){const mx=f.ctl.mx,my=f.ctl.my;if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))}else if(!(f===P&&multi()&&f.atk>=0))f.face=Math.atan2(o.y-f.y,o.x-f.x);
  for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd'])f[k]=Math.max(0,f[k]-dt);
  f.mana=Math.min(100,f.mana+4*dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
@@ -2099,13 +2110,15 @@ function render(t,dt){
   if(keys.KeyQ||keys.KeyE||drag)camHold=1.2;else camHold=Math.max(0,camHold-dt);
   // swing round behind the direction you're running; a manual turn holds for a moment, and running at the camera doesn't spin it
   const sp=Math.hypot(P.vx,P.vy),vx=sp?P.vx/sp:0,vy=sp?P.vy/sp:0;
-  if(camHold<=0&&CAMF>0&&sp>60&&P.hp>0){const dot=-vx*Math.sin(cYaw)-vy*Math.cos(cYaw),w=dot<0?Math.max(0,1+dot*1.4):1;cYaw=lerpAng(cYaw,Math.atan2(-vx,-vy),1-Math.exp(-CAMF*w*Math.min(1,sp/150)*dt))}
+  let near=null;if(multi()&&P.hp>0){let wx=0,wy=0,ws=0;for(const e of(mode==='horde'?foes:[boss]))if(e&&e.hp>0){const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d<520&&d>1){const w=1/Math.max(60,d)**2;wx+=dx/d*w;wy+=dy/d*w;ws+=w}}if(ws>0)near=[wx/ws,wy/ws]}
+  if(near){if(camHold<=0){cYaw=lerpAng(cYaw,Math.atan2(-near[0],-near[1]),1-Math.exp(-1.8*dt));cPitch+=(.27-cPitch)*Math.min(1,dt*1.5)}}
+  else if(camHold<=0&&CAMF>0&&sp>60&&P.hp>0){const dot=-vx*Math.sin(cYaw)-vy*Math.cos(cYaw),w=dot<0?Math.max(0,1+dot*1.4):1;cYaw=lerpAng(cYaw,Math.atan2(-vx,-vy),1-Math.exp(-CAMF*w*Math.min(1,sp/150)*dt))}
   const dist=(mode==='boss'?10:mode==='horde'?8.8:7.5)*CAMD,ch=Math.cos(cPitch),px=P.x*K,py=P.z*K+1.5,pz=P.y*K,ahead=Math.min(1,sp/205)*1.3;
   // don't let pillars and platforms get between you and the camera: pull in in front of them
   let cd=dist;if(solids.length){for(let d=.8;d<=dist;d+=.3){const qx=(px+Math.sin(cYaw)*d*ch)/K,qy=(pz+Math.cos(cYaw)*d*ch)/K,qh=(py+Math.sin(cPitch)*d)/K;
    if(solids.some(o=>!o.climb&&!o.br&&qh<o.top+12&&qh>o.bot-12&&inFoot(o,qx,qy,10))){cd=Math.max(.8,d-.35);break}}}
   camD=cd<camD?cd:camD+(cd-camD)*Math.min(1,dt*3);
-  camPos.set(px+Math.sin(cYaw)*camD*ch,py+Math.sin(cPitch)*camD,pz+Math.cos(cYaw)*camD*ch);camLook.set(px+vx*ahead,py,pz+vy*ahead);rate=camD<dist-.2?30:12}
+  camPos.set(px+Math.sin(cYaw)*camD*ch,py+Math.sin(cPitch)*camD,pz+Math.cos(cYaw)*camD*ch);const nl=near?Math.hypot(near[0],near[1]):0,lx=near&&nl?near[0]/nl*1.4:vx*ahead,ly=near&&nl?near[1]/nl*1.4:vy*ahead;camLook.set(px+lx,py,pz+ly);rate=camD<dist-.2?30:12}
  else if(introT>.8){const mx=(P.x+A.x)/2*K,mz=(P.y+A.y)/2*K,a=1.2+(1.9-introT)*.5;camPos.set(mx+Math.cos(a)*9,2.2,mz+Math.sin(a)*9);camLook.set(mx,1.3,mz);rate=4}
  else if(koT>0){const l=P.hp<=0||mode!=='arena'?P:A,a=t*.6;camPos.set(l.x*K+Math.cos(a)*6,3,l.y*K+Math.sin(a)*6);camLook.set(l.x*K,1,l.y*K);rate=3}
  else{
@@ -2180,7 +2193,7 @@ function drawHUD(){
  const by=H-15;hc.font='600 15px Barlow,sans-serif';hc.textAlign='left';let x=24;
  if(P.q.length){P.q.forEach(e=>{const w=hc.measureText(EL[e].n).width+16;hc.fillStyle=EL[e].c;hc.beginPath();hc.roundRect(x,by-14,w,22,11);hc.fill();hc.fillStyle='#140c06';hc.fillText(EL[e].n,x+8,by+2);x+=w+6});
   const sp=spellOf(P.q);hc.fillStyle=P.mana>=sp.cost?'#ffffff':'#ff9a8a';hc.fillText(`→ ${sp.n} (${sp.cost})  L to cast`,x+4,by+2)}
- else{hc.fillStyle='#e8dcc6';hc.fillText(padOn?(mode==='parkour'?'✕ jump / wall-jump · ○ dash · R1 guard · R1+R2 wall · touchpad checkpoint · Create restart':'R3 '+(lockOn?'unlock':'lock on')+' · □ punch · R1 guard · ○ dash · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?(lockOn?'Tab unlock':'Tab lock on')+' · J combo · K guard · Shift dash · Space jump/climb · 1–5 + L cast · K+L wall':mode==='horde'?(lockOn?'Tab unlock':'Tab lock on')+' · J punch · K guard · Shift dash · 1–5 + L cast · K+L wall · Q/E look':mode==='parkour'?'Space jump / wall-run · Shift dash · 1–5 + L cast · K+L wall · T checkpoint · R restart':(lockOn?'Tab unlock · ':'Tab lock on · ')+'J combo · K guard · Shift dash · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
+ else{hc.fillStyle='#e8dcc6';hc.fillText(padOn?(mode==='parkour'?'✕ jump / wall-jump · ○ dash · R1 guard · R1+R2 wall · touchpad checkpoint · Create restart':'R3 '+(lockOn?'unlock':'lock on')+(multi()&&lockOn?' · flick R stick switch':'')+' · □ punch · R1 guard · ○ dash · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?(lockOn?'Tab unlock':'Tab lock on')+' · J combo · K guard · Shift dash · Space jump/climb · 1–5 + L cast · K+L wall':mode==='horde'?(lockOn?'Tab unlock · Q/E switch':'Tab lock on')+' · J punch · K guard · Shift dash · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'):mode==='parkour'?'Space jump / wall-run · Shift dash · 1–5 + L cast · K+L wall · T checkpoint · R restart':(lockOn?'Tab unlock · ':'Tab lock on · ')+'J combo · K guard · Shift dash · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
  hc.textAlign='right';let rx=W-24;
  for(let i=4;i>=0;i--){const e=ORDER[i],s=(padOn?['↑','→','←','L1','↓'][i]:i+1)+' '+EL[e].n;hc.fillStyle=EL[e].c;hc.fillText(s,rx,by+2);rx-=hc.measureText(s).width+14}
  // impact flash
@@ -2241,6 +2254,7 @@ function drawHUD(){
 // Buttons become the same key presses the keyboard sends, so every mode works the same either way. Sticks are read directly.
 const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyL',7:'KeyL',5:'KeyK',6:'Backspace',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
 let padPrev=[],padMove=null,padOn=false,padNavT=0;
+let padFlick=false;
 const padKey=(c,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c}));
 addEventListener('keydown',e=>{if(e.isTrusted)padOn=false});
 addEventListener('gamepadconnected',()=>{padOn=true});
@@ -2260,7 +2274,10 @@ function padPoll(dt){
   for(const k in PADMAP){if(edge(+k))padKey(PADMAP[k],true);else if(!b[k]&&padPrev[k])padKey(PADMAP[k],false)}
   const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3);
   if(lx||ly)padMove=[lx,-ly];
-  if((rx||ry)&&state==='play'){cYaw-=rx*2.6*dt;cPitch=clamp(cPitch+ry*1.5*dt,.05,1.2);camHold=1.2}
+  if(state==='play'&&multi()&&tgt){ // locked on in a crowd: flick the right stick sideways to change target
+   if(Math.abs(rx)>.7&&!padFlick){padFlick=true;switchTarget(rx>0?1:-1)}else if(Math.abs(rx)<.3)padFlick=false;
+   if(ry)cPitch=clamp(cPitch+ry*1.5*dt,.05,1.2)}
+  else if((rx||ry)&&state==='play'){cYaw-=rx*2.6*dt;cPitch=clamp(cPitch+ry*1.5*dt,.05,1.2);camHold=1.2}
  }
  padPrev=b}
 
