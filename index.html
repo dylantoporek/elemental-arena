@@ -884,6 +884,7 @@ function bossUpdate(dt){
  if(koT<=0&&B.hp<=0&&!B.ko){B.ko=true;B.deadT=1e9;koT=2.6;bigTxt('Victory!','#ffe08a',2.2);burst(B.x,B.y,B.z+60,['#ffffff','#ffd04a'],140,520);shock(B.x,B.y,B.z+50,'#ffd04a',6,false,.7);impact(2)}
  if(koT<=0&&P.hp<=0&&(!partner()||A.hp<=0)){koT=1.8;bigTxt('K.O.!','#ffffff',1.6);burst(P.x,P.y,P.z+30,['#ffffff','#4ff0dd'],100,420);shock(P.x,P.y,P.z+30,'#ffffff',4,false,.6);impact(2)}
 }
+function drawPing(){if(!NET.on||!NET.rtt||state!=='play')return;const ms=Math.round(NET.rtt),c=ms<90?'#8cf0a0':ms<170?'#ffe08a':'#ff8a7a';outText('Ping '+ms+' ms',W/2,H-46,16,c,'center',3)}
 function drawPartner(){const nm=NET.host?'P2':'P1',y=mode==='boss'?138:88;
  outText(nm,30,y+11,18,A.hp>0?'#ff8aa0':'#9a9a9a','left',4);hc.fillStyle='#140a0bcc';hc.fillRect(86,y,170,11);hc.fillStyle=A.hp>0?'#ff6a82':'#555';hc.fillRect(87,y+1,168*Math.max(0,A.hp)/100,9);if(A.hp<=0)outText('Down',266,y+11,16,'#ff8a7a','left',4);
  const s=toScreen(A.x,A.y,A.z+BODY+34);if(s.ok)outText(nm,s.x,s.y,22,'#ff8aa0','center',4)}
@@ -1279,7 +1280,7 @@ function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';l
  counters through room presence ~30 times a second; the other game runs those fighters as
  puppets: inputs and positions follow what was sent, and attacks/casts/walls are replayed
  when a counter ticks over, so hits on YOUR fighter are worked out by YOUR game. */
-const NET={R:null,rm:null,on:false,host:false,code:'',e:0,rp:null,w:null,status:'',err:''};
+const NET={leadK:.35,lag:.06,age:0,rtt:0,R:null,rm:null,on:false,host:false,code:'',e:0,rp:null,w:null,status:'',err:''};
 const owner=()=>!NET.on||NET.host;
 const partner=()=>NET.on&&!!NET.rp;
 function owned(f){return !NET.on||f===P||(NET.host&&f!==A)}
@@ -1292,16 +1293,16 @@ function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:
 function puppetPre(f,r){if(!r)return;f.pup=true;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
  f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
- if(r.a!==s.a){s.a=r.a;startAtk(f,r.la)}
- if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST;f.spell=sp}}
+ if(r.a!==s.a){s.a=r.a;startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
+ if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST-Math.min(NET.lag,CAST*.6);f.spell=sp}}
  if(r.w!==s.w){s.w=r.w;if(EL[r.lw]){f.q=[r.lw];f.mana=100;f.wallCd=0;f.cast=0;f.atk=-1;raiseWall(f)}}
  if(r.j!==s.j){s.j=r.j;f.ctl.jump=true}
  if(r.d!==s.d){s.d=r.d;f.ctl.dash=true}
  if(r.wl)f.wall={s:f.wall&&f.wall.s||null,nx:r.wn[0],ny:r.wn[1],up:r.wl===2,dir:1};else if(f.wall&&!f.wall.s)f.wall=null}
 // then pull it toward where it really is
-function puppetPost(f,r,dt){if(!r)return;const lead=.05,tx=r.x+r.vx*lead,ty=r.y+r.vy*lead,ex=tx-f.x,ey=ty-f.y;
+function puppetPost(f,r,dt){if(!r)return;const lead=Math.min(.25,(NET.lag+NET.age)*NET.leadK),tx=r.x+r.vx*lead,ty=r.y+r.vy*lead,ex=tx-f.x,ey=ty-f.y;
  if(Math.hypot(ex,ey)>160||Math.abs(r.z-f.z)>120){f.x=r.x;f.y=r.y;f.z=r.z;f.vx=r.vx;f.vy=r.vy;f.vz=r.vz}
- else{const k=Math.min(1,dt*10);f.x+=ex*k;f.y+=ey*k;f.z+=(r.z-f.z)*(r.wl?1:k);if(r.wl)f.vz=r.vz}
+ else{const k=1-Math.exp(-dt*14);f.x+=ex*k;f.y+=ey*k;f.z+=(r.z-f.z)*(r.wl?1:k);if(r.wl)f.vz=r.vz}
  f.hp=r.hp}
 function netPre(dt){if(!NET.on)return;
  if(partner())puppetPre(A,NET.rp);
@@ -1335,6 +1336,7 @@ function netTick(){if(!NET.rm)return;
  if(P&&state!=='menu')me.p=rec(P,{tg:fid(tgt)||(mode==='arena'?fid(A):null),md:mode,e:NET.e});
  if(NET.host)me.w=worldRec();
  NET.rm.presence({g:me}).catch(()=>{});
+ if(NET.rm.stats){const st=NET.rm.stats();NET.rtt=st.rtt;NET.lag=Math.min(.3,(st.rtt||60)/2000+.008);NET.age=Math.min(.25,st.age/1000)}
  const other=NET.rm.peers().find(q=>!q.isMe&&q.kind==='viewer'&&q.presence&&q.presence.g&&q.presence.g.r!==me.r);
  const was=NET.on;NET.on=!!other;
  const og=other?other.presence.g:null;
@@ -1362,14 +1364,20 @@ function peerRooms(){if(!window.Peer)return null;
  const q=new URLSearchParams(location.search),opt={debug:+(q.get('peerdebug')||0)};
  if(q.get('peerhost'))Object.assign(opt,{host:q.get('peerhost'),port:+(q.get('peerport')||9000),path:'/',secure:q.get('peersecure')==='1'});
  return{join(name,host){return new Promise((res,rej)=>{
-  const hid='elemental-arena-'+name;let peer,conn=null,other=null,lastIn=0,lastOut=0,mine={},done=false;
+  const hid='elemental-arena-'+name;let peer,conn=null,other=null,lastIn=0,lastOut=0,mine={},done=false,left=false,seq=0,inSeq=-1,rtt=0,pingT=0;
+  const lag=+(q.get('netlag')||0),jit=+(q.get('netjit')||0),loss=+(q.get('netloss')||0)/100;
+  const send=m=>{if(!conn||!conn.open)return;const c=conn;if(!lag&&!jit&&!loss){try{c.send(m)}catch(e){}return}if(Math.random()<loss)return;setTimeout(()=>{try{c.open&&c.send(m)}catch(e){}},lag+Math.random()*jit)};
   const fail=code=>{if(done)return;done=true;try{peer&&peer.destroy()}catch(e){}rej({code})};
-  const wire=c=>{conn=c;c.on('data',d=>{if(d&&d.p){other=d.p;lastIn=performance.now()}});c.on('close',()=>{if(conn===c){conn=null;other=null}});c.on('error',()=>{})};
+  const wire=c=>{conn=c;inSeq=-1;c.on('data',d=>{if(!d)return;if(d.pi){send({po:d.pi});return}if(d.po){const r=Date.now()-d.po;rtt=rtt?rtt*.8+r*.2:r;return}if(d.p){if(d.s<=inSeq&&inSeq-d.s<1e5)return;inSeq=d.s;other=d.p;lastIn=Date.now()}});c.on('close',()=>{if(conn===c){conn=null;other=null;if(!host&&!left)setTimeout(retry,1200)}});c.on('error',()=>{})};
   const room={name,
-   presence(patch){Object.assign(mine,patch);const t=performance.now();if(conn&&conn.open&&t-lastOut>=30){lastOut=t;try{conn.send({p:mine})}catch(e){}}return Promise.resolve()},
-   peers(){if(other&&performance.now()-lastIn>6000)other=null;const L=[{peer:'me',isMe:true,kind:'viewer',presence:mine}];if(other)L.push({peer:'them',isMe:false,kind:'viewer',presence:other});return L},
+   presence(patch){Object.assign(mine,patch);const t=Date.now();if(conn&&conn.open&&t-lastOut>=15){lastOut=t;send({p:mine,s:++seq});if(t-pingT>500){pingT=t;send({pi:t})}}return Promise.resolve()},
+   stats(){return{rtt,age:lastIn?Date.now()-lastIn:0}},
+   _drop(){if(conn)conn.close()},
+   peers(){if(other&&Date.now()-lastIn>6000)other=null;const L=[{peer:'me',isMe:true,kind:'viewer',presence:mine}];if(other)L.push({peer:'them',isMe:false,kind:'viewer',presence:other});return L},
    onPeers(){return()=>{}},connected:()=>!!(peer&&!peer.destroyed),onConnection(){return()=>{}},
-   leave(){try{peer.destroy()}catch(e){}return Promise.resolve()}};
+   leave(){left=true;try{peer.destroy()}catch(e){}return Promise.resolve()}};
+  // the guest keeps trying to get back to the host after a drop
+  const retry=()=>{if(left||conn||!peer||peer.destroyed)return;try{const c=peer.connect(hid,{serialization:'json',reliable:false});c.on('open',()=>wire(c));setTimeout(()=>{if(!conn&&!left)retry()},4000)}catch(e){setTimeout(retry,3000)}};
   const ok=()=>{if(done)return;done=true;clearTimeout(to);res(room)};
   const to=setTimeout(()=>fail('timeout'),15000);
   if(host){peer=new Peer(hid,opt);peer.on('open',ok);
@@ -2130,7 +2138,7 @@ function drawHUD(){
  const fl=SG?.5:linesT>0?Math.min(1,linesT*4)*.7:P.dashT>0?.35:0;if(fl>0)focusLines(fl);
  for(const x of texts){const s=toScreen(x.x,x.y,x.h);if(!s.ok)continue;const u=1-x.t/x.m,pop=u<.12?1.4-u*3.3:1;hc.globalAlpha=clamp(x.t/x.m*2.5,0,1);outText(x.s,s.x,s.y,(x.big?32:26)*pop,x.c,'center',5)}
  hc.globalAlpha=1;
- if(partner()&&mode!=='arena')drawPartner();
+ if(partner()&&mode!=='arena')drawPartner();drawPing();
  if(mode==='parkour')drawPK();else if(mode==='horde')drawHorde();else if(mode==='boss')drawBoss();else{
  if(!SG&&koT<=0){const s=toScreen(A.x,A.y,A.z+BODY+26);if(s.ok){hc.fillStyle='#ff5c7a';hc.strokeStyle='#140a0b';hc.lineWidth=3;hc.beginPath();hc.moveTo(s.x-8,s.y-10);hc.lineTo(s.x+8,s.y-10);hc.lineTo(s.x,s.y);hc.closePath();hc.stroke();hc.fill()}}
  // top bars
