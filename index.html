@@ -94,9 +94,10 @@ svg{width:100%;max-width:300px;display:block;margin:0 auto}
 <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Move toward / away from your rival</dd>
 <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Circle left / right</dd>
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
-<dt><kbd>Shift</kbd></dt><dd>Dash, once more in the air. You can't be hit mid-dash.</dd>
-<dt><kbd>J</kbd></dt><dd>Punch. Press three times: jab, cross, launcher kick.</dd>
-<dt><kbd>K</kbd> (hold)</dt><dd>Guard</dd>
+<dt><kbd>Shift</kbd></dt><dd>Dodge. Near an enemy it's a quick step (sideways, back, or in with W) you can't be hit through; otherwise a dash, once more in the air. Costs stamina.</dd>
+<dt><kbd>J</kbd></dt><dd>Strike: the next strike of your stance's combo, three in a row. Each strike leaves you in a new stance (the diamond at the bottom), and the next one depends on it.</dd>
+<dt><kbd>U</kbd></dt><dd>Your stance's alternate strike, at any point in a combo. Hold it to charge it into a guard breaker.</dd>
+<dt><kbd>K</kbd> (hold)</dt><dd>Guard. Raise it just as a strike lands to parry and leave the attacker open. Blocking costs stamina; run out and the guard breaks.</dd>
 <dt><kbd>K</kbd> + <kbd>L</kbd></dt><dd>Wall of your first queued element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue an element (two at most; two make a combo)</dd>
 <dt><kbd>L</kbd></dt><dd>Cast. During a clash, mash it.</dd>
@@ -112,10 +113,11 @@ svg{width:100%;max-width:300px;display:block;margin:0 auto}
 <dl>
 <dt>Left stick</dt><dd>Move</dd>
 <dt>Right stick</dt><dd>Look around</dd>
-<dt>✕ / ○ / □</dt><dd>Jump / dash / punch</dd>
-<dt>R1 (hold)</dt><dd>Guard</dd>
+<dt>✕ / ○</dt><dd>Jump / dodge</dd>
+<dt>□ / △</dt><dd>Strike / alternate strike (hold △ to charge)</dd>
+<dt>R1 (hold)</dt><dd>Guard (tap as a strike lands to parry)</dd>
 <dt>D-pad ↑ → ← ↓, L1</dt><dd>Queue Fire, Water, Air, Earth; Lightning</dd>
-<dt>R2 or △</dt><dd>Cast (mash during a clash)</dd>
+<dt>R2</dt><dd>Cast (mash during a clash)</dd>
 <dt>L2</dt><dd>Clear the queue</dd>
 <dt>R3</dt><dd>Lock on / release</dd>
 <dt>Touchpad / Create</dt><dd>Race: last checkpoint / restart</dd>
@@ -225,7 +227,53 @@ Object.assign(S['lightning+lightning'],{n:'Discharge',heavy:'lightning',d:'Light
 Object.assign(S['air+air'],{n:'Air bullets',heavy:'air',d:'Three fast air bullets fired one after another at your target: 1, 2, 3.'});
 const spellOf=q=>q.length?S[q.length===1?q[0]:pk(q[0],q[1])]:null;
 // melee chain: jab, cross, launcher kick
-const ATK=[{dur:.33,hitAt:.15,dmg:7,kb:160,range:66,stun:.25,lunge:145,mana:10},{dur:.37,hitAt:.17,dmg:8,kb:205,range:66,stun:.28,lunge:162,mana:10},{dur:.63,hitAt:.32,dmg:14,kb:600,launch:400,range:82,stun:.9,lunge:240,mana:16,big:true}];
+/* ================= hand-to-hand: stances, strikes, stamina =================
+ Four stances: which foot leads (left or right) and whether you stand square or side-on. Every strike starts from the
+ stance you're in and leaves you in another, so what J (or U) throws next depends on where the last strike left you.
+ Strikes are written for a left lead and mirrored for a right lead. Positions are in metres in the fighter's frame:
+ x to its left, y up, z toward the opponent; a 4th entry 'b' means "in the body's turned frame" instead.
+ to: [swap lead?, then square 0 / side-on 1 / keep -1]. ht: h(igh) m(id) l(ow). duck / hop: windows (fraction of the
+ strike) in which you slip under high strikes / skip over low ones. */
+const STANCE_N=['Square, left lead','Square, right lead','Side-on, left lead','Side-on, right lead'];
+const STR=[
+ {n:'Snap jab',dur:.3,h:.37,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',to:[0,-1],mana:6,hs:.075,pz:0,
+  hand:'lead',hw:[.16,1.4,.1],hi:[.03,1.47,.9],yw:[-.08,-.28],tw:[0,-.22],ln:[0,.1],dp:[.01,.04]},
+ {n:'Rear straight',dur:.38,h:.42,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',to:[1,-1],mana:8,hs:.095,pz:1,
+  hand:'rear',hw:[-.2,1.37,-.02],hi:[0,1.47,.95],yw:[.1,.55],tw:[.05,.36],ln:[0,.18],dp:[.02,.07]},
+ {n:'Lead hook',dur:.4,h:.45,dmg:9,sta:12,kb:90,stun:.38,range:64,arc:.1,lunge:100,ht:'h',to:[0,1],mana:8,hs:.1,pz:0,
+  hand:'lead',hw:[.45,1.36,.08],hi:[-.12,1.42,.5],hp:[.9,1.7,.3],yw:[-.25,.45],tw:[-.2,.42],ln:[.04,.1],dp:[.05,.09]},
+ {n:'Rear uppercut',dur:.42,h:.45,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.5,lunge:110,ht:'m',to:[0,0],mana:9,hs:.11,pz:1,
+  hand:'rear',hw:[-.17,.98,.14],hi:[-.02,1.58,.42],hp:[-.4,.5,.4],yw:[.18,.42],tw:[.1,.3],ln:[.18,-.14],dp:[.15,-.05]},
+ {n:'Short elbow',dur:.32,h:.38,dmg:8,sta:9,kb:70,stun:.33,range:58,arc:.3,lunge:140,ht:'h',to:[1,-1],mana:7,hs:.09,pz:0,
+  hand:'lead',hw:[.36,1.42,-.02],hi:[-.14,1.42,.14],hp:[.6,1.55,1.1],yw:[-.2,.55],tw:[-.1,.4],ln:[0,.15],dp:[.03,.07]},
+ {n:'Palm thrust',dur:.46,h:.46,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',to:[0,1],mana:9,hs:.12,pz:1,
+  hand:'rear',hw:[-.22,1.2,-.06],hi:[0,1.25,.9],oh:'lead',ow:[.24,1.32,.15],oi:[.22,1.22,-.02],yw:[.15,.62],tw:[.1,.34],ln:[0,.25],dp:[.06,.12]},
+ {n:'Rising knee',dur:.44,h:.45,dmg:11,sta:13,kb:100,launch:180,stun:.44,range:58,arc:.45,lunge:150,ht:'m',to:[1,0],mana:9,hs:.11,pz:2,
+  foot:'rear',fw:[-.1,.32,-.1],fi:[-.02,.62,.2],fp:[0,1.1,1.3],hand:'lead',hw:[.18,1.4,.4],hi:[.1,1.25,.55],oh:'rear',ow:[-.18,1.4,.4],oi:[-.1,1.25,.55],
+  yw:[.1,.3],ln:[.05,-.12],dp:[0,-.03]},
+ {n:'Snap kick',dur:.46,h:.48,dmg:10,sta:14,kb:140,stun:.4,range:84,arc:.5,lunge:120,ht:'m',to:[0,-1],mana:9,hs:.1,pz:2,
+  foot:'lead',fw:[.1,.55,.25],fi:[.04,.98,.98],fp:[.1,1.1,1.2],yw:[-.05,-.1],ln:[-.08,-.28],dp:[0,.03]},
+ {n:'Side kick',dur:.62,h:.5,dmg:13,sta:18,kb:580,stun:.52,range:90,arc:.5,lunge:200,ht:'m',to:[1,1],mana:11,hs:.15,pz:2,spin:1,
+  foot:'rear',fw:[0,.78,.18],fi:[0,.98,1.1],fp:[-.9,1.4,.4,'b'],yw:[1.2,1.52],ln:[-.15,-.45],dp:[.02,.06]},
+ {n:'Round kick',dur:.58,h:.5,dmg:14,sta:18,kb:380,stun:.56,range:82,arc:0,lunge:130,ht:'h',to:[1,1],mana:11,hs:.15,pz:2,spin:1,
+  foot:'rear',fw:[-.55,.85,.15],fi:[.06,1.38,.82],fp:[-.9,1.6,.6],yw:[.6,1.3],ln:[-.18,-.42],rl:[-.12,-.38],dp:[.02,.04]},
+ {n:'Low sweep',dur:.54,h:.48,dmg:9,sta:14,kb:200,stun:.95,knock:1,range:80,arc:.3,lunge:110,ht:'l',to:[0,1],mana:9,hs:.12,pz:2,spin:1,
+  foot:'lead',fw:[.45,.12,.25],fi:[-.28,.12,.62],fp:[.6,.6,1],hand:'rear',hw:[-.25,.7,.1],hi:[-.3,.45,-.1],yw:[-.3,.6],ln:[.25,.38],dp:[.18,.32]},
+ {n:'Spinning backfist',dur:.54,h:.55,dmg:12,sta:15,kb:120,stun:.46,range:76,arc:.3,lunge:160,ht:'h',to:[1,-1],mana:10,hs:.13,pz:1,spin:1,
+  hand:'rear',hw:[-.35,1.4,.05,'b'],hi:[-.1,1.47,.8],hp:[-.9,1.4,0],yw:[-1.7,-5.85,-6.283],tw:[-.2,.3],ln:[.05,.08]},
+ {n:'Spinning heel',dur:.66,h:.55,dmg:17,sta:22,kb:620,launch:300,stun:.72,range:92,arc:.4,lunge:180,ht:'m',to:[1,1],mana:12,hs:.17,pz:2,spin:1,
+  foot:'rear',fw:[-.1,.7,-.25,'b'],fi:[0,1.05,1.05],fp:[-.9,1.4,0],yw:[-1.6,-4.6,-4.71],ln:[-.1,-.5],dp:[.04,.06]},
+ {n:'Slip hook',dur:.48,h:.52,dmg:10,sta:13,kb:80,stun:.42,range:62,arc:.2,lunge:120,ht:'m',to:[0,0],mana:9,hs:.1,pz:0,duck:[.06,.46],
+  hand:'lead',hw:[.3,1.05,.05],hi:[-.1,1.12,.5],hp:[.8,1.2,.2],yw:[.2,-.45],tw:[.1,-.35],ln:[.42,.3],rl:[.25,-.1],dp:[.28,.16]},
+ {n:'Flying knee',dur:.56,h:.52,dmg:13,sta:16,kb:330,launch:260,stun:.52,range:60,arc:.45,lunge:260,ht:'m',to:[1,0],mana:10,hs:.14,pz:2,hop:[.12,.6],
+  foot:'rear',fw:[-.1,.45,-.15],fi:[-.02,.85,.3],fp:[0,1.3,1.4],hand:'lead',hw:[.2,1.5,.2],hi:[.25,1.35,-.1],oh:'rear',ow:[-.2,1.5,.2],oi:[-.25,1.35,-.1],
+  yw:[.1,.35],ln:[.05,-.2],dp:[-.15,-.32]}];
+for(const Q of STR){Q.hitAt=Q.dur*Q.h;Q.wu=Q.h*.55;Q.ho=Q.h+(1-Q.h)*.22;Q.stun=Math.max(Q.stun,Q.dur-Q.hitAt+.26)}
+const SID=Object.fromEntries(STR.map((Q,i)=>[Q.n,i]));
+// the fixed combos: three light strikes from each stance (J), and one alternate strike (U, hold to charge it)
+const CHAIN=[['Snap jab','Rear straight','Rear uppercut'],['Lead hook','Rising knee','Snap kick'],['Snap kick','Spinning backfist','Side kick'],['Short elbow','Slip hook','Round kick']].map(c=>c.map(n=>SID[n]));
+const ALT=['Palm thrust','Low sweep','Flying knee','Spinning heel'].map(n=>SID[n]);
+const ATK=[...STR];
 
 /* ================= page reference ================= */
 const LOOKS={'fire+fire':'A huge sinking fireball.','water+water':'A rolling wave.','earth+earth':'Spikes erupting from the ground.','lightning+lightning':'Arcs streaming out all around you.','air+air':'Three quick bullets of compressed air.',fire:'A roaring fireball trailing flames.',water:'A wobbling, dripping water orb in a spinning current.',air:'Almost invisible spinning wind blades.',lightning:'A crackling yellow spear with violet arcs.',earth:'A tumbling boulder shedding dust.','fire+water':'A churning ball of white steam.','air+fire':'Spinning crescents of flame.','fire+lightning':'A blinding magenta core spitting arcs.','earth+fire':'Black rock with glowing cracks, dripping lava.','air+water':'A cluster of razor icicles in frost mist.','lightning+water':'A dark rain cloud flickering with lightning.','earth+water':'A heavy, wobbling glob of mud.','air+lightning':'Lightning spears in rings of wind.','air+earth':'Grit pellets in a stream of sand.','earth+lightning':'A steel sphere in violet magnetic rings.'};
@@ -245,7 +293,7 @@ document.getElementById('spells').innerHTML=[...ORDER.map(e=>S[e]),...ORDER.map(
 /* ================= constants & state ================= */
 const K=1/30,AR=330,FR=18,BODY=56,PH=34,STEP=20;
 // feel settings: live-tunable from the panel under the game
-const DASHM=5;let GRAV=1600,JUMPV=620,CAST=.39,SPD=.86,MOVE=225,DASHV=730,DASHCD=.85,AIRC=2.5,ATKS=1,FOEATKS=1,FOESPD=.72,CAMD=1,CAMF=2.5;
+const DASHM=5;let SHUF=.55;let GRAV=1600,JUMPV=620,CAST=.39,SPD=.86,MOVE=225,DASHV=730,DASHCD=.85,AIRC=2.5,ATKS=1,FOEATKS=1,FOESPD=.72,CAMD=1,CAMF=2.5;
 let lockOn=false,camHold=0,camD=7.5;
 const W=960,H=540;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,7 +302,7 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 
 let state='menu',diff='normal',P,A,proj=[],fields=[],parts=[],texts=[],shocks=[],ghosts=[];
 let shake=0,hitstop=0,koT=0,clock=0,introT=0,flashT=0,linesT=0,fovKick=0,SG=null,sgCool=0,big=null;
-const mk=(name,col,x,y)=>({wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
+const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,stance:0,cmbS0:0,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
 const ov=document.getElementById('ov'),ovBody=document.getElementById('ovBody');
 const menuHTML=ovBody.innerHTML;
 const keys={};
@@ -683,8 +731,9 @@ function rigPick(f,spd){
  if(f.hp<=0)return['Death01',1,0,.15,'ko'];
  if(SG&&(SG.a.o===f||SG.b.o===f))return['Spell_Simple_Idle_Loop',1.6,1,.1,'sg'];
  if(f.stun>0&&f.atk<0&&f.dashT<=0){if(!f.onG||f.stun>.5)return['Death01',1.8,0,.06,'down'+f.hitN];return[f.hitN%2?'Hit_Head':'Hit_Chest',1.15,0,.05,'hit'+f.hitN]}
- if(f.atk===3||f.atk===4)return['Sword_Attack',f.atk===4?.75:1,0,.08,'atk'+f.atkN,.1];
- if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][f.atk];return[n,f.atk===2?.6:D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,f.atk===2?.5:.08]}
+ if(f.atk===GA||f.atk===BA)return['Sword_Attack',f.atk===BA?.75:1,0,.08,'atk'+f.atkN,.1];
+ if(f.M&&f.M.rig&&stanceOn(f,spd))return['Punch_Enter',1,0,.15,'stance',.45];
+ if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
  if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/CAST,0,.08,'cast'];
  if(f.relT>0)return['Spell_Simple_Shoot',1.3,0,.05,'shoot'];
  if(f.rollT>0&&f.onG)return['Roll',D('Roll')/.5,0,.04,'roll'+f.dashN,.05];
@@ -706,20 +755,9 @@ function rigAnimate(M,f,dt,spd){
   if(pv&&pv!==nx)nx.crossFadeFrom(pv,fade,false);
   M.key=key;M.curA=nx}
  M.curA.setEffectiveTimeScale(ts);M.mixer.update(dt);
- // the library has no kick, so the finisher is layered on by hand: a side kick.
- // Turn side-on, chamber the knee, drive the heel out at the target, hold, then fold back and square up.
+ // stance, strikes, guard and stepping feet are layered over the guard clip by hand
  rigShape(M);
- const kk=f.atk===2&&!f.foe?f.atkT/ATK[2].dur:-1;M.kick+=((kk>=0?1:0)-M.kick)*Math.min(1,dt*30);
- if(M.kick>.01){const u=clamp(kk>=0?kk:1,0,1),w=M.kick,E=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-  const ch=u<.26?E(u/.26):u<.7?1:1-E((u-.7)/.3);          // knee up
-  const ex=u<.3?0:u<.44?E((u-.3)/.14):u<.62?1:1-E((u-.62)/.14); // leg out
-  const pv=u<.28?E(u/.28):u<.72?1:1-E((u-.72)/.28);       // side-on
-  M.root.rotation.y+=SK.piv*pv*w;
-  const b=M.bones;
-  rigTurn(b['DEF-thighR'],KZ,SK.abd*(.55*ch+.45*ex)*w);rigTurn(b['DEF-thighR'],KX,SK.flex*ch*(1-.6*ex)*w);
-  rigTurn(b['DEF-shinR'],KX,SK.knee*ch*(1-ex)*w);
-  rigTurn(b['DEF-footR'],KX,SK.foot*ch*w);
-  rigTurn(b['DEF-spine001'],KZ,SK.lean*(.4*ch+.6*ex)*w);rigTurn(b['DEF-hips'],KZ,SK.hip*ex*w)}
+ stanceBody(M,f,dt,spd);
 }
 const KZ=new THREE.Vector3(0,0,1);let SK={piv:1.45,abd:1.7,flex:-.9,knee:-2.1,foot:.45,lean:-.5,hip:.12};
 let WLEAN=.72;const KX=new THREE.Vector3(1,0,0),rQ=new THREE.Quaternion();let KTH=-1.65,KSH=-1.9,KSP=-.22,KFT=.4;
@@ -786,8 +824,8 @@ const hz={wave:0,kills:0,next:0,tok:2};
 const FOE_PAL=[...Array(6)].map((_,i)=>{const e=ORDER[i%5];return{body:'brute',bulk:[1.16,1.06,1.22,1.1,1.18,1.08][i],hood:i%2?['#3b3540','#40362c','#2f3a3a'][i%3]:0,skin:['#b58466','#9c7458','#c39a78'][i%3],leather:['#5a4636','#4a3a30','#5b4a3a'][i%3],gi:['#3d3530','#33302e','#40342c'][i%3],gi2:'#2c2620',hair:'#151218',band:EL[e].c,eye:'#ff3b3b',glow:EL[e].c}});
 const FOE_MODELS=FOE_PAL.map(o=>{const M=makeFighter(o);M.root.visible=false;M.root.scale.setScalar(.9);return M});
 rigLoad();
-ATK.push({dur:.73,hitAt:.45,dmg:5,kb:150,range:62,stun:.32,lunge:80,mana:0}); // ATK[3]: the grunt's slow, telegraphed swing
-ATK.push({dur:1.0,hitAt:.6,dmg:18,kb:520,launch:320,range:96,stun:.7,lunge:110,mana:0,big:true}); // ATK[4]: the boss's ground-shaking slam
+const GA=ATK.push({dur:.73,hitAt:.45,dmg:5,kb:150,range:62,stun:.32,lunge:80,mana:0,arc:.35})-1; // the grunt's slow, telegraphed swing
+const BA=ATK.push({dur:1.0,hitAt:.6,dmg:18,kb:520,launch:320,range:96,stun:.7,lunge:110,mana:0,big:true,arc:.35})-1; // the boss's ground-shaking slam
 const team=f=>f.team!=null?f.team:f===P?0:1;
 const multi=()=>mode==='horde'||mode==='boss';
 function FIGHTERS(){const pa=partner()&&A.hp>0&&mode!=='arena'?[A]:[];return mode==='parkour'?[P,...pa]:mode==='boss'?[P,...pa,...allies.filter(a=>a.hp>0),...(boss&&boss.hp>0?[boss]:[])]:mode==='horde'?[P,...pa,...foes.filter(f=>f.hp>0)]:mode==='arena'?[P,A]:[P]}
@@ -813,7 +851,7 @@ function foeThink(f,dt){
  if(f.caster){const rad=clamp((d-260)/80,-1,1);mx=ux*rad-uy*ai.orbit*.6;my=uy*rad+ux*ai.orbit*.6;
   if(ai.t<=0){ai.t=2.4+Math.random()*2;if(f.mana>=20&&f.cast<=0&&d<440){f.q=[f.el];I.cast=true}}}
  else if(ai.tok){if(d>58){mx=ux;my=uy}
-  else if(f.atk<0&&ai.atkCd<=0&&f.onG&&f.cast<=0){startAtk(f,3);ai.atkCd=1.1+Math.random()*.6;ai.sw++;if(ai.sw>=2||Math.random()<.45){ai.tok=false;ai.sw=0;ai.tokCd=1.8+Math.random()*1.8}}}
+  else if(f.atk<0&&ai.atkCd<=0&&f.onG&&f.cast<=0){startAtk(f,GA);ai.atkCd=1.1+Math.random()*.6;ai.sw++;if(ai.sw>=2||Math.random()<.45){ai.tok=false;ai.sw=0;ai.tokCd=1.8+Math.random()*1.8}}}
  else{const rad=clamp((d-ai.r)/60,-1,1);mx=ux*rad-uy*ai.orbit*.55;my=uy*rad+ux*ai.orbit*.55;if(Math.random()<dt*.25)ai.orbit*=-1}
  for(const g of foes){if(g===f||g.hp<=0)continue;const ex=f.x-g.x,ey=f.y-g.y,e=Math.hypot(ex,ey);if(e<90&&e>0){mx+=ex/e*(90-e)/50;my+=ey/e*(90-e)/50}}
  const dc=Math.hypot(f.x,f.y);if(dc>AR-60){mx-=f.x/dc;my-=f.y/dc}
@@ -824,7 +862,7 @@ function pickTarget(){if(tgt&&tgt.hp>0)return tgt;let best=null,bs=1e9,cur=1e9;
  return tgt&&tgt.hp>0&&cur<bs+50?tgt:best}
 const dummyT={x:0,y:0,z:0,hp:0,dashT:0,guard:false,vx:0,vy:0,st:{}};
 function hordeUpdate(dt){
- for(const f of foes){if(f.hp>0||f.deadT>0)upd(f,f.tgF||P,dt,true);f.ctl.punch=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
+ for(const f of foes){if(f.hp>0||f.deadT>0)upd(f,f.tgF||P,dt,true);f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
   if(f.hp<=0&&!f.ko){f.ko=true;f.deadT=1.6;hz.kills++;txt(f.x,f.y,f.z+BODY+40,'K.O.','#ffe08a',true);burst(f.x,f.y,f.z+30,['#ffffff',EL[f.el].c],40,300);shock(f.x,f.y,4,EL[f.el].c,2.2,true,.4);if(f.ai.tok)f.ai.tok=false}
   if(f.ko){f.deadT-=dt;if(f.deadT<=0)f.M.root.visible=false}}
  const all=FIGHTERS();
@@ -868,7 +906,7 @@ function bossThink(B,dt){
   if(crowd>=2)e='lightning';else if(high)e=Math.random()<.5?'air':'fire';else if(d>300)e=['fire','earth','air','water'][ai.seq++%4];else if(d>160)e=['water','earth'][ai.seq++%2];
   if(e){B.q=[e,e];I.cast=true;ai.cast=(ai.rage?3:4.4)+Math.random()*1.4;return}}
  if((d>220||high)&&ai.t<=0){ai.t=(ai.rage?1:1.5)+Math.random();B.q=[ORDER[Math.floor(Math.random()*5)]];I.cast=true;return}
- if(d<B.rad+FR+72&&!high&&ai.slamCd<=0&&B.onG){startAtk(B,4);ai.slamCd=(ai.rage?1.1:1.6)+Math.random()*.6;return}
+ if(d<B.rad+FR+72&&!high&&ai.slamCd<=0&&B.onG){startAtk(B,BA);ai.slamCd=(ai.rage?1.1:1.6)+Math.random()*.6;return}
  if(d>100){I.mx=ux;I.my=uy}
 }
 function allyThink(f,dt){
@@ -877,7 +915,7 @@ function allyThink(f,dt){
  const dx=B.x-f.x,dy=B.y-f.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  if(f.stun>0)return;
  // a slam winding up nearby: get clear, or guard if there's no time
- if(B.atk===4&&B.atkT<ATK[4].hitAt&&d<B.rad+FR+120){I.mx=-ux;I.my=-uy;if(f.dashCd<=0)I.dash=true;else I.guard=true;return}
+ if(B.atk===BA&&B.atkT<ATK[BA].hitAt&&d<B.rad+FR+120){I.mx=-ux;I.my=-uy;if(f.dashCd<=0)I.dash=true;else I.guard=true;return}
  // a spell coming at you: sidestep it
  if(ai.dodge<=0)for(const p of proj){if(p.dead||team(p.o)===0)continue;const rx=f.x-p.x,ry=f.y-p.y,pd=Math.hypot(rx,ry);
   if(pd<180&&rx*p.vx+ry*p.vy>0){ai.dodge=.9;const sx=-p.vy,sy=p.vx,l=Math.hypot(sx,sy)||1;I.mx=sx/l*ai.orbit;I.my=sy/l*ai.orbit;if(f.dashCd<=0&&Math.random()<.6)I.dash=true;return}}
@@ -886,7 +924,7 @@ function allyThink(f,dt){
  for(const g of[P,...allies]){if(g===f||g.hp<=0)continue;const ex=f.x-g.x,ey=f.y-g.y,e=Math.hypot(ex,ey);if(e<85&&e>0){I.mx+=ex/e*(85-e)/40;I.my+=ey/e*(85-e)/40}}
  const dc=Math.hypot(f.x,f.y);if(dc>BOUND.boss-90){I.mx-=f.x/dc;I.my-=f.y/dc}
  if(f.role==='brawler'){
-  if(d<B.rad+FR+66&&(f.atk<0||f.step<2)&&ai.t<=0){I.punch=true;if(f.atk<0)ai.t=.35}
+  if(d<B.rad+FR+66&&ai.t<=0){I.punch=true;ai.t=.3}
   if(ai.cd<=0&&d>170&&f.mana>=35&&f.cast<=0){f.q=[f.el,f.el];I.cast=true;ai.cd=7+Math.random()*3}}
  else if(ai.cd<=0&&f.cast<=0&&d<560){
   if(f.mana>=35&&Math.random()<.35)f.q=[f.el,f.el];else if(f.mana>=20)f.q=[ORDER[Math.floor(Math.random()*5)]];else return;
@@ -894,12 +932,12 @@ function allyThink(f,dt){
 }
 function bossUpdate(dt){
  const B=boss;if(!B)return;
- for(const a of allies){if(a.hp>0||a.deadT>0){if(owner())allyThink(a,dt);upd(a,B,dt,true)}a.ctl.punch=a.ctl.cast=a.ctl.dash=a.ctl.jump=false;
+ for(const a of allies){if(a.hp>0||a.deadT>0){if(owner())allyThink(a,dt);upd(a,B,dt,true)}a.ctl.punch=a.ctl.alt=a.ctl.cast=a.ctl.dash=a.ctl.jump=false;
   if(a.hp<=0&&!a.ko){a.ko=true;a.deadT=1e9;txt(a.x,a.y,a.z+BODY+40,a.name+' is down!','#ff8a7a',true);burst(a.x,a.y,a.z+30,['#ffffff',ALLY_PAL[allies.indexOf(a)].glow],40,300)}}
  // it's huge: short stuns, and it can't be thrown far or launched high
  B.stun=Math.min(B.stun,.15);if(B.vz>160)B.vz=160;{const sp=Math.hypot(B.vx,B.vy);if(sp>300){B.vx*=300/sp;B.vy*=300/sp}}
  if(owner()&&B.hp>0&&koT<=0)bossThink(B,dt);
- if(B.hp>0||B.deadT>0)upd(B,B.ai.tg||P,dt,true);B.ctl.punch=B.ctl.cast=B.ctl.dash=B.ctl.jump=false;
+ if(B.hp>0||B.deadT>0)upd(B,B.ai.tg||P,dt,true);B.ctl.punch=B.ctl.alt=B.ctl.cast=B.ctl.dash=B.ctl.jump=false;
  const all=FIGHTERS();
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,R=(a.rad||FR)+(b.rad||FR);
   if(d<R&&Math.abs(a.z-b.z)<BODY){const o=(R-d)/2,wa=a.boss?.15:1,wb=b.boss?.15:1;a.x-=dx/d*o*wa*2/(wa+wb);a.y-=dy/d*o*wa*2/(wa+wb);b.x+=dx/d*o*wb*2/(wa+wb);b.y+=dy/d*o*wb*2/(wa+wb)}}
@@ -939,7 +977,7 @@ function drawBoss(){
  outText(fmtT(clock),W-30,40,30,'#ffffff','right',5);
  const B=boss;if(!B)return;
  for(const [i,a] of allies.entries()){if(a.hp<=0)continue;const s=toScreen(a.x,a.y,a.z+BODY+24);if(!s.ok)continue;hc.fillStyle=ALLY_PAL[i].glow;hc.strokeStyle='#140a0b';hc.lineWidth=3;hc.beginPath();hc.moveTo(s.x-7,s.y-10);hc.lineTo(s.x+7,s.y-10);hc.lineTo(s.x,s.y);hc.closePath();hc.stroke();hc.fill()}
- if(B.hp>0&&B.atk===4&&B.atkT<ATK[4].hitAt){const s=toScreen(B.x,B.y,B.z+B.tall+40);if(s.ok)outText('!',s.x,s.y-34,44,'#ff5c5c','center',6)}
+ if(B.hp>0&&B.atk===BA&&B.atkT<ATK[BA].hitAt){const s=toScreen(B.x,B.y,B.z+B.tall+40);if(s.ok)outText('!',s.x,s.y-34,44,'#ff5c5c','center',6)}
  {const o=toScreen(B.x,B.y,B.z+B.tall+30);if(o.ok&&B.hp>0){const bw=130,bx=o.x-bw/2,by=o.y;
   outText(B.name+(B.ai.rage?' · Enraged':''),o.x,by-6,16,B.ai.rage?'#ff6a6a':'#ffe08a','center',4);
   hc.fillStyle='#140a0bdd';hc.fillRect(bx-2,by-2,bw+4,12);hc.fillStyle='#ffd1a8';hc.fillRect(bx,by,bw*Math.max(0,B.hpLag)/B.maxHp,8);hc.fillStyle='#d8344f';hc.fillRect(bx,by,bw*Math.max(0,B.hp)/B.maxHp,8);
@@ -965,13 +1003,25 @@ function startHorde(){
 }
 // the player's corner, identical in every mode: name, health, segmented magic meter
 function manaBar(x,v,flip){hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,62);hc.transform(1,0,-.5,1,0,0);hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,224,12);hc.fillStyle='#7ab4ff';hc.fillRect(0,0,220*v,8);for(let i=1;i<5;i++){hc.fillStyle='#140a0b';hc.fillRect(220*i/5-1,0,2,8)}hc.restore()}
-function drawYou(){outText('YOU',30,30,28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);manaBar(36,P.mana/100,false)}
+function drawYou(){outText('YOU',30,30,28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);manaBar(36,P.mana/100,false);staBar(32,P,false);drawStance()}
+// stamina: a thin bar under magic, flashing when you're out of breath
+function staBar(x,f,flip){const v=clamp((f.sta??100)/100,0,1);hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,76);hc.transform(1,0,-.5,1,0,0);
+ hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,184,9);hc.fillStyle=f.tired?(Math.floor(performance.now()/150)%2?'#ff9a6a':'#a0503a'):'#f2d36b';hc.fillRect(0,0,180*v,5);hc.restore()}
+// the stance diamond: which of the four you're in, and what J and U throw from here
+function drawStance(){if(mode==='parkour'||SG)return;const s=P.stance|0,cx=W/2-250,cy=H-72,r=17;
+ hc.save();hc.translate(cx,cy);hc.rotate(Math.PI/4);
+ for(let i=0;i<4;i++){const ld=i&1,bl=i>>1,qx=ld?1:-1,qy=bl?1:-1;hc.fillStyle=i===s?'#4ff0dd':'#140a0bb0';hc.fillRect(qx>0?1:-r,qy>0?1:-r,r-1,r-1)}
+ hc.restore();
+ const nx=P.comboT>0&&P.cmbStep<3?CHAIN[P.cmbS0][P.cmbStep]:CHAIN[s][0];
+ hc.font='600 14px Barlow,sans-serif';hc.textAlign='left';
+ outText(STANCE_N[s],cx+30,cy-12,15,'#ffffff','left',4);
+ outText((padOn?'□ ':'J ')+STR[nx].n+'   '+(padOn?'△ ':'U ')+STR[ALT[s]].n,cx+30,cy+8,15,'#ffe08a','left',4)}
 function drawHorde(){
  drawYou();
  outText('Wave '+hz.wave,W-30,34,30,'#ffe08a','right',5);outText(`${foes.filter(f=>f.hp>0).length} left · ${hz.kills} K.O.`,W-30,62,22,'#ffffff','right',4);
  for(const f of foes){if(f.hp<=0)continue;const s=toScreen(f.x,f.y,f.z+BODY+22);if(!s.ok)continue;
   hc.fillStyle='#140a0bcc';hc.fillRect(s.x-26,s.y-4,52,8);hc.fillStyle=EL[f.el].c;hc.fillRect(s.x-25,s.y-3,50*f.hp/f.maxHp,6);
-  if(f.atk===3&&f.atkT<ATK[3].hitAt)outText('!',s.x,s.y-10,26,'#ff5c5c','center',5);
+  if(f.atk===GA&&f.atkT<ATK[GA].hitAt)outText('!',s.x,s.y-10,26,'#ff5c5c','center',5);
   if(f===tgt){hc.fillStyle='#ffffff';hc.strokeStyle='#140a0b';hc.lineWidth=3;hc.beginPath();hc.moveTo(s.x-7,s.y-24);hc.lineTo(s.x+7,s.y-24);hc.lineTo(s.x,s.y-14);hc.closePath();hc.stroke();hc.fill()}}
 }
 
@@ -1337,12 +1387,13 @@ const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
 function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,
- mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.nD||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
+ mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.nD||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
  f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
- if(r.a!==s.a){s.a=r.a;startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
+ f.ctl.altHeld=!!r.cg;if(striker(f)){f.sta=r.sa??100;if(f.atk<0&&r.a===s.a)f.stance=r.sn|0}
+ if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.stance=r.ls|0;startStrike(f,r.la,r.ls|0,ALT.includes(r.la))}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
  if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST-Math.min(NET.lag,CAST*.6);f.spell=sp}}
  if(r.w!==s.w){s.w=r.w;if(EL[r.lw]){f.q=[r.lw];f.mana=100;f.wallCd=0;f.cast=0;f.atk=-1;raiseWall(f)}}
  if(r.j!==s.j){s.j=r.j;f.ctl.jump=true}
@@ -1495,10 +1546,11 @@ addEventListener('keydown',e=>{
  if(state!=='play')return;
  keys[c]=true;
  if(e.repeat)return;
- if(SG){if(c==='KeyL'||c==='KeyJ')mash(SG.pSide);return}
+ if(SG){if(c==='KeyL'||c==='KeyJ'||c==='KeyU')mash(SG.pSide);return}
  const ix=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(c),ixn=['Numpad1','Numpad2','Numpad3','Numpad4','Numpad5'].indexOf(c);
  if(ix>=0||ixn>=0)queue(P,ORDER[Math.max(ix,ixn)]);
  if(c==='KeyJ')P.ctl.punch=true;
+ if(c==='KeyU')P.ctl.alt=true;
  if(c==='KeyL')P.ctl.cast=true;
  if(c==='Space')P.ctl.jump=true;
  if(c==='ShiftLeft'||c==='ShiftRight')P.ctl.dash=true;
@@ -1528,13 +1580,126 @@ function atkTarget(f){if(f.pup||f.foe||f.ally||f.boss)return null;f.aimDir=null;
   return best}
  const T=mode==='arena'?(f===P?A:f===A?P:null):(f===P?tgt:null);
  if(!T||T.hp<=0)return null;const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);return d<TRACK&&Math.abs(T.z-f.z)<70?T:null}
+const STA_DODGE=14;
+const striker=f=>!f.foe&&!f.boss;
+function stanceAfter(s,Q){let ld=s&1,bl=s>>1;if(Q.to[0])ld^=1;if(Q.to[1]>=0)bl=Q.to[1];return ld|bl<<1}
+function spend(f,n){if(f.pup||!striker(f))return;f.sta=Math.max(0,f.sta-n);f.staT=.6;if(f.sta<=0&&!f.tired){f.tired=true;if(f===P||f===A||f.ally)txt(f.x,f.y,f.z+BODY+36,'Out of breath','#ffd27a')}}
+function nextStrike(f,k){
+ if(!f.pup&&f.sta<1){if(f===P&&!texts.some(x=>x.s==='Out of breath'))txt(f.x,f.y,f.z+BODY+36,'Out of breath','#ffd27a');return}
+ const s=f.stance;let id;
+ if(k==='a'){id=ALT[s];f.cmbS0=stanceAfter(s,STR[id]);f.cmbStep=0}
+ else{if(!(f.comboT>0)||f.cmbStep>=3){f.cmbS0=s;f.cmbStep=0}id=CHAIN[f.cmbS0][f.cmbStep];f.cmbStep++}
+ startStrike(f,id,s,k==='a')}
+function startStrike(f,id,s,alt){const Q=STR[id];
+ f.sFrom=s;f.sTo=stanceAfter(s,Q);f.sLead=s&1;f.chgOk=!!alt;f.chg=0;f.chgd=false;
+ spend(f,Q.sta);startAtk(f,id)}
+// how far into the strike we are, and whether a dodge window is open
+const atkU=f=>f.atk>=0&&f.atk<STR.length?f.atkT/STR[f.atk].dur:-1;
+const ducking=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].duck;return !!w&&u>=w[0]&&u<=w[1]};
+const hopping=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].hop;return !!w&&u>=w[0]&&u<=w[1]};
+// near an enemy: the dodge is a quick step instead of a roll, and walking slows to a guarded shuffle
+function foesNear(f,r){if(mode==='parkour')return false;if(mode==='arena'){const o=f===P?A:P;return Math.hypot(o.x-f.x,o.y-f.y)<r}
+ for(const e of enemiesOf(f))if(e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR)<r)return true;return false}
+
+/* ---- the body: a two-bone reach solver (shoulder-elbow-fist, hip-knee-foot) plus stepping feet ---- */
+const _A=new THREE.Vector3(),_B=new THREE.Vector3(),_C=new THREE.Vector3(),_D=new THREE.Vector3(),_E=new THREE.Vector3(),_F=new THREE.Vector3(),_G=new THREE.Vector3(),_U=new THREE.Vector3(),_Wv=new THREE.Vector3(),
+ _q=new THREE.Quaternion(),_pq=new THREE.Quaternion(),_iq=new THREE.Quaternion();
+function aimBone(b,from,to){if(from.lengthSq()<1e-10||to.lengthSq()<1e-10)return;_q.setFromUnitVectors(from.normalize(),to.normalize());
+ b.parent.getWorldQuaternion(_pq);_iq.copy(_pq).invert();b.quaternion.premultiply(_pq).premultiply(_q).premultiply(_iq);b.updateMatrixWorld(true)}
+function rotW(b,axis,a){if(!b||!a)return;b.parent.getWorldQuaternion(_pq);_iq.copy(_pq).invert();_q.setFromAxisAngle(axis,a);b.quaternion.premultiply(_pq).premultiply(_q).premultiply(_iq);b.updateMatrixWorld(true)}
+// bend b1-b2 so the end of b2 (b3's origin) lands on T, the middle joint toward pole point Pl; w blends in from the pose it has
+function ik2(b1,b2,b3,T,Pl,w){if(w<=.002||!b1||!b2||!b3)return;
+ b1.getWorldPosition(_A);b2.getWorldPosition(_B);b3.getWorldPosition(_C);
+ _D.copy(_C).lerp(T,w);const a=_A.distanceTo(_B),b=_B.distanceTo(_C);
+ _U.subVectors(_D,_A);let d=_U.length();if(d<1e-5)return;_U.divideScalar(d);d=clamp(d,Math.abs(a-b)+1e-3,(a+b)*.998);
+ const al=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-al*al));
+ _G.copy(_B).lerp(Pl,w);_Wv.subVectors(_G,_A);_Wv.addScaledVector(_U,-_Wv.dot(_U));
+ if(_Wv.lengthSq()<1e-8){_Wv.subVectors(_B,_A);_Wv.addScaledVector(_U,-_Wv.dot(_U))}_Wv.normalize();
+ _E.copy(_A).addScaledVector(_U,al).addScaledVector(_Wv,h);
+ aimBone(b1,_F.subVectors(_B,_A),_E.sub(_A));
+ b2.getWorldPosition(_B);b3.getWorldPosition(_C);_D.copy(_A).addScaledVector(_U,d);
+ aimBone(b2,_F.subVectors(_C,_B),_E.subVectors(_D,_B))}
+// stance shapes: hip and shoulder turn (radians, + = to the fighter's left), feet (x,z, toe turn) for a left lead
+const STB=[{H:-.22,S:-.39},{H:.22,S:.39},{H:-.72,S:-.94},{H:.72,S:.94}];
+const FEET=[[[.15,.15,-.1],[-.16,-.24,-.62]],[[.05,.24,-.45],[-.07,-.28,-1.1]]]; // [square|side-on][lead,rear] for a left lead
+const GUARD=[[.2,1.42,.2],[-.17,1.33,.16]],BLOCK=[[.13,1.53,.27],[-.1,1.5,.25]]; // lead, rear hand; in the shoulders' frame
+const mir=(v,m)=>m?[-v[0],v[1],v[2],v[3]]:v;
+const E3=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+// a channel through the strike: rest, wind-up, hit, hold, rest (or an end value: a spin finishes a full turn)
+function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefined?ve:c[2]!==undefined?c[2]:v0;
+ if(u<Q.wu)return v0+(vw-v0)*E3(u/Q.wu);
+ if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*(1-Math.pow(1-t,2.2))}
+ if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
+function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
+function stanceOn(f,spd){return striker(f)&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
+ (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0))}
+let STEPV=130; // above this speed the walk/jog clips take over the legs
+const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
+function stanceBody(M,f,dt,spd){
+ const on=stanceOn(f,spd);M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*Math.min(1,dt*(on?14:9));const w=M.stw;if(w<.01){M.ft=null;M.drop=0;return}
+ const b=M.bones,s=f.stance|0,ld=s&1,bl=s>>1;
+ // ease the stance shape so changing stance flows
+ const sb=M.sb||(M.sb={H:STB[s].H,S:STB[s].S}),k=Math.min(1,dt*11);sb.H+=(STB[s].H-sb.H)*k;sb.S+=(STB[s].S-sb.S)*k;
+ const Q=f.atk>=0&&f.atk<STR.length?STR[f.atk]:null,u=Q?clamp(f.atkT/Q.dur,0,1):0,m=Q?f.sLead:ld,sg=m?-1:1;
+ let yw=Q?chan(Q,u,Q.yw)*sg:0,tw=Q?chan(Q,u,Q.tw)*sg:0,ln=Q?chan(Q,u,Q.ln):0,rl=Q?chan(Q,u,Q.rl)*sg:0,dp=.03+(Q?chan(Q,u,Q.dp):0);
+ // a quick step: dip and lean away from where you're going
+ if(f.evd>0){const e=Math.sin(clamp(1-f.evd/.26,0,1)*Math.PI);dp+=.11*e;ln+=(f.evF||0)*.22*e;rl+=(f.evS||0)*.28*e;tw+=(f.evS||0)*-.15*e}
+ if(f.guard)dp+=.03;
+ M.root.rotation.y+=((sb.H+.22)+yw)*w;M.drop=dp*w;M.pivot.position.y=.95+(M.lift||0)-M.drop;M.root.updateMatrixWorld(true);
+ // the torso: twist (shoulders over hips), lean toward the opponent, side bend; the head stays on the opponent
+ const fa=f.yaw,L=_T1.set(Math.cos(fa),0,-Math.sin(fa)),Fw=_T2.set(Math.sin(fa),0,Math.cos(fa));
+ const twT=((sb.S-sb.H+.17)+tw)*w;rotW(b['DEF-spine001'],UPV,twT*.4);rotW(b['DEF-spine003'],UPV,twT*.6);
+ rotW(b['DEF-spine001'],L,ln*.6*w);rotW(b['DEF-spine003'],L,ln*.4*w);rotW(b['DEF-spine001'],Fw,rl*.6*w);rotW(b['DEF-spine003'],Fw,rl*.4*w);
+ const turn=(sb.S+.39)+yw+tw;rotW(b['DEF-neck'],UPV,-clamp(turn,-1.2,1.2)*.8*w);
+ // arms: guard (or block) held in the shoulders' frame, strikes reach for points around the opponent
+ const shY=sb.S+yw+tw,G=f.guard?BLOCK:GUARD;
+ for(const side of[0,1]){const isL=side===0,isLead=isL===!m,nm=isL?'L':'R',xs=isL?1:-1;
+  const g=G[isLead?0:1],gv=[g[0]*(isLead?1:1),g[1],g[2]];const base=fr2w(M,f,m?[-gv[0],gv[1],gv[2]]:gv,shY,_T3).clone();
+  let T=base;const role=isLead?'lead':'rear';
+  if(Q){let kw,ki;if(Q.hand===role){kw=Q.hw;ki=Q.hi}else if(Q.oh===role){kw=Q.ow;ki=Q.oi}
+   if(kw){const W=fr2w(M,f,mir(kw,m),kw[3]==='b'?shY:0,new THREE.Vector3()),I=fr2w(M,f,mir(ki,m),ki[3]==='b'?shY:0,new THREE.Vector3());
+    T=new THREE.Vector3(chan(Q,u,[W.x,I.x],base.x),chan(Q,u,[W.y,I.y],base.y),chan(Q,u,[W.z,I.z],base.z))}}
+  const sh=b['DEF-upper_arm'+nm].getWorldPosition(new THREE.Vector3());
+  const hp=Q&&Q.hand===role&&Q.hp?fr2w(M,f,mir(Q.hp,m),Q.hp[3]==='b'?shY:0,new THREE.Vector3()):fr2w(M,f,[xs*.42,-.55,-.15],shY,new THREE.Vector3()).add(sh).sub(M.root.position);
+  ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],T,hp,w)}
+ // legs: feet stay planted and step to keep up with the stance; a kick takes one foot through its own path
+ const legW=w*(Q||f.evd>0?1:clamp((STEPV+25-spd)/40,0,1));
+ const home=(isL,out)=>{const F=FEET[bl][isL===!ld?0:1],v=[F[0],.1,F[1]];return fr2w(M,f,ld?[-v[0],v[1],v[2]]:v,Q&&Q.spin?yw:0,out)};
+ const ft=M.ft||(M.ft={L:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},R:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},init:false});
+ const vx=f.vx*K,vz=f.vy*K;
+ for(const nm of['L','R']){const F=ft[nm];const hm=home(nm==='L',new THREE.Vector3());hm.x+=vx*.16;hm.z+=vz*.16;F.home=hm;
+  if(!ft.init||legW<.3||Q&&Q.spin||f.evd>0){if(!ft.init||legW<.3)b['DEF-foot'+nm].getWorldPosition(F.p);if(Q&&Q.spin||f.evd>0)F.p.lerp(hm,Math.min(1,dt*18));F.st=-1}}
+ ft.init=true;
+ const kick=Q&&Q.foot?(Q.foot==='lead'?(m?'R':'L'):(m?'L':'R')):null;
+ if(legW>=.3&&!(Q&&Q.spin)&&!(f.evd>0)){
+  const dist=nm=>{const F=ft[nm];return Math.hypot(F.p.x-F.home.x,F.p.z-F.home.z)};
+  for(const nm of['L','R']){const F=ft[nm];if(F.st>=0){F.st+=dt/F.dur;if(F.st>=1){F.st=-1;F.p.copy(F.home)}}}
+  if(ft.L.st<0&&ft.R.st<0){const thr=spd>20?.13:.05,dl=nm=>nm===kick?0:dist(nm);const pick=dl('L')>dl('R')?'L':'R';
+   if(dl(pick)>thr){const F=ft[pick];F.st=0;F.fr.copy(F.p);F.dur=clamp(.2-spd*.0006,.12,.2)}}
+  for(const nm of['L','R']){const F=ft[nm];if(dist(nm)>1.3){F.p.copy(F.home);F.st=-1}
+   if(F.st>=0){const e=E3(F.st);F.p.lerpVectors(F.fr,F.home,e);F.p.y=F.home.y+Math.sin(F.st*Math.PI)*.07}}}
+ for(const nm of['L','R']){const isLead=(nm==='L')===!m,role=isLead?'lead':'rear',F=ft[nm];let T=F.p.clone();T.y=Math.max(T.y,M.root.position.y+.1);
+  let pole=null;
+  if(Q&&Q.foot===role){const W=fr2w(M,f,mir(Q.fw,m),Q.fw[3]==='b'?yw:0,new THREE.Vector3()),I=fr2w(M,f,mir(Q.fi,m),Q.fi[3]==='b'?yw:0,new THREE.Vector3()),hm=F.home;
+   T=new THREE.Vector3(chan(Q,u,[W.x,I.x],F.p.x,hm.x),chan(Q,u,[W.y,I.y],F.p.y,hm.y),chan(Q,u,[W.z,I.z],F.p.z,hm.z));if(u>.97)F.p.copy(hm);
+   pole=fr2w(M,f,mir(Q.fp,m),Q.fp[3]==='b'?yw:0,new THREE.Vector3())}
+  const lw=Q&&Q.foot===role?w:legW;if(lw<.01)continue;
+  const nowLead=(nm==='L')===!ld,toe=FEET[bl][nowLead?0:1][2]*(ld?-1:1)+sb.H*.4+(Q&&Q.spin?yw:0);
+  if(!pole){const a=f.yaw+toe;pole=new THREE.Vector3(T.x+Math.sin(a)*.8,M.root.position.y+.9,T.z+Math.cos(a)*.8)}
+  ik2(b['DEF-thigh'+nm],b['DEF-shin'+nm],b['DEF-foot'+nm],T,pole,lw);
+  // turn the foot to point its toes the stance's way
+  if(!(Q&&Q.foot===role)){const fb=b['DEF-foot'+nm],tb=b['DEF-toe'+nm];fb.getWorldPosition(_A);tb.getWorldPosition(_B);_F.subVectors(_B,_A);_F.y=0;const a=f.yaw+toe;_G.set(Math.sin(a),0,Math.cos(a));
+   if(_F.lengthSq()>1e-6){_q.setFromUnitVectors(_F.normalize(),_G);const ang=2*Math.acos(clamp(_q.w,-1,1))*(_q.y<0?-1:1);rotW(fb,UPV,ang*lw)}}}
+}
 function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=s;f.step=s;f.atkT=0;f.hit=false;f.buffer=false;
- const T=f.aimT=atkTarget(f);let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}
- const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(s===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
+ const T=f.aimT=atkTarget(f);let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
+ const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(ATK[s].spin||ATK[s].pz===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
 function upd(f,o,dt,free){
  if(f.pup){}else if(mode==='parkour'||(f===P&&!pLocked())){const mx=f.ctl.mx,my=f.ctl.my;if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))}else if(!(f===P&&multi()&&f.atk>=0))f.face=Math.atan2(o.y-f.y,o.x-f.x);
- for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd'])f[k]=Math.max(0,f[k]-dt);
+ for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
  f.mana=Math.min(100,f.mana+4*dt);
+ // stamina: strikes, dodges and blocked hits spend it; it comes back quickly once you stop spending
+ if(striker(f)&&!f.pup){f.staT-=dt;if(f.staT<=0&&f.atk<0&&f.dashT<=0)f.sta=Math.min(100,f.sta+(f.guard?13:f.tired?24:34)*dt);if(f.tired&&f.sta>=35)f.tired=false}
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG;
  if(f.burn>0){dmgF(f,5*dt,null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
@@ -1542,10 +1707,12 @@ function upd(f,o,dt,free){
  if(ground)for(const z of fields){if(Math.hypot(f.x-z.x,f.y-z.y)<z.r){const F=FIELD[z.k];if(F.slow)sm=Math.min(sm,F.slow);if(F.dps)dmgF(f,F.dps*dt,null,true);if(F.ice)ice=true}}
  if(ground){const g=gFeel(f,dt);sm=Math.min(sm,g.sm);if(g.ice)ice=true}
  const I=f.ctl;
- if(!free||f.hp<=0){I.mx=I.my=0;I.punch=I.cast=I.dash=I.jump=I.guard=false}
+ if(!free||f.hp<=0){I.mx=I.my=0;I.punch=I.alt=I.altHeld=I.cast=I.dash=I.jump=I.guard=false}
  if(f.stun>0||f.hp<=0){f.guard=false;f.atk=-1;f.buffer=false;if(ground){const k=Math.pow(ice?.5:.02,dt);f.vx*=k;f.vy*=k}}
  else{
   f.guard=I.guard&&ground&&f.cast<=0&&f.atk<0;
+  // raising your guard opens a short parry window; mashing guard doesn't (it needs a breather between tries)
+  if(I.guard&&!f.gPrev&&ground&&f.atk<0&&striker(f)){if(f.parryCd<=0)f.pWin=.17;f.parryCd=.5}f.gPrev=!!I.guard;
   let mx=I.mx,my=I.my;const m=Math.hypot(mx,my);if(m>0){mx/=m;my/=m}
   // keep running on the ground and you break into a sprint: faster, and it changes how you jump
   const hs=Math.hypot(f.vx,f.vy),base=MOVE*(f.foe?FOESPD:1);
@@ -1555,12 +1722,18 @@ function upd(f,o,dt,free){
   if(ground&&m>0&&hs>150&&f.dashT<=0&&(mx*f.vx+my*f.vy)/hs<-.35&&f.skid<=0){f.skid=.24;f.runT=0;burst(f.x,f.y,f.z+3,['#d9b48e','#c9a27e'],10,120,.1)}
   if(f.wall&&I.jump){const w=f.wall;f.vz=JUMPV*.92;f.vx+=w.nx*380;f.vy+=w.ny*380;f.wall=null;f.wrCd=.25;f.jumpN=(f.jumpN||0)+1;f.take=.14;f.airDash=true;burst(f.x-w.nx*FR,f.y-w.ny*FR,f.z+20,['#7ff6ff','#ffffff'],16,200);shock(f.x,f.y,f.z+28,'#7ff6ff',1.4,false,.25)}
   if(I.jump&&ground&&!f.guard&&f.atk<0){f.jumpN=(f.jumpN||0)+1;f.take=.14;if(f.runT>.6)f.flip=0;f.vz=JUMPV;f.airDash=true;if(f.plat&&f.plat.mv&&dt>0){f.vx+=f.plat.dx/dt;f.vy+=f.plat.dy/dt}burst(f.x,f.y,f.z+2,['#c9a27e'],10,110,.1)}
-  if(I.dash&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&f.mana>=DASHM){f.mana-=DASHM;
+  // near an enemy on the ground, dodging is a quick step: sideways, back, or in; you can't be hit for most of it
+  if(I.dash&&f.dashCd<=0&&!f.guard&&ground&&striker(f)&&f.atk<0&&foesNear(f,340)&&(f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
+   if(m===0){mx=-Math.cos(f.face);my=-Math.sin(f.face)}
+   const cf=Math.cos(f.face),sf=Math.sin(f.face);f.evF=-(mx*cf+my*sf);f.evS=(mx*sf-my*cf);
+   f.vx=mx*500;f.vy=my*500;f.dashT=.15;f.evd=.26;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=.32;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
+  if(I.dash&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(mode==='parkour'||!striker(f)||f.pup||f.sta>=1&&!f.tired)){if(mode!=='parkour')spend(f,STA_DODGE);
    if(m===0){const b=mode==='parkour'||(f===P&&!pLocked())?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
    if(!ground){f.airDash=false;f.vz=Math.max(f.vz,80);f.wall=null;f.wrCd=.3}
    f.vx=mx*DASHV;f.vy=my*DASHV;f.dashT=.17;f.dashWas=1;f.dashN=(f.dashN||0)+1;if(ground)f.rollT=.5;f.runT=0;f.dashCd=DASHCD;f.atk=-1;burst(f.x,f.y,f.z+25,['#ffffff'],14,160);shock(f.x,f.y,f.z+30,'#ffffff',1.3,false,.25)}
-  if(f.dashT<=0&&!f.wall){const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1),a=!ground?AIRC:ice?2.2:10.5;f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)}
-  if(I.punch&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0){if(f.step<2)f.buffer=true}else if(f.punchCd<=0)startAtk(f,f.comboT>0&&f.step<2?f.step+1:0)}
+  if(f.dashT<=0&&!f.wall){const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(striker(f)&&ground&&(f===P?pLocked():true)&&foesNear(f,300)?SHUF:1),a=!ground?AIRC:ice?2.2:10.5;f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)}
+  // J: the next strike of your stance's combo; U: your stance's alternate strike. Pressed mid-strike, it waits its turn.
+  {const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0)f.buffer=k;else if(f.punchCd<=0)nextStrike(f,k)}}
   if(I.cast&&I.guard&&f.onG&&f.q.length&&f.wallCd<=0&&f.cast<=0&&f.atk<0){raiseWall(f);I.cast=false}
   if(I.cast&&f.cast<=0&&f.atk<0&&f.q.length){const sp=spellOf(f.q);if(f.mana>=sp.cost){f.mana-=sp.cost;f.cast=CAST;f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key}else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')}
  }
@@ -1583,10 +1756,15 @@ function upd(f,o,dt,free){
    const sp=Math.hypot(f.vx,f.vy),ux=dx/d,uy=dy/d,gap=d-((T.rad||FR)-FR)-Q.range*.72;
    // bend the lunge onto them, and close a short gap (never more than a step) without running through them
    if(sp>1){const k=1-Math.exp(-16*dt),nx=f.vx/sp,ny=f.vy/sp,bx=nx+(ux-nx)*k,by=ny+(uy-ny)*k,bl=Math.hypot(bx,by)||1;f.vx=bx/bl*sp;f.vy=by/bl*sp}
-   if(gap>0){const along=f.vx*ux+f.vy*uy;if(along<260){f.vx+=ux*900*dt;f.vy+=uy*900*dt}}else{const along=f.vx*ux+f.vy*uy;if(along>0){f.vx-=ux*along*.6;f.vy-=uy*along*.6}}}}
+   if(gap>0){const along=f.vx*ux+f.vy*uy,cap=f.atk<STR.length?330:260;if(along<cap){const ac=f.atk<STR.length?1700:900;f.vx+=ux*ac*dt;f.vy+=uy*ac*dt}}else{const along=f.vx*ux+f.vy*uy;if(along>0){f.vx-=ux*along*.6;f.vy-=uy*along*.6}}}}
  if(f.atk>=0&&f.hit&&f.onG&&!f.pup){const k=Math.exp(-10*dt);f.vx*=k;f.vy*=k}
- if(f.atk>=0){const Q=ATK[f.atk];f.atkT+=dt*(f.foe?FOEATKS:ATKS);if(!f.hit&&f.atkT>=Q.hitAt){f.hit=true;if(multi()&&(f===P||f.ally||f.boss||(f===A&&NET.on))){if(f.boss){shock(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,3,'#c9a27e',3.6,true,.4);burst(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,10,['#c9a27e','#ffffff'],30,300);impact(.6)}for(const e of (mode==='horde'?foes:enemiesOf(f)))if(e.hp>0){const dx=e.x-f.x,dy=e.y-f.y;if(Math.hypot(dx,dy)<Q.range+10+((e.rad||FR)-FR)&&Math.cos(Math.atan2(dy,dx)-f.face)>.35)tryHit(f,e,Q)}}else if(!(f===P&&!pLocked())||Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face)>.35)tryHit(f,o,Q)}
-  if(f.atkT>=Q.dur){const s=f.atk;f.atk=-1;if(f.buffer&&s<2&&f.stun<=0)startAtk(f,s+1);else{f.punchCd=s===2?.57:.11;f.comboT=s<2?.5:0}}}
+ if(f.atk>=0){const Q=ATK[f.atk];let ts=(f.foe?FOEATKS:ATKS)*(f.tired?.8:1);
+  // an alternate strike held at its wind-up charges into a guard breaker
+  if(f.chgOk&&!f.hit&&f.atkT>=Q.wu*Q.dur&&f.ctl.altHeld&&f.chg<.45&&f.hp>0){f.chg+=dt;ts=0;if(Math.random()<.5&&parts.length<MAXP)parts.push({x:f.x+Math.random()*30-15,y:f.y+Math.random()*30-15,h:f.z+20+Math.random()*30,vx:0,vy:0,vh:120,t:.35,m:.35,c:C3('#ffe08a'),g:0});
+   if(f.chg>=.32&&!f.chgd){f.chgd=true;shock(f.x,f.y,f.z+35,'#ffe08a',1.6,false,.3);burst(f.x,f.y,f.z+35,['#ffe08a','#ffffff'],16,200)}}
+  f.atkT+=dt*ts;if(!f.hit&&f.atkT>=Q.hitAt){f.hit=true;if(striker(f)&&f.atk<GA)f.stance=f.sTo;if(multi()&&(f===P||f.ally||f.boss||(f===A&&NET.on))){if(f.boss){shock(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,3,'#c9a27e',3.6,true,.4);burst(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,10,['#c9a27e','#ffffff'],30,300);impact(.6)}for(const e of (mode==='horde'?foes:enemiesOf(f)))if(e.hp>0){const dx=e.x-f.x,dy=e.y-f.y;if(Math.hypot(dx,dy)<Q.range+10+((e.rad||FR)-FR)&&Math.cos(Math.atan2(dy,dx)-f.face)>(Q.arc??.35))tryHit(f,e,Q)}}else if(!(f===P&&!pLocked())||Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face)>(Q.arc??.35))tryHit(f,o,Q)}
+  if(f.atkT>=Q.dur){const s=f.atk,bf=f.buffer;f.atk=-1;f.buffer=false;f.chgOk=false;f.chg=0;
+   if(s>=GA)f.punchCd=.11;else{f.comboT=.55;if(bf&&f.stun<=0&&f.hp>0)nextStrike(f,bf);else f.punchCd=.08}}}
  if(f.cast>0){f.cast-=dt;if(Math.random()<.7&&parts.length<MAXP&&f.spell){const a=Math.random()*7;parts.push({x:f.x+Math.cos(a)*22,y:f.y+Math.sin(a)*22,h:f.z+Math.random()*20,vx:0,vy:0,vh:220,t:.45,m:.45,c:C3(EL[f.spell.els[Math.floor(Math.random()*f.spell.els.length)]].c),g:0})}
   if(f.cast<=0&&f.spell){castSpell(f,o,f.spell);f.spell=null;f.relT=.35}}
 }
@@ -1594,15 +1772,27 @@ function tryHit(f,o,Q){
  if(o.hp<=0)return;
  const d=Math.hypot(o.x-f.x,o.y-f.y);if(d>Q.range+((o.rad||FR)-FR)+((f.rad||FR)-FR)||Math.abs(o.z-f.z)>55)return;
  const ux=(o.x-f.x)/d,uy=(o.y-f.y)/d,hx=f.x+ux*32,hy=f.y+uy*32,hh=f.z+(Q.big?30:40);
+ const own=!o.pup,brk=Q.big||f.chgd;
+ if(Q.ht==='h'&&ducking(o)){txt(o.x,o.y,o.z+BODY+30,'Slipped','#ffffff');return}
+ if(Q.ht==='l'&&(o.z>f.z+14||hopping(o)||!o.onG)){txt(o.x,o.y,o.z+BODY+30,'Hopped','#ffffff');return}
  if(o.dashT>0){o.st.dodges++;txt(o.x,o.y,o.z+BODY+30,'Dodged','#ffffff');return}
  if(o.guard){
-  if(Q.big){o.guard=false;o.stun=.6;o.vx+=ux*420;o.vy+=uy*420;txt(o.x,o.y,o.z+BODY+40,'Guard break!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],30,300);shockBill(hx,hy,hh,'#9fe0ff',2.4);impact(.8);hitstop=.12;return}
-  f.stun=.55;o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.08;shake=Math.max(shake,4);return}
- dmgF(o,Q.dmg,f);o.vx+=ux*Q.kb*1.15;o.vy+=uy*Q.kb*1.15;if(Q.launch)o.vz=Q.launch;o.stun=Math.max(o.stun,Q.stun);f.mana=Math.min(100,f.mana+Q.mana);
+  // a parry: guard raised just as it lands turns the strike aside and leaves the attacker open
+  if(o.pWin>0&&striker(o)&&!f.boss){f.stun=Math.max(f.stun,.8);f.atk=-1;f.buffer=false;spend(f,10);if(own)o.sta=Math.min(100,o.sta+12);o.pWin=0;o.st.blocks++;
+   txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);shockBill(hx,hy,hh,'#ffe08a',2);f.vx-=ux*260;f.vy-=uy*260;hitstop=.13;shake=Math.max(shake,6);return}
+  // a block costs stamina; out of it, the guard caves in
+  if(!brk&&striker(o)&&own){o.sta=Math.max(0,o.sta-Q.dmg*2.2);o.staT=.6;if(o.sta<=0){o.tired=true;o.guard=false;o.stun=.7;o.vx+=ux*300;o.vy+=uy*300;txt(o.x,o.y,o.z+BODY+40,'Guard broken!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],26,280);impact(.6);hitstop=.11;return}}
+  if(brk){o.guard=false;o.stun=.6;o.vx+=ux*420;o.vy+=uy*420;txt(o.x,o.y,o.z+BODY+40,'Guard break!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],30,300);shockBill(hx,hy,hh,'#9fe0ff',2.4);impact(.8);hitstop=.12;return}
+  f.stun=Math.max(f.stun,striker(f)?.28:.55);o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.08;shake=Math.max(shake,4);return}
+ // strings of hits stun a little less each time, so a combo can be escaped once it drags on
+ o.tkN=o.tkT>0?o.tkN+1:1;o.tkT=.7;const sm=Math.max(.4,1-.15*(o.tkN-1)),ck=f.chgd?1.35:1;
+ dmgF(o,Q.dmg*ck*(f.tired?.85:1),f);o.vx+=ux*Q.kb*1.15*ck;o.vy+=uy*Q.kb*1.15*ck;if(Q.launch)o.vz=Q.launch;o.stun=Math.max(o.stun,Q.stun*sm);f.mana=Math.min(100,f.mana+Q.mana);
+ if(Q.knock&&!o.boss){o.stun=Math.max(o.stun,.95);o.vz=Math.max(o.vz,140);txt(o.x,o.y,o.z+BODY+44,'Swept!','#ffe08a',true)}
+ if(striker(f)&&!f.pup&&Q.sta)f.sta=Math.min(100,f.sta+Q.sta*.3);
  interrupt(o,f);
  burst(hx,hy,hh,['#ffffff','#fff2c8',f===P?'#4ff0dd':'#ff5c7a'],Q.big?40:16,Q.big?360:240);
  shockBill(hx,hy,hh,'#ffffff',Q.big?2.6:1.2,Q.big?.35:.2);
- if(Q.big){impact(1.15);hitstop=.21;f.st.combos++;txt(o.x,o.y,o.z+BODY+44,'Launch!','#ffe08a',true)}else{hitstop=f.step===1?.1:.085;shake=Math.max(shake,f.step===1?8:6.5);fovKick=Math.min(fovKick,-1.6);flashT=Math.max(flashT,.02)}
+ if(Q.big||f.chgd){impact(1.15);hitstop=.21;f.st.combos++;txt(o.x,o.y,o.z+BODY+44,f.chgd?'Crushing!':'Launch!','#ffe08a',true)}else{hitstop=Q.hs||.085;shake=Math.max(shake,4+(Q.hs||.085)*40);fovKick=Math.min(fovKick,-1.6);flashT=Math.max(flashT,.02)}
  if(f===P||o===P){o.flinch=.16;o.flX=ux;o.flY=uy}
 }
 /* ================= element walls =================
@@ -2109,20 +2299,25 @@ function updateStruggle(dt){
 
 /* ================= AI ================= */
 const DIFF={easy:{th:.6,ct:.2,dg:.2,ag:.25,pref:300},normal:{th:.385,ct:.5,dg:.45,ag:.5,pref:260},hard:{th:.215,ct:.85,dg:.7,ag:.8,pref:230}};
-const ai={t:0,strafe:1,mode:'move',modeT:0,dodge:null,guardT:0};
+const ai={t:0,strafe:1,mode:'move',modeT:0,dodge:null,guardT:0,seen:-1,parryAt:null,stepAt:null,hold:0};
 const pick=()=>ORDER[Math.floor(Math.random()*5)];
 function aiThink(dt){
  const f=A,o=P,D=DIFF[diff];
  ai.t-=dt;ai.modeT-=dt;ai.guardT-=dt;
  const dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  if(ai.modeT<=0)ai.mode='move';
- const want=ai.mode==='rush'?30:D.pref,rad=clamp((d-want)/80,-1,1);
+ const winded=f.sta<25||f.tired,want=ai.mode==='rush'&&!winded?30:winded?Math.max(D.pref,200):D.pref,rad=clamp((d-want)/80,-1,1);
  let mx=ux*rad-uy*ai.strafe*.7,my=uy*rad+ux*ai.strafe*.7;
  if(ai.mode==='dodge'&&ai.dodge){mx=ai.dodge[0];my=ai.dodge[1]}
  const dc=Math.hypot(f.x,f.y);if(dc>AR-90){mx-=f.x/dc*1.4;my-=f.y/dc*1.4}
  if(gOn){const h0=gHaz(f.x,f.y),ha=gHaz(f.x+mx*50,f.y+my*50);if(h0>.15||ha>.15){mx-=(gHaz(f.x+40,f.y)-gHaz(f.x-40,f.y))*4;my-=(gHaz(f.x,f.y+40)-gHaz(f.x,f.y-40))*4;if(h0>.3&&f.onG&&Math.random()<dt*2)f.ctl.jump=true}}
- f.ctl.mx=mx;f.ctl.my=my;f.ctl.guard=ai.guardT>0;
- if(f.atk>=0&&d<90&&Math.random()<.5+D.ag*.4)f.ctl.punch=true;
+ f.ctl.mx=mx;f.ctl.my=my;f.ctl.guard=ai.guardT>0;ai.hold-=dt;f.ctl.altHeld=ai.hold>0;
+ // read the player's strike as it starts: parry it, step aside, or just guard (it needs time to react)
+ if(o.atk>=0&&o.atk<STR.length&&!o.hit&&o.atkN!==ai.seen&&d<150&&f.stun<=0){ai.seen=o.atkN;const left=STR[o.atk].hitAt/ATKS-o.atkT,r=Math.random(),react=left>.13;
+  if(react&&r<D.ag*.3&&f.atk<0){ai.parryAt=left-.06;ai.guardT=0}else if(react&&r<D.ag*.3+D.dg*.45&&f.sta>STA_DODGE&&f.atk<0)ai.stepAt=Math.max(0,left-.14);else if(r<.15+D.ag*.5)ai.guardT=Math.max(ai.guardT,left+.25)}
+ if(ai.parryAt!=null){ai.parryAt-=dt;if(ai.parryAt<=0){ai.parryAt=null;ai.guardT=.3;f.ctl.guard=true}}
+ if(ai.stepAt!=null){ai.stepAt-=dt;if(ai.stepAt<=0){ai.stepAt=null;const s2=Math.random()<.5?1:-1;f.ctl.mx=-uy*s2;f.ctl.my=ux*s2;f.ctl.dash=true;return}}
+ if(f.atk>=0&&d<95&&!winded&&Math.random()<.5+D.ag*.4){if(Math.random()<.18)f.ctl.alt=true;else f.ctl.punch=true}
  if(ai.t>0)return;
  ai.t=D.th*(.6+Math.random()*.8);
  if(Math.random()<.15)ai.strafe*=-1;
@@ -2138,7 +2333,10 @@ function aiThink(dt){
   if(best<220&&!inc.sp.home&&Math.random()<.45){f.ctl.jump=true;return}
   const s=Math.random()<.5?1:-1,vl=Math.hypot(inc.vx,inc.vy);ai.dodge=[-inc.vy/vl*s,inc.vx/vl*s];ai.mode='dodge';ai.modeT=.35;f.ctl.mx=ai.dodge[0];f.ctl.my=ai.dodge[1];return}
  if(gOn&&f.cast<=0&&f.mana>=20&&d>110&&o.onG&&Math.random()<.45+D.ag*.35){const wet=gAt('water',o.x,o.y)+gAt('mud',o.x,o.y);if(wet>.3){f.q=['lightning'];f.ctl.cast=true;return}}
- if(d<85){if(o.atk>=0&&o.atk<2&&Math.random()<D.ag){ai.guardT=.35;return}if(Math.random()<.85)f.ctl.punch=true;return}
+ if(d<90){if(winded){if(Math.random()<.5){ai.guardT=.4;return}}
+  // a turtling player gets a charged alternate strike to crack the guard
+  if(o.guard&&Math.random()<.3+D.ag*.4){f.ctl.alt=true;ai.hold=.5;return}
+  if(Math.random()<.85){if(Math.random()<.2)f.ctl.alt=true;else f.ctl.punch=true}return}
  if(o.cast>0&&d<220&&Math.random()<D.ag){ai.mode='rush';ai.modeT=.5;if(d>100){f.ctl.mx=ux;f.ctl.my=uy;f.ctl.dash=true}return}
  if(Math.random()<.12*D.ag+.04){ai.mode='rush';ai.modeT=.9;if(d>200&&Math.random()<.5){f.ctl.mx=ux;f.ctl.my=uy;f.ctl.dash=true}return}
  if(f.cast<=0&&f.mana>=40&&Math.random()<.35){f.q=[pick(),pick()];f.ctl.cast=true;return}
@@ -2154,7 +2352,7 @@ function update(dt){
  if(free){
   let fw=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),st=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   if(padMove){fw=padMove[1];st=padMove[0]}
-  P.ctl.mx=camFwd.x*fw-camFwd.y*st;P.ctl.my=camFwd.y*fw+camFwd.x*st;P.ctl.guard=!!keys.KeyK;
+  P.ctl.mx=camFwd.x*fw-camFwd.y*st;P.ctl.my=camFwd.y*fw+camFwd.x*st;P.ctl.guard=!!keys.KeyK;P.ctl.altHeld=!!keys.KeyU;
   if(koT<=0&&mode==='arena'&&!NET.on)aiThink(dt);
   if(multi()){if(lockOn){tgt=pickTarget();if(!tgt)lockOn=false}else tgt=null;if(koT<=0&&mode==='horde'&&owner())for(const f of foes)foeThink(f,dt)}
  }
@@ -2163,7 +2361,7 @@ function update(dt){
  netPre(dt);
  upd(P,multi()?(tgt||dummyT):A,dt,free);if(mode!=='arena'&&partner())upd(A,netFighter(NET.rp.tg)||P,dt,true);
  if(mode==='arena')upd(A,P,dt,free);else if(mode==='parkour')pkUpdate(dt);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
- for(const f of[P,A])f.ctl.punch=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
+ for(const f of[P,A])f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
  netPost(dt);
  if(mode==='arena'){const dx=A.x-P.x,dy=A.y-P.y,d=Math.hypot(dx,dy)||1;if(d<FR*2&&Math.abs(A.z-P.z)<BODY){const o=(FR*2-d)/2;P.x-=dx/d*o;P.y-=dy/d*o;A.x+=dx/d*o;A.y+=dy/d*o}}
  for(const p of proj){
@@ -2234,10 +2432,10 @@ function basePose(f,t,fwd,side,spd){
  if(f.guard)Object.assign(T,{lean:.12,hipY:.85,twist:0,sx0:-1.35,sz0:.75,e0:-2.15,sx1:-1.35,sz1:-.75,e1:-2.15,tx0:.4,k0:.6,tx1:-.4,k1:.6,hp:.15});
  if(f.cast>0&&f.spell){const k=1-f.cast/CAST;Object.assign(T,{lean:-.08,twist:-.8,hipY:.82,sx0:.55+k*.2,sz0:.45,e0:-1.7,sx1:.35,sz1:-.6,e1:-1.8,tx0:.3,tz0:-.4,k0:.6,tx1:-.3,tz1:.4,k1:.6,hp:.1})}
  if(f.relT>0||(SG&&(SG.a.o===f||SG.b.o===f))){const j=SG?Math.sin(t*60)*.05:0;Object.assign(T,{lean:.22+j,twist:.15,hipY:.84,sx0:-1.55+j,sz0:.28,e0:-.08,sx1:-1.55-j,sz1:-.28,e1:-.08,tx0:.55,tz0:-.3,k0:.5,tx1:-.45,tz1:.3,k1:.4,hp:0})}
- if(f.atk>=0){const Q=ATK[f.atk],u=f.atkT/Q.dur,h=Q.hitAt/Q.dur,w=h*.62,ext=u<w?-.4*Math.sin(u/w*Math.PI/2):u<h?-.4+1.4*Math.sin((u-w)/(h-w)*Math.PI/2):1-((u-h)/(1-h))**2;
-  if(f.atk===0)Object.assign(T,{lean:.25,twist:-.35+.75*ext,sx0:-.65-.95*ext,sz0:.3-.2*ext,e0:-2.05+2*ext,tx0:.5,k0:.45,tx1:-.5,k1:.35});
-  if(f.atk===1||f.atk>=3)Object.assign(T,{lean:.28,twist:.4-1.1*ext,sx1:-1.05-.55*ext,sz1:-.12+.05*ext,e1:-1.55+1.5*ext,sx0:-.9,e0:-2.1,tx0:.55,k0:.4,tx1:-.55,k1:.35});
-  if(f.atk===2)Object.assign(T,{lean:-.15,hipY:.95,twist:0,sx0:-.4,sz0:-1.1,e0:-.6,sx1:-.4,sz1:1.1,e1:-.6,tx0:-1.45*ext,tz0:-.9*ext,k0:.9-.75*ext,tx1:.1,tz1:0,k1:.25});
+  if(f.atk>=0){const Q=ATK[f.atk],pz=f.atk>=GA?1:Q.pz,u=f.atkT/Q.dur,h=Q.hitAt/Q.dur,w=h*.62,ext=u<w?-.4*Math.sin(u/w*Math.PI/2):u<h?-.4+1.4*Math.sin((u-w)/(h-w)*Math.PI/2):1-((u-h)/(1-h))**2;
+  if(pz===0)Object.assign(T,{lean:.25,twist:-.35+.75*ext,sx0:-.65-.95*ext,sz0:.3-.2*ext,e0:-2.05+2*ext,tx0:.5,k0:.45,tx1:-.5,k1:.35});
+  if(pz===1)Object.assign(T,{lean:.28,twist:.4-1.1*ext,sx1:-1.05-.55*ext,sz1:-.12+.05*ext,e1:-1.55+1.5*ext,sx0:-.9,e0:-2.1,tx0:.55,k0:.4,tx1:-.55,k1:.35});
+  if(pz===2)Object.assign(T,{lean:-.15,hipY:.95,twist:0,sx0:-.4,sz0:-1.1,e0:-.6,sx1:-.4,sz1:1.1,e1:-.6,tx0:-1.45*ext,tz0:-.9*ext,k0:.9-.75*ext,tx1:.1,tz1:0,k1:.25});
  }
  if(f.stun>0&&f.atk<0&&f.dashT<=0){
   if(!f.onG||f.stun>.4)Object.assign(T,{lean:-.9,roll:Math.sin(t*9)*.15,sx0:.4,sz0:-.9,e0:-.4,sx1:.4,sz1:.9,e1:-.4,tx0:-.8,k0:1.2,tx1:-.3,k1:.6,hp:.4});
@@ -2252,7 +2450,7 @@ function syncModel(M,f,o,t,dt){
  let fx=0,fy=0;if(f.flinch>0){f.flinch=Math.max(0,f.flinch-(hitstop>0?0:dt));const u=f.flinch/.16,a=Math.sin(u*Math.PI)*(hitstop>0?.6:1)*7;fx=f.flX*a;fy=f.flY*a}
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // a rigged fighter turns to run where it's going (and rolls the way it dashes), and squares up to act
- const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
+ const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
  const yT=M.rig&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?Math.atan2(f.vx,f.vy):Math.atan2(Math.cos(f.face),Math.sin(f.face));
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
@@ -2271,8 +2469,8 @@ function syncModel(M,f,o,t,dt){
  if(!M.rig)f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.09,-.5,.5)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9);
  // a sprinting jump turns into a forward flip
  let flipX=0;if(f.flip>=0){if(f.onG||f.stun>0){f.flip=-1}else{f.flip=Math.min(1,f.flip+dt/.62);const u=clamp((f.flip-.08)/.84,0,1);flipX=u*u*(3-2*u)*Math.PI*2;if(f.flip>=1)f.flip=-1}}
- const spin=f.atk===2?(1-Math.pow(1-clamp(f.atkT/ATK[2].dur,0,1),2))*Math.PI*2:0;
- if(M.rig){const sk=f.skid>0?-.32*f.skid/.24:0;let wl=0;if(f.wall){const w=f.wall;wl=WLEAN*Math.sign(Math.cos(f.face)*w.ny-Math.sin(f.face)*w.nx)}M.wlean=(M.wlean||0)+(wl-(M.wlean||0))*Math.min(1,dt*12);M.pivot.rotation.set(flipX+sk,0,f.bank+M.wlean);M.pivot.position.y=.95+(M.lift||0)-(f.guard?.06:0)}
+ const spin=f.atk>=0&&ATK[f.atk].spin&&!M.rig?(1-Math.pow(1-clamp(f.atkT/ATK[f.atk].dur,0,1),2))*Math.PI*2:0;
+ if(M.rig){const sk=f.skid>0?-.32*f.skid/.24:0;let wl=0;if(f.wall){const w=f.wall;wl=WLEAN*Math.sign(Math.cos(f.face)*w.ny-Math.sin(f.face)*w.nx)}M.wlean=(M.wlean||0)+(wl-(M.wlean||0))*Math.min(1,dt*12);M.pivot.rotation.set(flipX+sk,0,f.bank+M.wlean);M.pivot.position.y=.95+(M.lift||0)-((M.stw||0)>.01?M.drop||0:(f.guard?.06:0))}
  else{M.body.rotation.set(cur.lean+flipX,spin,cur.roll+f.bank);
  M.hips.position.y=cur.hipY;M.torso.rotation.set(cur.tp,cur.twist,0);M.head.rotation.x=cur.hp;
  for(let i=0;i<2;i++){M.sh[i].rotation.set(cur['sx'+i],0,cur['sz'+i]);M.el[i].rotation.x=cur['e'+i];M.th[i].rotation.set(cur['tx'+i],0,cur['tz'+i]);M.kn[i].rotation.x=cur['k'+i]}}
@@ -2308,7 +2506,7 @@ function render(t,dt){
  syncModel(models.P,P,A,t,dt);syncModel(models.A,A,P,t,dt);
  for(const a of allies)if(a.M.root.visible)syncModel(a.M,a,boss||P,t,dt);
  if(mode==='boss')groveFade(dt);
- for(const f of foes)if(f.M.root.visible){syncModel(f.M,f,P,t,dt);if(f.atk>=3&&f.atkT<ATK[f.atk].hitAt){const k=.55+.45*Math.sin(t*28);f.M.gi.emissive.setRGB(.75*k,.12*k,.04*k)}}
+ for(const f of foes)if(f.M.root.visible){syncModel(f.M,f,P,t,dt);if(f.atk>=GA&&f.atkT<ATK[f.atk].hitAt){const k=.55+.45*Math.sin(t*28);f.M.gi.emissive.setRGB(.75*k,.12*k,.04*k)}}
  for(const [M,f] of [[models.P,P],[models.A,A]]){if(f.dashT>0){f.ghostT-=dt;if(f.ghostT<=0){f.ghostT=.045;ghost(M,f)}}}
  __cr.forEach((c,i)=>{c.rotation.y=t*.8+i;c.position.y=9.2+Math.sin(t*1.5+i)*.25});
  // camera
@@ -2390,7 +2588,7 @@ function drawHUD(){
  outText('YOU',30,30,28,'#4ff0dd','left',5);outText(NET.on?(NET.host?'P2':'P1'):'RIVAL',W-30,30,28,'#ff6a82','right',5);
  sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);sbar(44,38,340,18,A.hp/100,A.hpLag/100,'#ff3d63',true);
  const mbar=(x,v,flip)=>{hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,62);hc.transform(1,0,-.5,1,0,0);hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,224,12);hc.fillStyle='#7ab4ff';hc.fillRect(0,0,220*v,8);for(let i=1;i<5;i++){hc.fillStyle='#140a0b';hc.fillRect(220*i/5-1,0,2,8)}hc.restore()};
- mbar(36,P.mana/100,false);mbar(36,A.mana/100,true);
+ mbar(36,P.mana/100,false);mbar(36,A.mana/100,true);staBar(32,P,false);staBar(32,A,true);drawStance();
  hc.fillStyle='#140a0bcc';hc.beginPath();hc.arc(W/2,44,30,0,7);hc.fill();hc.strokeStyle='#fff';hc.lineWidth=2;hc.stroke();
  outText(String(Math.floor(clock)),W/2,56,34,'#ffffff','center',5);
  // struggle meter
@@ -2407,7 +2605,7 @@ function drawHUD(){
  const by=H-15;hc.font='600 15px Barlow,sans-serif';hc.textAlign='left';let x=24;
  if(P.q.length){P.q.forEach(e=>{const w=hc.measureText(EL[e].n).width+16;hc.fillStyle=EL[e].c;hc.beginPath();hc.roundRect(x,by-14,w,22,11);hc.fill();hc.fillStyle='#140c06';hc.fillText(EL[e].n,x+8,by+2);x+=w+6});
   const sp=spellOf(P.q);hc.fillStyle=P.mana>=sp.cost?'#ffffff':'#ff9a8a';hc.fillText(`→ ${sp.n} (${sp.cost})  L to cast`,x+4,by+2)}
- else{hc.fillStyle='#e8dcc6';hc.fillText(padOn?(mode==='parkour'?'✕ jump / wall-jump · ○ dash · R1 guard · R1+R2 wall · touchpad checkpoint · Create restart':'R3 '+(lockOn?'unlock':'lock on')+(multi()&&lockOn?' · flick R stick switch':'')+' · □ punch · R1 guard · ○ dash · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?(lockOn?'Tab unlock':'Tab lock on')+' · J combo · K guard · Shift dash · Space jump/climb · 1–5 + L cast · K+L wall':mode==='horde'?(lockOn?'Tab unlock · Q/E switch':'Tab lock on')+' · J punch · K guard · Shift dash · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'):mode==='parkour'?'Space jump / wall-run · Shift dash · 1–5 + L cast · K+L wall · T checkpoint · R restart':(lockOn?'Tab unlock · ':'Tab lock on · ')+'J combo · K guard · Shift dash · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
+ else{hc.fillStyle='#e8dcc6';hc.fillText(padOn?(mode==='parkour'?'✕ jump / wall-jump · ○ dash · R1 guard · R1+R2 wall · touchpad checkpoint · Create restart':'R3 '+(lockOn?'unlock':'lock on')+(multi()&&lockOn?' · flick R stick switch':'')+' · □ strike · △ alt · R1 guard · ○ dodge · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?(lockOn?'Tab unlock':'Tab lock on')+' · J strike · U alt · K guard · Shift dodge · Space jump/climb · 1–5 + L cast · K+L wall':mode==='horde'?(lockOn?'Tab unlock · Q/E switch':'Tab lock on')+' · J strike · U alt · K guard · Shift dodge · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'):mode==='parkour'?'Space jump / wall-run · Shift dash · 1–5 + L cast · K+L wall · T checkpoint · R restart':(lockOn?'Tab unlock · ':'Tab lock on · ')+'J strike · U alt · K guard · Shift dodge · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
  hc.textAlign='right';let rx=W-24;
  for(let i=4;i>=0;i--){const e=ORDER[i],s=(padOn?['↑','→','←','L1','↓'][i]:i+1)+' '+EL[e].n;hc.fillStyle=EL[e].c;hc.fillText(s,rx,by+2);rx-=hc.measureText(s).width+14}
  // impact flash
@@ -2433,7 +2631,7 @@ function drawHUD(){
   ['cast','Cast time (s)',.1,1.2,.05,()=>CAST,v=>CAST=v,v=>v.toFixed(2)],
   ['Multi-enemy'],
   ['tok','Grunts attacking at once',1,6,1,()=>hz.tok,v=>hz.tok=v,v=>String(v)],
-  ['fdmg','Grunt damage',1,15,1,()=>ATK[3].dmg,v=>ATK[3].dmg=v,v=>String(v)],
+  ['fdmg','Grunt damage',1,15,1,()=>ATK[GA].dmg,v=>ATK[GA].dmg=v,v=>String(v)],
   ['fspd','Grunt move speed',.3,1.2,.02,()=>FOESPD,v=>FOESPD=v,v=>'×'+v.toFixed(2)],
   ['fatk','Grunt swing speed',.5,2,.05,()=>FOEATKS,v=>FOEATKS=v,v=>'×'+v.toFixed(2)],
   ['Camera'],
@@ -2466,7 +2664,7 @@ function drawHUD(){
 
 /* ================= gamepad: PS5 DualSense, Xbox and other standard-mapping controllers ================= */
 // Buttons become the same key presses the keyboard sends, so every mode works the same either way. Sticks are read directly.
-const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyL',7:'KeyL',5:'KeyK',6:'Backspace',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
+const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyU',7:'KeyL',5:'KeyK',6:'Backspace',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
 let padPrev=[],padMove=null,padOn=false,padNavT=0;
 let padFlick=false;
 const padKey=(c,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c}));
