@@ -1466,7 +1466,13 @@ function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt
 function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&f.dashT<=0){dmgF(f,12);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
 
 /* ================= fighters ================= */
-function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=s;f.step=s;f.atkT=0;f.hit=false;f.buffer=false;const l=ATK[s].lunge;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(s===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
+// who a swing is aimed at: the opponent in a 1v1 (or the lock-on target) if they're close enough to reach with a step
+const TRACK=150;
+function atkTarget(f){if(f.pup||f.foe||f.ally||f.boss)return null;const T=mode==='arena'?(f===P?A:f===A?P:null):(f===P?tgt:null);
+ if(!T||T.hp<=0)return null;const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);return d<TRACK&&Math.abs(T.z-f.z)<70?T:null}
+function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=s;f.step=s;f.atkT=0;f.hit=false;f.buffer=false;
+ const T=f.aimT=atkTarget(f);let lk=1;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}
+ const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(s===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
 function upd(f,o,dt,free){
  if(f.pup){}else if(mode==='parkour'||(f===P&&!pLocked())){const mx=f.ctl.mx,my=f.ctl.my;if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))}else f.face=Math.atan2(o.y-f.y,o.x-f.x);
  for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd'])f[k]=Math.max(0,f[k]-dt);
@@ -1513,6 +1519,14 @@ function upd(f,o,dt,free){
  if(!f.onG||f.vz>0){f.onG=false;f.plat=null;f.vz-=GRAV*dt;f.z+=f.vz*dt;
   if(f.vz>0)for(const s of solids)if(s.bot>0&&f.z+BODY>s.bot&&f.z+BODY-f.vz*dt<=s.bot+1&&inFoot(s,f.x,f.y,-6)){f.z=s.bot-BODY;f.vz=0}
   if(f.vz<=0&&f.z<=gz){f.z=gz;f.plat=gs;f.onG=true;const hard=f.vz<-650;f.landN=(f.landN||0)+1;if(f.vz<-760&&f.hp>0&&f.stun<=0)f.hero=.38;f.flip=-1;f.vz=0;f.land=.16;f.airDash=true;burst(f.x,f.y,f.z+2,['#c9a27e','#a77c5c'],hard?22:10,hard?200:110,.1);if(hard)shock(f.x,f.y,f.z+2,'#ffe7c6',1.8,true,.35)}}
+ if(f.atk>=0&&f.aimT&&!f.pup){const T=f.aimT,dx=T.x-f.x,dy=T.y-f.y,d=Math.hypot(dx,dy),Q=ATK[f.atk];
+  if(T.hp<=0||d>TRACK+60)f.aimT=null;
+  else if(!f.hit){const a=Math.atan2(dy,dx);f.face=lerpAng(f.face,a,1-Math.exp(-22*dt));
+   const sp=Math.hypot(f.vx,f.vy),ux=dx/d,uy=dy/d,gap=d-((T.rad||FR)-FR)-Q.range*.72;
+   // bend the lunge onto them, and close a short gap (never more than a step) without running through them
+   if(sp>1){const k=1-Math.exp(-16*dt),nx=f.vx/sp,ny=f.vy/sp,bx=nx+(ux-nx)*k,by=ny+(uy-ny)*k,bl=Math.hypot(bx,by)||1;f.vx=bx/bl*sp;f.vy=by/bl*sp}
+   if(gap>0){const along=f.vx*ux+f.vy*uy;if(along<260){f.vx+=ux*900*dt;f.vy+=uy*900*dt}}else{const along=f.vx*ux+f.vy*uy;if(along>0){f.vx-=ux*along*.6;f.vy-=uy*along*.6}}}}
+ if(f.atk>=0&&f.hit&&f.onG&&!f.pup){const k=Math.exp(-10*dt);f.vx*=k;f.vy*=k}
  if(f.atk>=0){const Q=ATK[f.atk];f.atkT+=dt*(f.foe?FOEATKS:ATKS);if(!f.hit&&f.atkT>=Q.hitAt){f.hit=true;if(multi()&&(f===P||f.ally||f.boss||(f===A&&NET.on))){if(f.boss){shock(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,3,'#c9a27e',3.6,true,.4);burst(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,10,['#c9a27e','#ffffff'],30,300);impact(.6)}for(const e of (mode==='horde'?foes:enemiesOf(f)))if(e.hp>0){const dx=e.x-f.x,dy=e.y-f.y;if(Math.hypot(dx,dy)<Q.range+10+((e.rad||FR)-FR)&&Math.cos(Math.atan2(dy,dx)-f.face)>.35)tryHit(f,e,Q)}}else if(!(f===P&&!pLocked())||Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face)>.35)tryHit(f,o,Q)}
   if(f.atkT>=Q.dur){const s=f.atk;f.atk=-1;if(f.buffer&&s<2&&f.stun<=0)startAtk(f,s+1);else{f.punchCd=s===2?.57:.11;f.comboT=s<2?.5:0}}}
  if(f.cast>0){f.cast-=dt;if(Math.random()<.7&&parts.length<MAXP&&f.spell){const a=Math.random()*7;parts.push({x:f.x+Math.cos(a)*22,y:f.y+Math.sin(a)*22,h:f.z+Math.random()*20,vx:0,vy:0,vh:220,t:.45,m:.45,c:C3(EL[f.spell.els[Math.floor(Math.random()*f.spell.els.length)]].c),g:0})}
@@ -1525,12 +1539,13 @@ function tryHit(f,o,Q){
  if(o.dashT>0){o.st.dodges++;txt(o.x,o.y,o.z+BODY+30,'Dodged','#ffffff');return}
  if(o.guard){
   if(Q.big){o.guard=false;o.stun=.6;o.vx+=ux*420;o.vy+=uy*420;txt(o.x,o.y,o.z+BODY+40,'Guard break!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],30,300);shockBill(hx,hy,hh,'#9fe0ff',2.4);impact(.8);hitstop=.12;return}
-  f.stun=.55;o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.06;return}
- dmgF(o,Q.dmg,f);o.vx+=ux*Q.kb;o.vy+=uy*Q.kb;if(Q.launch)o.vz=Q.launch;o.stun=Math.max(o.stun,Q.stun);f.mana=Math.min(100,f.mana+Q.mana);
+  f.stun=.55;o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.08;shake=Math.max(shake,4);return}
+ dmgF(o,Q.dmg,f);o.vx+=ux*Q.kb*1.15;o.vy+=uy*Q.kb*1.15;if(Q.launch)o.vz=Q.launch;o.stun=Math.max(o.stun,Q.stun);f.mana=Math.min(100,f.mana+Q.mana);
  interrupt(o,f);
  burst(hx,hy,hh,['#ffffff','#fff2c8',f===P?'#4ff0dd':'#ff5c7a'],Q.big?40:16,Q.big?360:240);
  shockBill(hx,hy,hh,'#ffffff',Q.big?2.6:1.2,Q.big?.35:.2);
- if(Q.big){impact(1);hitstop=.16;f.st.combos++;txt(o.x,o.y,o.z+BODY+44,'Launch!','#ffe08a',true)}else{hitstop=.055;shake=Math.max(shake,4)}
+ if(Q.big){impact(1.15);hitstop=.21;f.st.combos++;txt(o.x,o.y,o.z+BODY+44,'Launch!','#ffe08a',true)}else{hitstop=f.step===1?.1:.085;shake=Math.max(shake,f.step===1?8:6.5);fovKick=Math.min(fovKick,-1.6);flashT=Math.max(flashT,.02)}
+ if(f===P||o===P){o.flinch=.16;o.flX=ux;o.flY=uy}
 }
 /* ================= element walls =================
    Hold guard and cast (K + L, or R1 + R2) to raise a wall of the first element in your queue in front of you.
@@ -2010,7 +2025,10 @@ function basePose(f,t,fwd,side,spd){
  return T;
 }
 function syncModel(M,f,o,t,dt){
- M.root.position.set(f.x*K,f.z*K,f.y*K);
+ // on contact everyone freezes mid-pose for the hit-stop, the one who got hit recoils a little
+ if(hitstop>0)dt*=.04;
+ let fx=0,fy=0;if(f.flinch>0){f.flinch=Math.max(0,f.flinch-(hitstop>0?0:dt));const u=f.flinch/.16,a=Math.sin(u*Math.PI)*(hitstop>0?.6:1)*7;fx=f.flX*a;fy=f.flY*a}
+ M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // a rigged fighter turns to run where it's going (and rolls the way it dashes), and squares up to act
  const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
  const yT=M.rig&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?Math.atan2(f.vx,f.vy):Math.atan2(Math.cos(f.face),Math.sin(f.face));
