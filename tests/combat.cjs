@@ -177,8 +177,113 @@ function exercise() {
       }
       check(!A.st.dmg && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
         'a mashing rival cannot steal a clean chain ' + stance + ' at ' + delay);
-      check(A.punchCd <= A.stun, 'third hit does not extend priority');
+      check(!underPressure(A,P) && A.punchCd <= A.stun, 'third hit does not extend priority');
     }
+  }
+  // Try to steal the turn every tick, including slower links entered
+  // shortly after recovery. Test both simulation orders and both speeds.
+  for (const [stance, chain] of CHAIN.entries()) {
+    for (const rival of [false,true]) {
+      for (const hz of [60,120]) {
+        fresh(32);
+        const [attacker, defender] = rival ? [A,P] : [P,A];
+        attacker.stance = stance;
+        attacker.ctl.punch = true;
+        let wait = 0, stoleTurn = false;
+        for (let i=0; i<3*hz && !attacker.st.combos; i++) {
+          if (attacker.st.dmg) {
+            defender.ctl.punch = true;
+            if (attacker.atk < 0 && ++wait >= hz*.09) {
+              attacker.ctl.punch = true;
+              wait = 0;
+            }
+          }
+          tick(1,1/hz);
+          if (defender.atk >= 0) stoleTurn = true;
+        }
+        const name = [stance,rival?'rival':'player',hz].join(' ');
+        check(!stoleTurn && !defender.st.dmg && attacker.st.combos === 1 &&
+          attacker.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0), 'protected follow-ups ' + name);
+        check(!underPressure(defender,attacker) && defender.stun >= .3, 'finisher ends pressure ' + name);
+      }
+    }
+    for (const edge of [false,true]) {
+      fresh(32);
+      if (edge) {
+        A.y = FR - AR;
+        P.y = A.y + 32;
+      }
+      P.stance = stance;
+      tap('KeyJ');
+      for (let i=0; i<240 && !P.st.combos; i++) {
+        if (P.contact && !P.buffer && P.cmbStep < 3) tap('KeyJ');
+        tick(1);
+      }
+      check(P.st.combos === 1 && !!A.recoil, 'clean finisher starts push ' + stance);
+      tick(48);
+      const gap = Math.hypot(P.x-A.x,P.y-A.y);
+      check(gap > 80 && gap < 96 && Math.abs(A.y) <= AR-FR+.01 && Math.abs(P.y) <= AR-FR+.01,
+        'finish beyond opener range in court and against wall ' + stance);
+      const damage = P.st.dmg;
+      if (edge) {
+        keys.KeyW = true;
+        tick(24); // 0.20 s brings even the short elbow into range
+        keys.KeyW = false;
+      }
+      tap('KeyJ');
+      tick(32);
+      if (edge) check(P.st.dmg > damage, 'a short approach gets back into range ' + stance);
+      else check(P.whiff && P.st.dmg === damage, 'stationary fourth light misses ' + stance);
+    }
+  }
+
+  // Mashing through the entire string should not sneak a fourth hit
+  // in during the push, even if the defender is pinned to the rim.
+  for (const [stance, chain] of CHAIN.entries()) {
+    fresh(32);
+    P.stance = stance;
+    A.y = FR - AR;
+    P.y = A.y + 32;
+    for (let i=0; i<240 && !(P.atkN === 4 && P.hit); i++) {
+      P.ctl.punch = true;
+      tick(1);
+    }
+    check(P.whiff && P.atkN === 4 && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
+      'buffered fourth strike misses even at rim ' + stance);
+  }
+
+  fresh(32);
+  tap('KeyJ');
+  tick(15);
+  tap('KeyJ');
+  tick(36);
+  drill = 1;
+  tap('KeyJ');
+  tick(50);
+  check(A.st.blocks === 1 && !P.st.combos && !A.recoil && Math.abs(P.y-A.y)<55,
+    'guarding the last hit prevents finisher knockback');
+
+  // Even the fastest jab link must leave a usable defensive window.
+  const defaultRate = ATKS;
+  for (const response of ['block','parry','dodge']) {
+    fresh(32);
+    ATKS = 1/duelRate(A); // offset the practice partner's slower pace
+    A.ctl.punch = true;
+    tick(15);
+    A.ctl.punch = true;
+    if (response === 'block') keys.KeyK = true;
+    for (let i=0; i<36; i++) {
+      if (A.cmbStep === 2 && !A.hit && STR[A.atk].hitAt-A.atkT < .08) {
+        if (response === 'parry') keys.KeyK = true;
+        if (response === 'dodge' && !P.dashT) tap('ShiftLeft');
+      }
+      tick(1);
+    }
+    check(A.st.dmg === 5 && !underPressure(P,A) && !P.recoil, response + ' breaks pressure');
+    if (response === 'parry') check(A.stun > 0 && P.st.blocks === 1, 'timed link can be parried');
+    if (response === 'block') check(P.st.blocks === 1 && !A.stun, 'held guard blocks the link');
+    if (response === 'dodge') check(P.st.dodges === 1, 'dodge evades the link');
+    ATKS = defaultRate;
   }
   fresh();
   tap('KeyJ');
@@ -191,14 +296,14 @@ function exercise() {
   fresh();
   nextStrike(A, 'l');
   tick(61);
-  check(P.stun <= 0 && P.punchCd > 0, 'same advantage for a rival who hits first');
+  check(P.stun <= 0 && P.pressureT > 0, 'same advantage for a rival who hits first');
   keys.KeyK = true;
   tick(1);
   check(P.guard && P.pWin > 0, 'parry available during counterattack delay');
   fresh();
   tap('KeyJ');
   tick(58);
-  check(A.stun <= 0 && A.punchCd > 0, 'defense returns before offense');
+  check(A.stun <= 0 && A.pressureT > 0, 'defense returns before offense');
   A.ctl.dash = true;
   tick(1);
   check(A.dashT > 0, 'dodge available while a counterpunch must wait');
