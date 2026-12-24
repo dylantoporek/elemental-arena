@@ -277,6 +277,36 @@ function exercise() {
   showSlipstream(slipstreams[0], P);
   check(!slipstreams[0].visible && P.dashCd > 0, 'trail clears on step recovery');
 
+  // Reproduce an aerial dash back into close combat. Run the real camera
+  // and animation code without drawing the whole scene for every test frame.
+  fresh(170);
+  const draw = renderer.render;
+  renderer.render = () => cam.updateMatrixWorld();
+  let visible = true;
+  try {
+    keys.KeyA = true;
+    tap('Space');
+    for (let i=0; i<26; i++) {
+      if (i === 10) {
+        keys.KeyA = false;
+        keys.KeyW = true;
+      }
+      if (i === 18) tap('ShiftLeft');
+      tick(4);
+      render(i/30, 1/30);
+      if (P.onG) continue;
+      for (const fighter of [P,A]) {
+        for (const height of [0,1.88]) {
+          const pt = new THREE.Vector3(fighter.x*K, fighter.z*K+height, fighter.y*K).project(cam);
+          visible &&= Math.abs(pt.x) < .85 && Math.abs(pt.y) < .77 && pt.z < 1;
+        }
+      }
+    }
+    check(P.dashN === 1 && visible, 'both fighters stay visible during jump and air dash');
+  } finally {
+    renderer.render = draw;
+  }
+
   fresh();
   for (let i = 0; i < 180; i++) syncModel(models.P, P, A, i/60, 1/60);
   const height = models.P.bones['DEF-head'].getWorldPosition(new THREE.Vector3()).y;
