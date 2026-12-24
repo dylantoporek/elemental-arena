@@ -48,7 +48,7 @@ function exercise() {
   check(A.st.blocks === 1 && A.sta < 100 && A.hp === 100, 'block');
   fresh(32, 1);
   P.ctl.alt = keys.KeyU = true;
-  tick(85);
+  tick(94);
   check(A.stun > 0 && !A.guard && A.notice?.label === 'Guard broken', 'charged alternate');
 
   fresh();
@@ -112,12 +112,45 @@ function exercise() {
     check(!P.st.dmg, name + ' tap has limited range');
     alternate(tapReach+12, .21);
     check(P.st.dmg === STR[ALT[stance]].dmg && !P.chgd, name + ' partial extends before guard break');
-    alternate(tapReach+36, .45);
-    check(P.st.dmg > STR[ALT[stance]].dmg && P.chgd, name + ' full charge adds 36 units');
-    const travel = alternate(160, .45);
-    check(!P.st.dmg && travel <= 76.01, name + ' cannot cross the arena');
+    const partial = alternate(210, .23);
+    const travel = alternate(210, .45);
+    check(!P.st.dmg && travel > partial && Math.abs(travel-132)<.01, name + ' full drive capped at 4.4 m');
+    alternate(150, .45);
+    check(P.st.dmg > STR[ALT[stance]].dmg && fullHeavy(P) && Math.abs(P.y-A.y-26)<.01,
+      name + ' closes five metres before contact');
+    tap('KeyJ');
+    let linked = 0;
+    for (let i=0; i<270 && !P.st.combos; i++) {
+      A.ctl.punch = true;
+      if (P.atkN>1 && P.contact && P.atkN!==linked && P.cmbStep<3) {
+        tap('KeyJ');
+        linked = P.atkN;
+      }
+      tick(1);
+    }
+    check(P.st.combos === 1 && !A.st.dmg && P.atkN === 4, name + ' into a clean three-hit chain');
     check(alternate(24, .45) <= 1.01 && P.st.dmg > 0, name + ' remains point blank');
   }
+  for (const hz of [30,60,120]) {
+    fresh(150);
+    padKey('KeyU',true);
+    let stopped = false;
+    for (let i=0; i<hz && !P.hit; i++) {
+      tick(1,1/hz);
+      syncModel(models.P,P,A,i/hz,1/hz);
+      if (!P.hit && P.y-A.y < 26.01) stopped = true;
+    }
+    check(P.st.dmg > 8 && stopped, 'rush arrives before palm contact at ' + hz + ' Hz');
+    check(RM || models.P.strikeFX.strip.visible, 'rush trail follows striking limb at ' + hz + ' Hz');
+    padKey('KeyU',false);
+  }
+  fresh(150);
+  padKey('KeyU',true);
+  tick(72);
+  A.ctl.mx = 1;
+  A.ctl.dash = true;
+  tick(25);
+  check(!P.st.dmg && P.whiff, 'late evade avoids a committed full rush');
   fresh(94);
   padKey('KeyU', true);
   tick(26);
@@ -130,7 +163,7 @@ function exercise() {
   check(!P.st.dmg && P.whiff, 'a backstep can beat a fully charged attack');
   fresh(84, 1);
   padKey('KeyU', true);
-  tick(86);
+  tick(94);
   check(A.stun > 0 && !A.guard && !P.st.dmg, 'extended guard break respects blocking');
 
   // Let the Elemental rival move normally while suppressing random
@@ -450,11 +483,11 @@ function exercise() {
   padPoll(1/60);
   tick(24);
   check(P.x > 50 && P.stance === 3, 'controller sidestep and buffered vertical flick');
-  fresh(92);
+  fresh(150);
   pad.axes.fill(0);
   pad.buttons[3].pressed = true;
   padPoll(1/60);
-  tick(84);
+  tick(94);
   check(P.chgd && P.st.dmg > 8, 'held Triangle drives the palm thrust into range');
   pad.buttons[3].pressed = false;
   padPoll(1/60);
@@ -588,6 +621,61 @@ function exercise() {
   tick(3);
   showSlipstream(slipstreams[0], P);
   check(!slipstreams[0].visible && P.dashCd > 0, 'trail clears on step recovery');
+
+  // Sample the actual rig through a close dodge in both movement systems.
+  for (const group of [false,true]) {
+    for (const key of ['KeyA','KeyD','KeyS','KeyW']) {
+      if (group) {
+        startHorde();
+        spawnWave();
+        foes[0].x=0; foes[0].y=-60;
+        lockOn=true; tgt=foes[0];
+      } else fresh(120);
+      const M=models.P;
+      for (let i=0;i<25;i++) syncModel(M,P,A,0,1/60);
+      keys[key]=true;
+      tap('ShiftLeft');
+      let farthest=0, height=0;
+      for (let i=0; i<15; i++) {
+        tick(2);
+        syncModel(M,P,A,i/60,1/60);
+        for (const side of ['L','R']) {
+          const v=M.bones['DEF-foot'+side].getWorldPosition(new THREE.Vector3()).sub(M.root.position);
+          farthest=Math.max(farthest, Math.hypot(v.x,v.z));
+          height=Math.max(height, v.y);
+        }
+      }
+      check(farthest < .55 && height < .36 && P.dashN===1 && P.evd>0,
+        mode+' compact dodge '+key+' reach '+farthest+' height '+height);
+    }
+  }
+
+  // Place one stationary Survival grunt five metres out. Use the real
+  // group hit and crowd separation rules, then check the next light.
+  for (const [stance,id] of ALT.entries()) {
+    startHorde();
+    spawnWave();
+    hz.next=0;
+    const target=foes[0];
+    target.x=0; target.y=P.y-150; target.stun=1;
+    lockOn=true; tgt=target;
+    P.stance=stance;
+    padKey('KeyU',true);
+    for (let i=0; i<120 && !P.hit; i++) tick(1);
+    padKey('KeyU',false);
+    const hp=target.hp;
+    check(hp < 30 && P.y-target.y >= 35 && P.y-target.y < 46,
+      'Survival closes without passing through target '+STR[id].n);
+    tap('KeyJ');
+    tick(85);
+    check(target.hp < hp, 'Survival follow-up connects '+STR[id].n);
+  }
+  startHorde();
+  const origin=P.y;
+  padKey('KeyU',true);
+  tick(92);
+  padKey('KeyU',false);
+  check(Math.abs(origin-P.y-132)<.01, 'untargeted heavy still has a bounded forward rush');
 
   // Reproduce an aerial dash back into close combat. Run the real camera
   // and animation code without drawing the whole scene for every test frame.

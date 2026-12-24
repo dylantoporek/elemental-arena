@@ -17,7 +17,7 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 With lock-on active, moving away from striking range blends the close guard into a low sprint. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
-Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. The reduced motion setting on your device disables the dash trails, afterimages and camera speed effects.
+Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 ## Magic charge
 
@@ -29,7 +29,9 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
-Hold U or Triangle for a longer alternate strike. The gold meter fills while you hold. The white mark at 320 ms signals a guard break. At 450 ms the strike releases automatically with up to 1.2 m of extra travel. The fighter stops short at point-blank range.
+Hold U or Triangle to charge your stance’s heavy attack. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+
+On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out. The palm thrust has a gold trail, the low sweep teal, the flying knee orange and the spinning heel violet.
 
 After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
