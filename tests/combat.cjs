@@ -353,9 +353,84 @@ function exercise() {
   check(P.chgd && P.st.dmg > 8, 'held Triangle drives the palm thrust into range');
   pad.buttons[3].pressed = false;
   padPoll(1/60);
+
+  fresh(110);
+  P.mana = 10;
+  P.sta = 15;
+  P.q = ['earth','water'];
+  pad.buttons[6].value = .9;
+  padPoll(1/60);
+  tick(24);
+  const chargePosition = [P.x,P.y];
+  pad.axes[0] = 1;
+  padPoll(1/60);
+  for (const key of ['KeyJ','KeyL','Space','ShiftLeft','KeyK']) tap(key);
+  tick(96);
+  check(P.recharging && rec(P).rc === 1 && P.x === chargePosition[0] && P.y === chargePosition[1],
+    'holding analog L2 plants the fighter against stick input');
+  check(P.onG && !P.guard && P.atk < 0 && !P.cast && !P.dashT, 'charge suppresses actions');
+  check(Math.abs(P.mana-18) < 1e-6 && Math.abs(P.sta-83) < 1e-6, 'L2 grants one second of double regen');
+  syncModel(models.P, P, A, 1, 1/60);
+  drawHUD();
+  check(models.P.recovery.visible, 'charge effect is visible');
+  pad.buttons[6].value = 0;
+  padPoll(1/60);
+  tick(12);
+  syncModel(models.P, P, A, 1.1, 1/60);
+  check(!P.recharging && !models.P.recovery.visible && P.x > chargePosition[0] && P.q.join() === 'earth,water',
+    'release resumes movement and preserves queued elements');
+  check(Math.abs(P.mana-18.4) < 1e-6 && Math.abs(P.sta-86.4) < 1e-6, 'release restores normal regen');
+  pad.axes.fill(0);
+  pad.buttons[6].pressed = true;
+  padPoll(1/60);
+  tick(8);
+  pad.buttons[6].pressed = false;
+  padPoll(1/60);
+  check(!P.q.length && !P.recharging, 'L2 tap still clears the queue');
+  pad.buttons[6].pressed = true;
+  padPoll(1/60);
+  tick(24);
+  check(P.recharging, 'second hold starts another charge');
   delete navigator.getGamepads;
   padPoll(1/60);
   padOn = false;
+
+  check(!P.recharging && !P.rechargePress, 'controller disconnect releases charge');
+
+  for (const hz of [30,60,120]) {
+    function drained(held) {
+      fresh(110);
+      P.sta = P.mana = 0;
+      P.tired = true;
+      P.staT = .6;
+      if (held) padKey('KeyC', true);
+    }
+    drained(false);
+    tick(hz*3, 1/hz);
+    const passive = [P.mana,P.sta];
+    drained(true);
+    tick(hz*1.5, 1/hz);
+    check(Math.abs(P.mana-passive[0]) < 1e-6 && Math.abs(P.sta-passive[1]) < 1e-6 && !P.tired,
+      'double recovery through stamina delay and exhaustion at ' + hz + ' Hz');
+    tick(hz*11, 1/hz);
+    check(P.mana === 100 && P.sta === 100 && rechargeText(P) === 'FULL', 'full after 12.5s at ' + hz + ' Hz');
+    padKey('KeyC', false);
+  }
+  fresh();
+  P.q = ['fire'];
+  tap('KeyC');
+  check(!P.q.length, 'C tap clears queued spells');
+  padKey('KeyC', true);
+  tick(25);
+  nextStrike(A, 'l');
+  tick(21);
+  check(A.st.dmg > 0 && !P.recharging, 'a jab interrupts charging');
+  tick(90);
+  check(P.recharging, 'continued hold resumes after hit stun');
+  pause(true);
+  padKey('KeyC', false);
+  pause(false);
+  check(!P.recharging && !P.rechargePress, 'pause cancels charging');
 
   // The same stick should let a player creep up close and run across open ground.
   fresh(260);
@@ -466,6 +541,11 @@ function exercise() {
     tick(10);
     drawHUD();
     check(mode === expected && P.hp > 0, expected + ' starts');
+    padKey('KeyC', true);
+    tick(30);
+    drawHUD();
+    check(P.recharging, expected + ' supports charging');
+    padKey('KeyC', false);
   }
   return passed;
 }

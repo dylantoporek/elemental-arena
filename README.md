@@ -19,6 +19,12 @@ With lock-on active, moving away from striking range blends the close guard into
 
 Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. The reduced motion setting on your device disables the dash trails, afterimages and camera speed effects.
 
+## Magic charge
+
+Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recover magic and stamina at twice the normal rate. A full magic refill takes 12.5 seconds instead of 25. Stamina also starts recovering twice as soon after a move. Release to move, attack, guard or dodge again. A hit interrupts the charge. If you keep holding, it resumes when you recover.
+
+A quick tap still clears the spell queue. Holding preserves your queued elements.
+
 ## Duel strikes
 
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
