@@ -13,6 +13,12 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 - **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
 - **Boss fight**: you and two AI allies against a giant in a forest with climbable trees. Co-op online.
 
+## Duel movement
+
+With lock-on active, moving away from striking range blends the close guard into a low sprint. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+
+Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. The reduced motion setting on your device disables the dash trails, afterimages and camera speed effects.
+
 ## Training in the autumn court
 
 1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.

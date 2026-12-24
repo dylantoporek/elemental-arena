@@ -931,6 +931,26 @@ function rigPick(f,spd){
  if(spd>35){if(spd<75)return['Walk_Loop',clamp(spd/45,.6,1.7),1,.2,'loco:w'];if(spd<150)return['Jog_Fwd_Loop',clamp(spd/105,.8,1.6),1,.2,'loco:j'];return['Sprint_Loop',clamp(spd/205,.8,1.45),1,.2,'loco:s']}
  return mode==='parkour'?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
 }
+// Keep the authored running stride under a low, wind-swept upper body.
+function runningPose(M,f,dt,spd){
+ const free=f.atk<0&&!f.guard&&f.evd<=0&&f.stun<=0&&f.hp>0&&f.cast<=0&&f.relT<=0&&f.flip<0&&!SG;
+ const target=free?E3((spd-158)/85):0;
+ const w=M.rush=(M.rush||0)+(target-(M.rush||0))*(1-Math.exp(-dt*(free?22:45)));
+ if(w<.01||!free)return;
+ const b=M.bones,axis=_T1.set(Math.cos(f.yaw),0,-Math.sin(f.yaw));
+ const lean=(f.dashT>0?.66:f.onG?.48:.29)*w;
+ rotW(b['DEF-spine001'],axis,lean*.6);rotW(b['DEF-spine003'],axis,lean*.4);
+ rotW(b['DEF-neck'],axis,-lean*.68);
+ const look=clamp(angDiff(Math.PI/2-f.face,f.yaw),-.67,.67);
+ rotW(b['DEF-neck'],UPV,look*w);
+ for(const nm of ['L','R']){
+  const side=nm==='L'?1:-1,swing=side*Math.sin(f.walk);
+  const shoulder=b['DEF-upper_arm'+nm],sh=shoulder.getWorldPosition(new THREE.Vector3());
+  const hand=fr2w(M,f,[side*.24,-.30+swing*.09,-.54-swing*.055],0,new THREE.Vector3()).sub(M.root.position).add(sh);
+  const elbow=fr2w(M,f,[side*.22,-.28,-.18],0,new THREE.Vector3()).sub(M.root.position).add(sh);
+  ik2(shoulder,b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,elbow,w)
+ }
+}
 function rigAnimate(M,f,dt,spd){
  const [n,ts,loop,fade,key,at]=rigPick(f,spd);
  if(key!==M.key){const nx=M.acts[n],pv=M.curA,cl=RIG.clips[n];
@@ -949,6 +969,7 @@ function rigAnimate(M,f,dt,spd){
  rigShape(M);
  stanceBody(M,f,dt,spd);
  if(mode==='arena'){
+  runningPose(M,f,dt,spd);
   // A quick link or feint can interrupt a returning limb. Crossfade from
   // the last displayed pose, keeping the planted legs under IK control.
   const key=f.atk<0?'rest':f.atkN;
@@ -1437,6 +1458,43 @@ function fieldTick(z,dt){const x=z.x*K,zz=z.y*K,R=z.r*K,fade=Math.min(1,z.t/.8),
  case'storm':if(z.acc>.4&&z.t>.3){z.acc=0;const[a,b]=rnd();v1.set(a+R_()-.5,3.7,b+R_()-.5);v2.set(a,0,b);bolt(v1,v2,'#fff4a0',.06,.25,.9,9);sparkW(a,.1,b,['#fff6a0'],8,200);decal('scorch',a,b,.3,2)}if(R_()<dt*8*fade){const[a,b]=rnd();deb('drop',a,3.4,b,0,-2,0,.6)}break;
  case'mud':if(R_()<dt*4){const[a,b]=rnd();puff({x:a,y:.1,z:b,vy:.3,s0:.15,s1:.4,life:.5,a:.8,c0:'#7a5532',drag:1})}break;
  }}
+// Tapered strokes stay anchored to the route the fighter actually travelled.
+// Each fighter reuses one mesh, including during repeated steps along a wall.
+function makeSlipstream(color){
+ const verts=[],colors=[];
+ for(const [height,side,len,width] of [[.13,.23,.9,.022],[.33,-.24,.63,.015],
+  [.67,.15,1,.039],[.8,-.28,.68,.017],[1.08,.1,.81,.024],[1.32,-.1,.52,.012]]){
+  const tint=new THREE.Color(color);
+  const point=(x,y,c)=>{verts.push(x,y,side);colors.push(c.r,c.g,c.b)};
+  const white=new THREE.Color('#fff6d8');
+  point(-len,height-.1,tint);point(-.17,height+width,white);point(-.035,height,tint);
+  point(-len,height-.1,tint);point(-.035,height,tint);point(-.17,height-width,white)
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,
+  transparent:true,depthWrite:false}));
+ mesh.visible=false;scene.add(mesh);return mesh
+}
+const slipstreams=[makeSlipstream('#56ffe6'),makeSlipstream('#ff9356')];
+function markLaunch(f){
+ f.launchX=f.x;f.launchY=f.y;f.ghostT=0
+}
+function showSlipstream(mesh,f){
+ mesh.visible=false;
+ if(RM||mode!=='arena'||f.dashT<=0||f.hp<=0||f.launchX==null)return;
+ const dx=f.x-f.launchX,dy=f.y-f.launchY,d=Math.hypot(dx,dy)*K;
+ if(d<.13)return;
+ mesh.visible=true;mesh.position.set(f.x*K,f.z*K,f.y*K);
+ mesh.rotation.y=-Math.atan2(dy,dx);mesh.scale.x=Math.min(2.7,d);
+ mesh.material.opacity=.64*Math.sin(Math.PI*clamp(f.dashT/.17,0,1))
+}
+function disposeGhost(g){
+ scene.remove(g.g);g.mat.dispose();
+ // SkeletonUtils clones the skeleton but shares the source geometry.
+ g.g.traverse(c=>{if(c.isSkinnedMesh)c.skeleton.dispose()})
+}
 function ghost(M,f,a=.32,life=.3){
  const g=M.rig?THREE.SkeletonUtils.clone(M.root):M.root.clone(true),mat=new THREE.MeshBasicMaterial({color:M.glow,transparent:true,opacity:a,depthWrite:false});
  g.traverse(c=>{if(c.isMesh||c.isSprite){if(c.userData.outline||c.material.blending===THREE.AdditiveBlending)c.visible=false;else{c.material=mat;c.castShadow=false}}});
@@ -1573,7 +1631,8 @@ function clearWorld(){
  gClear();
  for(const p of proj)projDispose(p);clearHeavies();
  for(const q of puffs){q.s.visible=false;q.pool.push(q.s)}puffs=[];for(const d of debris)scene.remove(d.o);debris=[];for(const d of decals)disposeDecal(d);decals=[];for(const x of bolts){scene.remove(x.B.g);x.B.mo.dispose();x.B.mi.dispose()}bolts=[];
- for(const z of fields)disposeObj(z.mesh);for(const s of shocks){scene.remove(s.m);s.m.material.dispose()}for(const g of ghosts){scene.remove(g.g);g.mat.dispose()}
+ for(const z of fields)disposeObj(z.mesh);for(const s of shocks){scene.remove(s.m);s.m.material.dispose()}for(const g of ghosts)disposeGhost(g);
+ for(const mesh of slipstreams)mesh.visible=false;
  if(SG)endBeams();SG=null;
 }
 function reset(){
@@ -1582,7 +1641,7 @@ function reset(){
  P=mk('You','#1fae9f',0,190);A=mk(NET.on?'P2':'Rival','#c9314f',0,-190);P.yaw=Math.PI;A.yaw=0;
  clearWalls();proj=[];fields=[];parts=[];texts=[];shocks=[];ghosts=[];shake=hitstop=koT=clock=flashT=linesT=fovKick=sgCool=0;big=null;Object.assign(ai,{t:.8,mode:'move',modeT:0,guardT:0,seen:-1,parryAt:null,stepAt:null,hold:0,remaining:0,reaction:null});
  impacts.length=0;
- for(const M of [models.P,models.A]){M.ft=null;M.sb=null;M.stw=0}
+ for(const M of [models.P,models.A]){M.ft=null;M.sb=null;M.stw=M.rush=0}
  for(const k in keys)keys[k]=false;
 }
 function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';lockOn=true;
@@ -2001,7 +2060,7 @@ function foley(kind,power=1){
  envelope(osc,ring?.07:.23);osc.start(t);osc.stop(t+duration);
 }
 
-const STA_DODGE=14,STEP_EVADE=.26;
+const STA_DODGE=14,STEP_TIME=.17,STEP_EVADE=.26;
 let duelStepSpeed=330,duelFootwork=.58;
 const striker=f=>!f.foe&&!f.boss;
 function stanceAfter(s,Q){let ld=s&1,bl=s>>1;if(Q.to[0])ld^=1;if(Q.to[1]>=0)bl=Q.to[1];return ld|bl<<1}
@@ -2078,12 +2137,23 @@ function stanceBody(M,f,dt,spd){
  const sb=M.sb||(M.sb={H:STB[s].H,S:STB[s].S}),k=Math.min(1,dt*11);sb.H+=(STB[s].H-sb.H)*k;sb.S+=(STB[s].S-sb.S)*k;
  const Q=f.atk>=0&&f.atk<STR.length?STR[f.atk]:null,u=Q?clamp(f.atkT/Q.dur,0,1):0,m=Q?f.sLead:ld,sg=m?-1:1;
  let yw=Q?chan(Q,u,Q.yw)*sg:0,tw=Q?chan(Q,u,Q.tw)*sg:0,ln=Q?chan(Q,u,Q.ln):0,rl=Q?chan(Q,u,Q.rl)*sg:0,dp=.03+(Q?chan(Q,u,Q.dp):0);
- // a quick step: dip and lean away from where you're going
- if(f.evd>0){const e=Math.sin(clamp(1-f.evd/STEP_EVADE,0,1)*Math.PI);dp+=.11*e;ln+=(f.evF||0)*.22*e;rl+=(f.evS||0)*.28*e;tw+=(f.evS||0)*-.15*e}
+ // Dip through the burst and come back to guard as speed falls.
+ if(f.evd>0){const e=Math.sin(clamp(1-f.evd/STEP_EVADE,0,1)*Math.PI);dp+=.11*e;
+  if(mode==='arena'){ln-=f.evF*.14*e;rl-=f.evS*.21*e;tw+=f.evS*.16*e}
+  else{ln+=f.evF*.22*e;rl+=f.evS*.28*e;tw-=f.evS*.15*e}
+ }
  if(mode==='arena'){
   // Let the hips finish the turn as the striking foot comes home.
   if(Q&&Q.n==='Spinning heel'&&u>Q.ho)yw-=sg*1.573*E3((u-Q.ho)/(1-Q.ho));
   const breath=Math.sin(clock*3.6+(f===P?0:1.8));
+  if(!Q&&!f.guard){
+   const forward=clamp((f.vx*Math.cos(f.face)+f.vy*Math.sin(f.face))/170,-1,1);
+   const side=clamp((f.vy*Math.cos(f.face)-f.vx*Math.sin(f.face))/170,-1,1);
+   const step=f.evd>0?Math.sin(Math.PI*f.evd/STEP_EVADE):0;
+   ln+=.22*forward+.11*step;rl+=.25*side;
+   dp+=.06*Math.min(spd/160,1)+.05*step;
+   tw+=.15*side
+  }
   dp+=.038+.009*breath+Math.min(.025,spd*.0003)*Math.sin(f.walk*2);
   if(!Q){ln+=.062+breath*.017;tw+=.025*breath}
  }
@@ -2098,6 +2168,10 @@ function stanceBody(M,f,dt,spd){
  const shY=sb.S+yw+tw,G=f.guard?BLOCK:GUARD;
  for(const side of[0,1]){const isL=side===0,isLead=isL===!m,nm=isL?'L':'R',xs=isL?1:-1;
   const g=G[isLead?0:1],gv=[g[0]*(isLead?1:1),g[1],g[2]];const base=fr2w(M,f,m?[-gv[0],gv[1],gv[2]]:gv,shY,_T3).clone();
+  if(mode==='arena'&&!Q&&!f.guard&&f.evd>0){
+   const reach=Math.sin(Math.PI*f.evd/STEP_EVADE)*(isLead?.18:.55);
+   base.x-=f.stepDirX*reach;base.z-=f.stepDirY*reach;base.y-=reach*.57
+  }
   let T=base;const role=isLead?'lead':'rear';
   if(Q){let kw,ki;if(Q.hand===role){kw=Q.hw;ki=Q.hi}else if(Q.oh===role){kw=Q.ow;ki=Q.oi}
    if(kw){const W=fr2w(M,f,mir(kw,m),kw[3]==='b'?shY:0,new THREE.Vector3()),I=fr2w(M,f,mir(ki,m),ki[3]==='b'?shY:0,new THREE.Vector3());
@@ -2110,7 +2184,7 @@ function stanceBody(M,f,dt,spd){
  const home=(isL,out)=>{const F=FEET[bl][isL===!ld?0:1],v=[F[0],.1,F[1]];return fr2w(M,f,ld?[-v[0],v[1],v[2]]:v,Q&&Q.spin?yw:0,out)};
  const ft=M.ft||(M.ft={L:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},R:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},init:false});
  const vx=f.vx*K,vz=f.vy*K;
- for(const nm of['L','R']){const F=ft[nm];const hm=home(nm==='L',new THREE.Vector3());const lead=mode==='arena'?.073:.16;hm.x+=vx*lead;hm.z+=vz*lead;F.home=hm;
+ for(const nm of['L','R']){const F=ft[nm];const hm=home(nm==='L',new THREE.Vector3());const lead=mode==='arena'?(f.evd>0?.036:.061):.16;hm.x+=vx*lead;hm.z+=vz*lead;F.home=hm;
   if(!ft.init||legW<.3||Q&&Q.spin||f.evd>0){if(!ft.init||legW<.3)b['DEF-foot'+nm].getWorldPosition(F.p);if(Q&&Q.spin||f.evd>0)F.p.lerp(hm,Math.min(1,dt*18));F.st=-1}}
  ft.init=true;
  const kick=Q&&Q.foot?(Q.foot==='lead'?(m?'R':'L'):(m?'L':'R')):null;
@@ -2118,7 +2192,7 @@ function stanceBody(M,f,dt,spd){
   const dist=nm=>{const F=ft[nm];return Math.hypot(F.p.x-F.home.x,F.p.z-F.home.z)};
   for(const nm of['L','R']){const F=ft[nm];if(F.st>=0){F.st+=dt/F.dur;if(F.st>=1){F.st=-1;F.p.copy(F.home)}}}
   if(ft.L.st<0&&ft.R.st<0){const thr=spd>20?(mode==='arena'?.24:.13):.05,dl=nm=>nm===kick?0:dist(nm);const pick=dl('L')>dl('R')?'L':'R';
-   if(dl(pick)>thr){const F=ft[pick];F.st=0;F.fr.copy(F.p);F.dur=clamp(.2-spd*.0006,.12,.2)}}
+   if(dl(pick)>thr){const F=ft[pick];F.st=0;F.fr.copy(F.p);F.dur=mode==='arena'?clamp(.2-spd*.00065,.09,.2):clamp(.2-spd*.0006,.12,.2)}}
   for(const nm of['L','R']){const F=ft[nm];if(dist(nm)>1.3){F.p.copy(F.home);F.st=-1}
    if(F.st>=0){const e=E3(F.st);F.p.lerpVectors(F.fr,F.home,e);F.p.y=F.home.y+Math.sin(F.st*Math.PI)*.07}}}
  for(const nm of['L','R']){const isLead=(nm==='L')===!m,role=isLead?'lead':'rear',F=ft[nm];let T=F.p.clone();T.y=Math.max(T.y,M.root.position.y+.1);
@@ -2149,6 +2223,35 @@ function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=
  }
  let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(ATK[s].spin||ATK[s].pz===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
+// Duel footwork blends continuously from guard range into an open run.
+// A soft stick still walks. Reversals bite harder than the initial takeoff.
+function duelMove(f,o,mx,my,m,ground,ice,sm,dt){
+ const locked=f!==P||lockOn, gap=Math.hypot(f.x-o.x,f.y-o.y);
+ const open=locked?E3((gap-32)/122):1;
+ const stride=duelFootwork*1.18;
+ const free=1.18+(f.runT>.6?.16:0);
+ const pace=ground?stride+(free-stride)*open:1.12;
+ const input=Math.min(m,1);
+ const attacking=f.atk>=0?(f.hit?.25:0):1;
+ const speed=MOVE*pace*input*attacking*(f.guard?.54:1)*(f.hero>0?.3:1)
+  *(f.slow>0?.55:1)*sm*(f.cast>0?.4:1);
+ const reverse=f.vx*mx+f.vy*my<0;
+ const airControl=AIRC*(input>0 ? 3.6 : f.airDash ? .65 : 1.35);
+ const groundControl=ice ? 2.2 : reverse ? 56 : input>0 ? 34 : 41;
+ const response=ground ? groundControl : airControl;
+ const blend=1-Math.exp(-response*dt);
+ f.vx+=(mx*speed-f.vx)*blend;
+ f.vy+=(my*speed-f.vy)*blend;
+}
+// Integrate a burst over each physics tick. End with a short, steerable
+// coast instead of letting the peak velocity carry into the next action.
+function driveStep(f,dt){
+ const curve=u=>u+u*(1-u)*(.98*u-.24);
+ const u=clamp(1-f.dashT/STEP_TIME,0,1),v=Math.min(1,u+dt/STEP_TIME);
+ // 0.20 s at the tuned speed gives about 2.2 m of travel at the default.
+ const speed=duelStepSpeed*.20*(curve(v)-curve(u))/dt;
+ f.vx=f.stepDirX*speed;f.vy=f.stepDirY*speed
+}
 function upd(f,o,dt,free){
  // Stop steering ordinary locked shots just before release so a sidestep
  // can clear the line of fire even if the evade window ends before contact.
@@ -2195,15 +2298,24 @@ function upd(f,o,dt,free){
   if(I.dash&&f.dashCd<=0&&!f.guard&&ground&&striker(f)&&f.atk<0&&foesNear(f,340)&&(f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
    if(m===0){mx=-Math.cos(f.face);my=-Math.sin(f.face)}
    const cf=Math.cos(f.face),sf=Math.sin(f.face);f.evF=-(mx*cf+my*sf);f.evS=(mx*sf-my*cf);
-   const stepSpeed=duel?duelStepSpeed:500;
-   f.vx=mx*stepSpeed;f.vy=my*stepSpeed;f.dashT=duel?.17:.15;f.evd=STEP_EVADE;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=duel?.40:.32;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
+   if(duel){f.stepDirX=mx;f.stepDirY=my;markLaunch(f)}
+   else{f.vx=mx*500;f.vy=my*500}
+   f.dashT=duel?STEP_TIME:.15;f.evd=STEP_EVADE;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=duel?.40:.32;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
   if(I.dash&&(!duel||f.atk<0)&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(mode==='parkour'||!striker(f)||f.pup||f.sta>=1&&!f.tired)){if(mode!=='parkour')spend(f,STA_DODGE);
    if(m===0){const b=mode==='parkour'||(f===P&&!pLocked())?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
    if(!ground){f.airDash=false;f.vz=Math.max(f.vz,80);f.wall=null;f.wrCd=.3}
-   f.vx=mx*DASHV;f.vy=my*DASHV;f.dashT=.17;f.dashWas=1;f.dashN=(f.dashN||0)+1;if(ground)f.rollT=.5;f.runT=0;f.dashCd=DASHCD;f.atk=-1;burst(f.x,f.y,f.z+25,['#ffffff'],14,160);shock(f.x,f.y,f.z+30,'#ffffff',1.3,false,.25)}
+   if(duel)markLaunch(f);
+   f.vx=mx*DASHV;f.vy=my*DASHV;f.dashT=.17;f.dashWas=1;f.dashN=(f.dashN||0)+1;if(ground&&!duel)f.rollT=.5;f.runT=0;f.dashCd=DASHCD;f.atk=-1;burst(f.x,f.y,f.z+25,['#ffffff'],14,160);shock(f.x,f.y,f.z+30,'#ffffff',1.3,false,.25)}
+  if(duel&&f.evd>0&&f.dashT>0&&dt>0)driveStep(f,dt);
   if(f.dashT<=0&&!f.wall){
-   const drive=close?Math.min(m,1)*(f.atk>=0&&!f.hit?0:1):1;
-   const sp=drive*MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?(close?.55:.35):1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(striker(f)&&ground&&(f===P?pLocked():true)&&foesNear(f,300)?(duel?duelFootwork:SHUF):1),a=!ground?AIRC:ice?2.2:close?27:10.5;f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)}
+   if(duel)duelMove(f,o,mx,my,m,ground,ice,sm,dt);
+   else{
+    const shuffle=striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
+    const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(shuffle?SHUF:1);
+    const a=!ground?AIRC:ice?2.2:10.5;
+    f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)
+   }
+  }
   // J: the next strike of your stance's combo; U: your stance's alternate strike. Pressed mid-strike, it waits its turn.
   if(duel)duelInput(f,I);else{const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0)f.buffer=k;else if(f.punchCd<=0)nextStrike(f,k)}}
   if(I.cast&&I.guard&&f.onG&&f.q.length&&f.wallCd<=0&&f.cast<=0&&f.atk<0){raiseWall(f);I.cast=false}
@@ -2938,7 +3050,7 @@ function fx(dt){
  for(const t of texts){t.h+=32*dt;t.t-=dt}texts=texts.filter(t=>t.t>0);
  for(const s of shocks){s.t-=dt;const u=1-s.t/s.d,e=1-Math.pow(1-u,3);s.m.scale.setScalar(.1+s.size*e);s.m.material.opacity=(s.flat?.9:s.bill?1:.5)*(1-u);if(s.bill)s.m.quaternion.copy(cam.quaternion);if(s.t<=0){scene.remove(s.m);s.m.material.dispose()}}
  shocks=shocks.filter(s=>s.t>0);
- for(const g of ghosts){g.t-=dt;g.mat.opacity=g.a*g.t/g.m;if(g.t<=0){scene.remove(g.g);g.mat.dispose()}}ghosts=ghosts.filter(g=>g.t>0);
+ for(const g of ghosts){g.t-=dt;g.mat.opacity=g.a*g.t/g.m;if(g.t<=0)disposeGhost(g)}ghosts=ghosts.filter(g=>g.t>0);
  updPuffs(dt);updDebris(dt);updDecals(dt);updBolts(dt);
  shake=Math.max(0,shake-45*dt);flashT=Math.max(0,flashT-dt);linesT=Math.max(0,linesT-dt);fovKick*=Math.pow(.02,dt);
  if(big){big.t-=dt;if(big.t<=0)big=null}
@@ -2990,13 +3102,19 @@ function syncModel(M,f,o,t,dt){
  if(hitstop>0)dt*=.04;
  let fx=0,fy=0;if(f.flinch>0){f.flinch=Math.max(0,f.flinch-(hitstop>0?0:dt));const u=f.flinch/.16,a=Math.sin(u*Math.PI)*(hitstop>0?.6:1)*(mode==='arena'?2:7);fx=f.flX*a;fy=f.flY*a}
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
- // a rigged fighter turns to run where it's going (and rolls the way it dashes), and squares up to act
+ // Turn toward travel in a run and square up to act.
  const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
  const square=mode==='arena'&&f.onG&&(f!==P||lockOn)&&foesNear(f,300);
- const yT=M.rig&&!square&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?Math.atan2(f.vx,f.vy):Math.atan2(Math.cos(f.face),Math.sin(f.face));
+ // Cross-step at arm's length. At speed, turn into the run and keep
+ // looking over the inside shoulder until the next combat action.
+ const run=mode==='arena'&&f.onG&&!busy&&hv>165;
+ const bearing=Math.atan2(f.vx,f.vy),facing=Math.PI/2-f.face;
+ const turn=run&&square?E3((hv-165)/65):0;
+ const yT=M.rig&&!square&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?bearing:
+  turn>0?lerpAng(facing,bearing,turn):facing;
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
- const py=f.yaw;f.yaw=lerpAng(f.yaw,yT,1-Math.exp(-(whip?60:M.rig?(busy?20:11):14)*dt));M.root.rotation.y=f.yaw;
+ const py=f.yaw;f.yaw=lerpAng(f.yaw,yT,1-Math.exp(-(whip?60:mode==='arena'?(busy?27:18):M.rig?(busy?20:11):14)*dt));M.root.rotation.y=f.yaw;
  let dy=f.yaw-py;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
  const spT=(f.runT>.6||(!f.onG&&(M.spk||0)>.5))&&f.dashT<=0?1:0;M.spk=(M.spk||0)+(spT-(M.spk||0))*Math.min(1,dt*7);f.spk=M.spk;
  const cs=Math.cos(f.face),sn=Math.sin(f.face),fwd=f.vx*cs+f.vy*sn,side=-f.vx*sn+f.vy*cs,spd=Math.hypot(f.vx,f.vy);
@@ -3023,8 +3141,10 @@ function syncModel(M,f,o,t,dt){
  const rs=Math.min(1,(spd+Math.abs(f.vz)*.6)/420);M.rib=(M.rib||0)+(rs-(M.rib||0))*Math.min(1,dt*5);
  M.ribbons.forEach((r,i)=>{r.rotation.x=-1.1+M.rib*1.05+Math.sin(t*(5+M.rib*18)+i*1.3)*(.1+M.rib*.08)+(f.vz>0?-.2:f.vz<-300?.25:0);r.rotation.y=Math.sin(t*(6+M.rib*10)+i)*.22-f.bank*.6});
  // feet kick up dust; a sprint leaves faint afterimages
- const sn2=Math.floor(f.walk/Math.PI);if(sn2!==f.stepN){f.stepN=sn2;if(f.onG&&spd>150&&f.hp>0){const k2=f.spk>.5?1:.55;puff({x:f.x*K-Math.cos(f.face)*.25,y:f.z*K+.08,z:f.y*K-Math.sin(f.face)*.25,vy:.35,s0:.25*k2,s1:.9*k2,life:.55,a:.45*k2,c0:'#e2c49c',drag:2})}}
- if((f===P||f===A)&&f.spk>.8&&f.onG&&f.atk<0){f.aiT=(f.aiT||0)-dt;if(f.aiT<=0){f.aiT=.11;ghost(M,f,.16,.22)}}
+ const sn2=Math.floor(f.walk/Math.PI);if(sn2!==f.stepN){f.stepN=sn2;if(f.onG&&spd>150&&f.hp>0){const k2=f.spk>.5?1:.55;
+  const heading=mode==='arena'?Math.atan2(f.vy,f.vx):f.face;
+  puff({x:f.x*K-Math.cos(heading)*.25,y:f.z*K+.08,z:f.y*K-Math.sin(heading)*.25,vy:.35,s0:.25*k2,s1:.9*k2,life:.55,a:.45*k2,c0:'#e2c49c',drag:2})}}
+ if(!RM&&(f===P||f===A)&&f.spk>.8&&f.onG&&f.atk<0){f.aiT=(f.aiT||0)-dt;if(f.aiT<=0){f.aiT=.11;ghost(M,f,.16,.22)}}
  M.gi.emissive.setScalar(f.hurt>.1?(mode==='arena'?.12:.85):0);
  M.shield.visible=f.guard&&mode!=='arena';M.shield.material.opacity=.28+Math.sin(t*20)*.06;
  const casting=f.cast>0&&f.spell;
@@ -3049,7 +3169,15 @@ function render(t,dt){
  for(const a of allies)if(a.M.root.visible)syncModel(a.M,a,boss||P,t,dt);
  if(mode==='boss')groveFade(dt);
  for(const f of foes)if(f.M.root.visible){syncModel(f.M,f,P,t,dt);if(f.atk>=GA&&f.atkT<ATK[f.atk].hitAt){const k=.55+.45*Math.sin(t*28);f.M.gi.emissive.setRGB(.75*k,.12*k,.04*k)}}
- for(const [M,f] of [[models.P,P],[models.A,A]]){if(f.dashT>0&&f.evd<=0){f.ghostT-=dt;if(f.ghostT<=0){f.ghostT=.045;ghost(M,f)}}}
+ showSlipstream(slipstreams[0],P);showSlipstream(slipstreams[1],A);
+ for(const [M,f] of [[models.P,P],[models.A,A]]){if(!RM&&f.dashT>0&&(mode==='arena'||f.evd<=0)){
+  f.ghostT-=dt;
+  if(f.ghostT<=0){
+   f.ghostT=mode==='arena'?.055:.045;
+   if(mode==='arena')ghost(M,f,f.evd>0?.18:.25,.13);
+   else ghost(M,f)
+  }
+ }}
  leaves.update(t);
  // camera
  let rate=7;
@@ -3084,12 +3212,13 @@ function render(t,dt){
   const nx=dx/d,ny=dy/d,close=clamp((170-d)/130,0,1),back=(7.2+close*1.4)*CAMD,side=(1.7+close*1.1)*CAMD;
   if(mode==='arena'){
    const near=clamp((130-d)/104,0,1),offset=-.32-.71*near;
-   const dist=Math.max(2.91,(3.95-near*.82)*CAMD);
+   const dist=Math.max(2.91,(4.07-near*.76)*CAMD);
+   const lead=RM?0:.038*K;
    camPos.set(P.x*K+(nx*Math.cos(offset)-ny*Math.sin(offset))*dist,
     1.61+(.48-.34*near)+P.z*K*.65,P.y*K+(ny*Math.cos(offset)+nx*Math.sin(offset))*dist);
    const mid=Math.min(.5,67/d);
-   camLook.set((P.x-dx*mid)*K,.89+(P.z*.57+Tg.z*.25)*K,(P.y-dy*mid)*K);
-   rate=11;
+   camLook.set((P.x-dx*mid)*K+lead*P.vx,.89+(P.z*.57+Tg.z*.25)*K,(P.y-dy*mid)*K+lead*P.vy);
+   rate=13;
   }else{
   camPos.set(P.x*K+nx*back-ny*side,3.1+close*1.2+P.z*K*.45,P.y*K+ny*back+nx*side);
   camLook.set(P.x*K+(Tg.x-P.x)*K*.5,1.2+(P.z+Tg.z)*K*.3,P.y*K+(Tg.y-P.y)*K*.5)}
@@ -3100,7 +3229,9 @@ function render(t,dt){
  cam.position.lerp(camPos,k);look.lerp(camLook,1-Math.exp(-(rate+4)*dt));
  if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake*.025;cam.position.y+=(Math.random()-.5)*shake*.025}
  cam.lookAt(look);
- const fov=(mode==='arena'&&lockOn?46:52)+(P.dashT>0&&P.evd<=0?8:0)+P.spk*4+(RM?0:fovKick);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix()}
+ const rushFov=!RM&&state==='play'&&mode==='arena'&&lockOn&&koT<=0?
+  3.5*E3((Math.hypot(P.vx,P.vy)-125)/160)+(P.evd>0?2.5*P.evd/STEP_EVADE:0):0;
+ const fov=rushFov+(mode==='arena'&&lockOn?46:52)+(P.dashT>0&&P.evd<=0&&!RM?8:0)+P.spk*4+(RM?0:fovKick);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix()}
  // controls follow the camera's heading (not where it's peeking ahead), so strafing runs straight
  {const free=mode==='parkour'||(multi()&&!tgt)||(mode==='arena'&&!lockOn);const fx=free?-Math.sin(cYaw):look.x-cam.position.x,fz=free?-Math.cos(cYaw):look.z-cam.position.z,l=Math.hypot(fx,fz)||1;if(!SG){camFwd.x=fx/l;camFwd.y=fz/l}}
  // projectiles
