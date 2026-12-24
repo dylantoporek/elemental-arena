@@ -143,7 +143,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>K</kbd> + <kbd>L</kbd></dt><dd>Wall of your first queued element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue an element (two at most; two make a combo)</dd>
 <dt><kbd>L</kbd></dt><dd>Cast. During a clash, mash it.</dd>
-<dt><kbd>C</kbd></dt><dd>Clear the queue</dd>
+<dt><kbd>C</kbd></dt><dd>Tap to clear the queue. Hold while grounded to stand still and recover magic and stamina at twice the normal rate. Release to move.</dd>
 <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd>In a locked duel, switch your lead foot or turn between square and side-on. During a move, the next stance appears as Queued.</dd>
 <dt><kbd>Z</kbd> / <kbd>X</kbd></dt><dd>Same stance controls in any fight, even with the camera unlocked.</dd>
 <dt><kbd>V</kbd> / <kbd>R</kbd></dt><dd>Change practice drill or reset positions. Try Close cast to practice dodging Earth.</dd>
@@ -164,7 +164,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>R1 (hold)</dt><dd>Guard (tap as a strike lands to parry)</dd>
 <dt>D-pad ↑ → ← ↓, L1</dt><dd>Queue Fire, Water, Air, Earth; Lightning</dd>
 <dt>R2</dt><dd>Cast (mash during a clash)</dd>
-<dt>L2</dt><dd>Clear the queue</dd>
+<dt>L2 / LT</dt><dd>Tap to clear the queue. Hold to recharge magic and stamina at 2× speed while stationary.</dd>
 <dt>R3</dt><dd>Lock on / release</dd>
 <dt>Touchpad / Create</dt><dd>Practice (locked) — cycle drills / reset. Race — last checkpoint / restart.</dd>
 <dt>Options</dt><dd>Pause</dd>
@@ -348,7 +348,7 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 
 let state='menu',diff='normal',P,A,proj=[],fields=[],parts=[],texts=[],shocks=[],ghosts=[];
 let shake=0,hitstop=0,koT=0,clock=0,introT=0,flashT=0,linesT=0,fovKick=0,SG=null,sgCool=0,big=null;
-const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,stance:0,pendingStance:null,cmbS0:0,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
+const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,recharging:false,rechargePress:null,stance:0,pendingStance:null,cmbS0:0,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
 const ov=document.getElementById('ov'),ovBody=document.getElementById('ovBody');
 const menuHTML=ovBody.innerHTML;
 document.getElementById('full').onclick=async e=>{
@@ -917,6 +917,7 @@ function rigPick(f,spd){
  if(SG&&(SG.a.o===f||SG.b.o===f))return['Spell_Simple_Idle_Loop',1.6,1,.1,'sg'];
  if(f.stun>0&&f.atk<0&&f.dashT<=0){if(mode!=='arena'&&(!f.onG||f.stun>.5))return['Death01',1.8,0,.06,'down'+f.hitN];return[f.hitN%2?'Hit_Head':'Hit_Chest',1.15,0,.05,'hit'+f.hitN]}
  if(f.atk===GA||f.atk===BA)return['Sword_Attack',f.atk===BA?.75:1,0,.08,'atk'+f.atkN,.1];
+ if(f.recharging)return['Spell_Simple_Idle_Loop',.8,1,.1,'recharge'];
  if(stanceOn(f,spd))return['Punch_Enter',1,0,.15,'stance',.45];
  if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
  if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/CAST,0,.08,'cast'];
@@ -1236,7 +1237,8 @@ function startHorde(){
 }
 // the player's corner, identical in every mode: name, health, segmented magic meter
 function manaBar(x,v,flip){hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,62);hc.transform(1,0,-.5,1,0,0);hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,224,12);hc.fillStyle='#7ab4ff';hc.fillRect(0,0,220*v,8);for(let i=1;i<5;i++){hc.fillStyle='#140a0b';hc.fillRect(220*i/5-1,0,2,8)}hc.restore()}
-function drawYou(){outText('YOU',30,30,28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);manaBar(36,P.mana/100,false);staBar(32,P,false);drawStance()}
+const rechargeText=f=>f.mana>=100&&f.sta>=100?'FULL':'RECHARGING  ×2';
+function drawYou(){outText(P.recharging?rechargeText(P):'YOU',30,30,P.recharging?19:28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);manaBar(36,P.mana/100,false);staBar(32,P,false);drawStance()}
 // stamina: a thin bar under magic, flashing when you're out of breath
 function staBar(x,f,flip){const v=clamp((f.sta??100)/100,0,1);hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,76);hc.transform(1,0,-.5,1,0,0);
  hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,184,9);hc.fillStyle=f.tired?(Math.floor(performance.now()/150)%2?'#ff9a6a':'#a0503a'):'#f2d36b';hc.fillRect(0,0,180*v,5);hc.restore()}
@@ -1661,12 +1663,12 @@ function owned(f){return !NET.on||f===P||(NET.host&&f!==A)}
 const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
-function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,
+function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
  mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
- f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
+ f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.recharging=!!r.rc;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
  f.ctl.altHeld=!!r.cg;if(striker(f)){f.sta=r.sa??100;if(f.atk<0&&r.a===s.a)f.stance=r.sn|0}
  if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.stance=r.ls|0;startStrike(f,r.la,r.ls|0,ALT.includes(r.la))}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
  if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST-Math.min(NET.lag,CAST*.6);f.spell=sp}}
@@ -1717,7 +1719,7 @@ function netTick(){if(!NET.rm)return;
  const og=other?other.presence.g:null;
  // the partner's fighter only counts once they're in the same game as us
  NET.rp=og&&og.p&&og.p.md===mode&&og.p.e===NET.e&&state!=='menu'?og.p:null;
- if(!NET.rp&&A&&A.pup){A.pup=false;A.seen=null}
+ if(!NET.rp&&A&&A.pup){A.pup=false;A.recharging=false;A.seen=null}
  if(!NET.host){NET.w=og?og.w:null;
   if(NET.w){if(NET.w.s==='menu'&&state!=='menu'&&state!=='pause'){NET.e=NET.w.e;showMenu()}
    else if((NET.w.s==='play')&&NET.w.e!==NET.e){NET.e=NET.w.e;NET.follow=true;({arena:start,horde:startHorde,parkour:startParkour,boss:startBoss})[NET.w.m]();NET.follow=false}}}
@@ -1796,7 +1798,7 @@ function bindMenu(){
  const t=document.getElementById('touch');if(t)t.hidden=!matchMedia('(pointer:coarse)').matches;
 }
 function pause(on){
- if(on){P.pendingStance=null;P.stepBuffer=0;P.ctl.dash=false;state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
+ if(on){cancelRecharge();P.pendingStance=null;P.stepBuffer=0;P.ctl.dash=false;state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
   document.getElementById('res').onclick=()=>pause(false);document.getElementById('quit').onclick=showMenu;}
  else{state='play';ov.hidden=true}
  for(const k in keys)keys[k]=false;
@@ -1853,9 +1855,13 @@ addEventListener('keydown',e=>{
  if(c==='KeyL')P.ctl.cast=true;
  if(c==='Space')P.ctl.jump=true;
  if(c==='ShiftLeft'||c==='ShiftRight')P.ctl.dash=true;
- if(c==='KeyC'||c==='Backspace')P.q=[];
+ if(c==='KeyC')beginRecharge(c);
+ if(c==='Backspace')P.q=[];
 });
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{
+ keys[e.code]=false;
+ if(e.code==='KeyC')releaseRecharge(e.code)
+});
 addEventListener('blur',()=>{if(state==='play')pause(true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause(true)});
 
@@ -1864,7 +1870,7 @@ function burst(x,y,h,cols,n,sp,up=.3,grav=1){for(let i=0;i<n&&parts.length<MAXP;
 function txt(x,y,h,s,c,bg){texts.push({x,y,h,s,c,t:bg?1.3:.85,m:bg?1.3:.85,big:bg})}
 function inside(x,y,m){const d=Math.hypot(x,y),lim=(mode==='boss'?BOUND.boss:AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
 function addField(k,x,y){[x,y]=inside(x,y,25);const F=FIELD[k],z={k,x,y,r:F.r,t:F.t,m:F.t};z.mesh=fieldMesh(z);fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
-function dmgF(f,d,src,quiet){if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){f.hurt=.2;f.hitN=(f.hitN||0)+1;if(mode!=='arena'||!src||src.atk<0)txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
+function dmgF(f,d,src,quiet){if(!quiet)f.recharging=false;if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){f.hurt=.2;f.hitN=(f.hitN||0)+1;if(mode!=='arena'||!src||src.atk<0)txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
 function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt(f.x,f.y,f.z+BODY+40,'Interrupted!','#ffd27a',true);if(by)by.st.intr++}}
 function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,12);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
 
@@ -2186,7 +2192,7 @@ function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefi
  if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*(1-Math.pow(1-t,2.2))}
  if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
-function stanceOn(f,spd){return striker(f)&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
+function stanceOn(f,spd){return striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
  (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0))}
 let STEPV=130; // above this speed the walk/jog clips take over the legs
 const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
@@ -2325,9 +2331,7 @@ function upd(f,o,dt,free){
   }
  }
  for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
- f.mana=Math.min(100,f.mana+4*dt);
- // stamina: strikes, dodges and blocked hits spend it; it comes back quickly once you stop spending
- if(striker(f)&&!f.pup){f.staT-=dt;if(f.staT<=0&&f.atk<0&&f.dashT<=0)f.sta=Math.min(100,f.sta+(f.guard?13:f.tired?24:34)*dt);if(f.tired&&f.sta>=35)f.tired=false}
+ recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,duel=mode==='arena';
  const close=duel&&ground&&(f!==P||lockOn)&&foesNear(f,300);
@@ -2973,6 +2977,7 @@ const beamGeo=new THREE.CylinderGeometry(1,1,1,16,1,true);
 function mkBeam(c){const g=new THREE.Group();const o=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false}));const i=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false}));g.add(o,i);g.userData={o,i};scene.add(g);return g}
 function endBeams(){for(const b of SG.beams)disposeObj(b);disposeObj(SG.arc)}
 function startStruggle(a,b){
+ cancelRecharge();
  let adv=0;for(const x of a.els)for(const y of b.els){if(BEATS[x]===y)adv++;else if(BEATS[y]===x)adv--}
  const pa=a.pw*(adv>0?1.6:adv<0?.6:1),pb=b.pw*(adv<0?1.6:adv>0?.6:1),d=Math.hypot(b.x-a.x,b.y-a.y)||1;
  const b0=clamp((pa-pb)/(pa+pb),-.6,.6);
@@ -3050,6 +3055,59 @@ function aiThink(dt){
 
 /* ================= update ================= */
 const camFwd={x:0,y:-1};
+// L2 and C share the tap-to-clear gesture. A hold never changes the queue.
+const RECHARGE_HOLD=.15;
+function beginRecharge(source){
+ if(state!=='play'||SG||P.hp<=0||P.rechargePress)return;
+ P.rechargePress={source,elapsed:0,pending:0}
+}
+function cancelRecharge(){
+ P.rechargePress=null;P.recharging=false
+}
+function releaseRecharge(source){
+ const press=P.rechargePress;
+ if(press?.source!==source)return;
+ if(press.elapsed<RECHARGE_HOLD&&state==='play'&&!SG&&P.hp>0)P.q=[];
+ cancelRecharge()
+}
+function readRecharge(dt,free){
+ const press=P.rechargePress;
+ if(!press)return;
+ press.elapsed+=dt;
+ const ready=free&&!SG&&koT<=0&&P.hp>0&&P.onG&&!P.wall&&P.vz<=0&&
+  P.stun<=0&&P.hurt<=0&&P.atk<0&&P.cast<=0&&P.dashT<=0&&P.evd<=0&&P.rollT<=0;
+ P.recharging=ready&&press.elapsed>=RECHARGE_HOLD;
+ // Credit the eligible part of the tap window only once the hold is confirmed.
+ if(!ready){press.pending=0;return}
+ if(!P.recharging){press.pending+=dt;return}
+ const I=P.ctl;
+ P.vx=P.vy=P.runT=P.skid=P.guardTap=P.stepBuffer=P.bufferT=0;
+ P.guard=P.buffer=false;
+ I.mx=I.my=0;
+ I.guard=I.jump=I.dash=I.punch=I.alt=I.altHeld=I.cast=false
+}
+// Round off floating-point residue so the HUD shows FULL on the final tick.
+const capResource=v=>v>=100-1e-8?100:v;
+function recoverResources(f,dt){
+ if(f.recharging&&f.rechargePress&&!f.pup){
+  dt=dt*2+f.rechargePress.pending;
+  f.rechargePress.pending=0
+ }
+ f.mana=capResource(f.mana+4*dt);
+ if(!striker(f)||f.pup)return;
+ // A single tick can span the delay or the point where exhaustion ends.
+ let remaining=Math.max(0,dt-f.staT);
+ f.staT=Math.max(0,f.staT-dt);
+ if(remaining>0&&f.atk<0&&f.dashT<=0){
+  if(f.tired&&!f.guard&&f.sta<35){
+   const tiredTime=Math.min(remaining,(35-f.sta)/24);
+   f.sta+=24*tiredTime;
+   remaining-=tiredTime
+  }
+  f.sta=capResource(f.sta+(f.guard?13:34)*remaining)
+ }
+ if(f.tired&&f.sta>=35)f.tired=false
+}
 function update(dt){
  clock+=introT>0?0:dt;sgCool=Math.max(0,sgCool-dt);pkT+=dt;
  for(const s of solids)if(s.mv){const m=s.mv,w=Math.sin(pkT*m.sp+m.ph),nx=s.x0+m.ax*w,ny=s.y0+m.ay*w,nt=s.top0+m.az*w;s.dx=nx-s.x;s.dy=ny-s.y;s.dz=nt-s.top;s.x=nx;s.y=ny;s.top=nt;s.bot=s.bot0+(nt-s.top0);s.m.position.set(s.x*K,(s.top+s.bot)/2*K,s.y*K)}
@@ -3068,6 +3126,7 @@ function update(dt){
   if(multi()){if(lockOn){tgt=pickTarget();if(!tgt)lockOn=false}else tgt=null;if(koT<=0&&mode==='horde'&&owner())for(const f of foes)foeThink(f,dt)}
  }
  if(multi()&&!tgt){dummyT.x=P.x+camFwd.x*200;dummyT.y=P.y+camFwd.y*200}
+ readRecharge(dt,free);
  if(P.ctl.jump)P.nJ=(P.nJ||0)+1;
  netPre(dt);
  upd(P,multi()?(tgt||dummyT):A,dt,free);if(mode!=='arena'&&partner())upd(A,netFighter(NET.rp.tg)||P,dt,true);
@@ -3170,6 +3229,32 @@ function basePose(f,t,fwd,side,spd){
  if(f.hp<=0)Object.assign(T,{lean:-1.45,roll:0,twist:0,hipY:.9,sx0:-2.6,sz0:-.4,e0:-.2,sx1:-2.6,sz1:.4,e1:-.2,tx0:-.15,k0:.2,tx1:.1,k1:.3,hp:.2});
  return T;
 }
+// Two resource colors spiral toward the hands. Reuse the geometry across holds.
+function syncRechargeFX(M,f,t){
+ if(!f.recharging){if(M.recovery)M.recovery.visible=false;return}
+ if(!M.recovery){
+  const g=M.recovery=new THREE.Group();
+  M.root.add(g);
+  const gem=new THREE.OctahedronGeometry(1),ring=new THREE.TorusGeometry(1,.013,6,64);
+  for(let i=0;i<2;i++){
+   const mat=new THREE.MeshBasicMaterial({color:i?'#ffe08c':'#91edff',transparent:true,opacity:.95,depthWrite:false});
+   const track=new THREE.Group();g.add(track);
+   const circle=new THREE.Mesh(ring,mat);circle.rotation.x=Math.PI/2;track.add(circle);
+   for(let j=0;j<9;j++)track.add(new THREE.Mesh(gem,mat))
+  }
+ }
+ M.recovery.visible=true;
+ M.recovery.children.forEach((track,i)=>{
+  const time=RM?0:t,ring=track.children[0];
+  ring.scale.setScalar(.66+i*.18+.05*Math.sin(time*4+i*3));ring.position.y=.055+i*.04;
+  for(let j=1;j<track.children.length;j++){
+   const spark=track.children[j],u=(time*.82+j*.618+i*.35)%1;
+   const a=j*2.4+i*Math.PI+u*2.5,r=(.85+i*.16)*(1-.62*u),size=.039*Math.sin(Math.PI*u);
+   spark.position.set(Math.cos(a)*r,.09+u*1.45,Math.sin(a)*r+.26*u);
+   spark.scale.set(size,size*2.7,size)
+  }
+ })
+}
 function syncModel(M,f,o,t,dt){
  // on contact everyone freezes mid-pose for the hit-stop, the one who got hit recoils a little
  if(hitstop>0)dt*=.04;
@@ -3221,10 +3306,15 @@ function syncModel(M,f,o,t,dt){
  M.gi.emissive.setScalar(f.hurt>.1?(mode==='arena'?.12:.85):0);
  M.shield.visible=f.guard&&mode!=='arena';M.shield.material.opacity=.28+Math.sin(t*20)*.06;
  const casting=f.cast>0&&f.spell;
+ syncRechargeFX(M,f,t);
  M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/CAST;r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=.2+k*1.4+i*.25;r.rotation.z=t*6}});
- const auraOn=casting||(SG&&(SG.a.o===f||SG.b.o===f));
- M.aura.material.opacity+=((auraOn?.55:0)-M.aura.material.opacity)*Math.min(1,dt*12);M.aura.visible=M.aura.material.opacity>.01;
- if(auraOn){M.aura.material.color.set(casting?EL[f.spell.els[0]].c:M.glow);M.aura.scale.set(1+Math.sin(t*30)*.05,1+Math.sin(t*23)*.08,1+Math.sin(t*30)*.05);M.aura.rotation.y=t*3}
+ const auraOn=f.recharging||casting||(SG&&(SG.a.o===f||SG.b.o===f));
+ M.aura.material.opacity+=((f.recharging?.23:auraOn?.55:0)-M.aura.material.opacity)*Math.min(1,dt*12);M.aura.visible=M.aura.material.opacity>.01;
+ if(f.recharging){
+  const wave=RM?0:Math.sin(t*5);
+  M.aura.material.color.set('#53bdff');M.aura.scale.set(.78+wave*.06,.91,.78+wave*.06);
+  M.aura.rotation.y=RM?0:t
+ }else if(auraOn){M.aura.material.color.set(casting?EL[f.spell.els[0]].c:M.glow);M.aura.scale.set(1+Math.sin(t*30)*.05,1+Math.sin(t*23)*.08,1+Math.sin(t*30)*.05);M.aura.rotation.y=t*3}
  M.orbs.forEach((o2,i)=>{o2.visible=M.root.visible&&i<f.q.length;if(o2.visible){const c=EL[f.q[i]].c;o2.material.color.set(c);o2.children[0].material.color.set(c);const a=t*3+i*Math.PI;o2.position.set(f.x*K+Math.cos(a)*.8,f.z*K+1.2+Math.sin(t*5+i)*.1,f.y*K+Math.sin(a)*.8)}});
  M.stars.forEach((s,i)=>{s.visible=mode!=='arena'&&f.stun>.3&&f.hp>0;const a=t*8+i*2.1;s.position.set(Math.cos(a)*.3,2.15,Math.sin(a)*.3)});
 }
@@ -3380,7 +3470,9 @@ function duelHUD(){
   bar(27,156,3,f.mana,'#9fc9ee');
   hc.fillStyle='#182223';for(let i=1;i<5;i++)hc.fillRect(i*156/5,27,2,3);
   hc.restore();
-  if(f.notice&&f.notice.until>clock){
+  if(f.recharging){
+   label(rechargeText(f),x,93,14,'#a5efff',align)
+  }else if(f.notice&&f.notice.until>clock){
    hc.globalAlpha=clamp((f.notice.until-clock)*6,0,1);
    label(f.notice.label.toUpperCase(),x,93,15,f.notice.color,align);
    hc.globalAlpha=1
@@ -3400,7 +3492,10 @@ function duelHUD(){
  label(stanceHint,31,460,11,white);
  label(input[0]+'   '+STR[chain].n+'      '+input[1]+'   '+STR[ALT[s]].n,31,512,16);
  if(training())label((padOn?'Touchpad   ':'V   ')+DRILLS[drill]+(padOn?'     Create   Reset':'     R   Reset'),W-31,460,13,white,'right');
- if(move){
+ if(P.recharging){
+  label(P.rechargePress?.source==='L2'?'RELEASE L2 TO MOVE':'RELEASE C TO MOVE',W-31,486,12,white,'right');
+  label('Magic  '+Math.floor(P.mana)+'    Stamina  '+Math.floor(P.sta),W-31,512,16,jade,'right')
+ }else if(move){
   const u=clamp(P.atkT/move.dur,0,1),inTime=P.contact&&!P.blocked&&P.atkT-move.hitAt<=linkWindow;
   label(move.n.toUpperCase(),W-31,486,13,white,'right');
   const charging=P.chg>0&&!P.hit,progress=charging?chargeFraction(P):u;
@@ -3420,7 +3515,8 @@ function duelHUD(){
   label((padOn?'R2':'L')+'   '+sp.n+'   /   '+sp.cost,W-31,512,16,P.mana>=sp.cost?white:red,'right')
  }else{
   label(padOn?'R1  Guard     ○  Step':'K  Guard     Shift  Step     1–5 + L  Cast',W-31,512,14,white,'right');
-  if(P.evd>0)label('SPELL EVADE',W-31,486,11,jade,'right')
+  if(P.evd>0)label('SPELL EVADE',W-31,486,11,jade,'right');
+  else label(padOn?'HOLD L2   RECHARGE':'HOLD C   RECHARGE',W-31,486,11,gold,'right')
  }
  hc.restore()
 }
@@ -3517,7 +3613,7 @@ function drawHUD(){
 
 /* ================= gamepad: PS5 DualSense, Xbox and other standard-mapping controllers ================= */
 // Buttons become the same key presses the keyboard sends, so every mode works the same either way. Sticks are read directly.
-const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyU',7:'KeyL',5:'KeyK',6:'Backspace',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
+const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyU',7:'KeyL',5:'KeyK',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
 let padPrev=[],padMove=null,padOn=false,padNavT=0;
 let padFlick=false;
 const padKey=(c,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c}));
@@ -3525,7 +3621,10 @@ addEventListener('keydown',e=>{if(e.isTrusted)padOn=false});
 addEventListener('gamepadconnected',()=>{padOn=true});
 function padPoll(dt){
  const gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected&&g.mapping==='standard')||[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected);
- padMove=null;if(!gp){padPrev=[];padFlick=false;return}
+ padMove=null;if(!gp){
+  if(P.rechargePress?.source==='L2')cancelRecharge();
+  padPrev=[];padFlick=false;return
+ }
  const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82,ax=i=>dz(gp.axes[i]||0);
  const b=gp.buttons.map(x=>!!x&&(x.pressed||x.value>.5)),edge=i=>b[i]&&!padPrev[i];
  if(b.some(Boolean)||Math.hypot(ax(0),ax(1),ax(2),ax(3))>0)padOn=true;
@@ -3536,6 +3635,8 @@ function padPoll(dt){
   if(edge(0)&&bs.length)(i<0?(ovBody.querySelector('.go')||bs[0]):bs[i]).click();
   if(edge(9)&&state==='pause')pause(false);
  }else{
+  if(edge(6))beginRecharge('L2');
+  if(!b[6]&&padPrev[6])releaseRecharge('L2');
   for(const k in PADMAP){if(edge(+k))padKey(PADMAP[k],true);else if(!b[k]&&padPrev[k])padKey(PADMAP[k],false)}
   const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3);
   if(lx||ly)padMove=[lx,-ly];
