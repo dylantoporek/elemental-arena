@@ -19,6 +19,14 @@ With lock-on active, moving away from striking range blends the close guard into
 
 Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. The reduced motion setting on your device disables the dash trails, afterimages and camera speed effects.
 
+## Duel strikes
+
+Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
+
+Hold U or Triangle for a longer alternate strike. The gold meter fills while you hold. The white mark at 320 ms signals a guard break. At 450 ms the strike releases automatically with up to 1.2 m of extra travel. The fighter stops short at point-blank range.
+
+After either of the first two clean hits, the attacker gets a head start on the next strike. The defender can guard, parry or dodge as soon as hit stun ends. Blocked strikes, misses and the third hit get no extra priority.
+
 ## Training in the autumn court
 
 1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
