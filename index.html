@@ -348,7 +348,7 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 
 let state='menu',diff='normal',P,A,proj=[],fields=[],parts=[],texts=[],shocks=[],ghosts=[];
 let shake=0,hitstop=0,koT=0,clock=0,introT=0,flashT=0,linesT=0,fovKick=0,SG=null,sgCool=0,big=null;
-const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,recharging:false,rechargePress:null,stance:0,pendingStance:null,cmbS0:0,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
+const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,recharging:false,rechargePress:null,stance:0,pendingStance:null,cmbS0:0,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,pressureT:0,pressing:false,recoil:null,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,ghostT:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
 const ov=document.getElementById('ov'),ovBody=document.getElementById('ovBody');
 const menuHTML=ovBody.innerHTML;
 document.getElementById('full').onclick=async e=>{
@@ -1664,13 +1664,13 @@ const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
 function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
- mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
+ mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,cs:f.cmbStep,cs0:f.cmbS0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
  f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.recharging=!!r.rc;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
  f.ctl.altHeld=!!r.cg;if(striker(f)){f.sta=r.sa??100;if(f.atk<0&&r.a===s.a)f.stance=r.sn|0}
- if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.stance=r.ls|0;startStrike(f,r.la,r.ls|0,ALT.includes(r.la))}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
+ if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.stance=r.ls|0;f.cmbStep=r.cs|0;f.cmbS0=r.cs0|0;startStrike(f,r.la,r.ls|0,ALT.includes(r.la))}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
  if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST-Math.min(NET.lag,CAST*.6);f.spell=sp}}
  if(r.w!==s.w){s.w=r.w;if(EL[r.lw]){f.q=[r.lw];f.mana=100;f.wallCd=0;f.cast=0;f.atk=-1;raiseWall(f)}}
  if(r.j!==s.j){s.j=r.j;f.ctl.jump=true}
@@ -1904,7 +1904,11 @@ function duelStep(f,o,Q){
  const [range,drive]=reach[Q.n],d=Math.hypot(o.x-f.x,o.y-f.y);
  const facing=Math.cos(f.face-Math.atan2(o.y-f.y,o.x-f.x));
  // A follow-up after clean contact can take a slightly longer step.
- const follow=f.contact&&!f.blocked&&f.comboT>0&&f.cmbStep>1;
+ const follow=f.contact&&!f.blocked&&(f.comboT>0||f.pup)&&f.cmbStep>1;
+ // Transfer the short continuation window to this actual wind-up. A
+ // slower kick gets protection through contact, never through recovery.
+ f.pressing=follow&&o.pressureT>0;
+ if(f.pressing)o.pressureT=0;
  const target=Math.max(23,range-(follow?9:5));
  f.stepGap=Math.max(0,d-target);
  f.stepLimit=drive+(follow?CHAIN_STEP:0);
@@ -1971,7 +1975,7 @@ function duelDefense(f,I,dt){
   f.stepBuffer=0;I.mx=f.stepX;I.my=f.stepY
  }
 }
-function duelInput(f,I){
+function duelInput(f,I,defending){
  const k=I.punch?'l':I.alt?'a':null;
  if(f.guard||I.dash||f.cast>0){f.buffer=false;return}
  if(k){
@@ -1982,7 +1986,7 @@ function duelInput(f,I){
   f.bufferT=nearHit?Math.max(.25,(move.dur-f.atkT)/duelRate(f)+.04):.25;
   f.link=!!(f.contact&&!f.blocked&&move&&f.atkT-move.hitAt<=linkWindow);
  }
- if(f.buffer&&f.atk<0&&f.dashT<=0&&f.punchCd<=0){
+ if(!defending&&f.buffer&&f.atk<0&&f.dashT<=0&&f.punchCd<=0){
   const queued=f.buffer;f.buffer=false;nextStrike(f,queued);
  }
 }
@@ -1996,6 +2000,7 @@ function resolveDuel(){
  // Resolve by time of contact, allowing only true simultaneous trades.
  if(impacts.length>1)impacts.sort((a,b)=>a[3]-b[3]);
  for(const [f,o,Q,at] of impacts){
+  f.pressing=false;
   if(f.atk<0&&at>impacts[0][3]+1e-7)continue;
   f.stance=f.sTo;
   const d=Math.hypot(o.x-f.x,o.y-f.y),cos=Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face);
@@ -2016,18 +2021,49 @@ function duelRate(f){
  const pace=!rival?1:training()?.72:diff==='easy'?.68:diff==='normal'?.85:1;
  return ATKS*(f.tired?.8:1)*pace
 }
-function cleanHitAdvantage(f,o,Q){
- // Only the first two clean hits get priority. Keep guard and step
- // available once normal hit stun ends, even while a jab must wait.
- if(o.tkN>2)return;
- const recovery=Math.max(0,Q.dur-f.atkT);
- const lead=o.tkN===1?.22:.205;
- o.punchCd=Math.max(o.punchCd,(recovery+lead)/duelRate(f))
+function underPressure(f,o){
+ return f.pressureT>0||o.pressing&&o.atk>=0
+}
+const linkRecovery=Q=>(Q.dur-Q.hitAt)*.62;
+function duelHitStun(f,o,Q,stun){
+ if(f.cmbStep===3)return Math.max(stun,.34);
+ const recovery=Math.max(0,Q.dur-f.atkT),rate=duelRate(f);
+ if(!f.cmbStep){
+  // Standalone alternates retain their original counterattack delay.
+  if(o.tkN<=2)o.punchCd=Math.max(o.punchCd,(recovery+(o.tkN===1?.22:.205))/rate);
+  return stun
+ }
+ // The defender gets guard and dodge back before even the fastest link.
+ // If the attacker waits, the opportunity to continue expires naturally.
+ const next=STR[CHAIN[f.cmbS0][f.cmbStep]];
+ const earliest=(linkRecovery(Q)+next.hitAt)/rate;
+ o.pressureT=(recovery+.20)/rate;
+ return Math.min(stun,Math.max(earliest*.45,earliest-.15))
+}
+// Normal openers reach at most 64 units including their step. Leave
+// another 24 (0.8 m) to close. At the rim, transfer unused push to recoil.
+const FINISH_GAP=88,FINISH_TIME=.23;
+function pushFinisher(f,o,ux,uy){
+ const [x,y]=inside(f.x+ux*FINISH_GAP,f.y+uy*FINISH_GAP,FR);
+ const [rx,ry]=inside(x-ux*FINISH_GAP,y-uy*FINISH_GAP,FR);
+ o.recoil={x:x-o.x,y:y-o.y,t:0};
+ f.recoil={x:rx-f.x,y:ry-f.y,t:0};
+ o.vx=o.vy=0;
+ o.pressureT=0
+}
+function advanceRecoil(f,dt){
+ const push=f.recoil;
+ if(!push)return;
+ const from=push.t;
+ push.t=Math.min(1,from+dt/FINISH_TIME);
+ const travel=(1-from)**2-(1-push.t)**2;
+ f.x+=push.x*travel;f.y+=push.y*travel;
+ if(push.t>=1)f.recoil=null
 }
 function endDuelStrike(f,Q){
  if(f.atk<0)return;
  const fast=f.link&&f.contact&&f.buffer;
- const end=fast?Q.hitAt+(Q.dur-Q.hitAt)*.62:Q.dur;
+ const end=fast?Q.hitAt+linkRecovery(Q):Q.dur;
  if(f.atkT<end)return;
  const queued=f.buffer;
  f.atk=-1;f.buffer=false;f.chgOk=f.chgd=false;f.chg=0;f.comboT=.42;
@@ -2330,7 +2366,7 @@ function upd(f,o,dt,free){
    f.face=Math.atan2(o.y-f.y,o.x-f.x)
   }
  }
- for(const k of['punchCd','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
+ for(const k of['punchCd','pressureT','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
  recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,duel=mode==='arena';
@@ -2342,6 +2378,12 @@ function upd(f,o,dt,free){
  const I=f.ctl;
  if(!free||f.hp<=0){I.mx=I.my=0;I.punch=I.alt=I.altHeld=I.cast=I.dash=I.jump=I.guard=false}
  if(duel&&free)duelDefense(f,I,dt);
+ const defending=duel&&underPressure(f,o);
+ if(defending){
+  // Sample the dodge direction first. Guard and parry use normal timing.
+  I.jump=I.cast=false;
+  if(o.atk>=0&&!I.dash)I.mx=I.my=0
+ }
  if(free)applyStance(f);
  if(f.stun>0||f.hp<=0){f.guard=false;f.pWin=0;f.chgd=false;f.atk=-1;f.buffer=false;if(ground){const k=Math.pow(ice?.5:.02,dt);f.vx*=k;f.vy*=k}}
  else{
@@ -2381,13 +2423,14 @@ function upd(f,o,dt,free){
    }
   }
   // J: the next strike of your stance's combo; U: your stance's alternate strike. Pressed mid-strike, it waits its turn.
-  if(duel)duelInput(f,I);else{const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0)f.buffer=k;else if(f.punchCd<=0)nextStrike(f,k)}}
+  if(duel)duelInput(f,I,defending);else{const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0)f.buffer=k;else if(f.punchCd<=0)nextStrike(f,k)}}
   if(I.cast&&I.guard&&f.onG&&f.q.length&&f.wallCd<=0&&f.cast<=0&&f.atk<0){raiseWall(f);I.cast=false}
   if(I.cast&&f.cast<=0&&f.atk<0&&f.q.length){const sp=spellOf(f.q);if(f.mana>=sp.cost){f.mana-=sp.cost;f.cast=CAST;f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key}else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')}
  }
  if(f.dashWas&&f.dashT<=0){f.dashWas=0;if(f.onG&&f.hp>0){f.skid=.16;burst(f.x,f.y,f.z+3,['#d9b48e','#ffffff'],8,110,.1)}}
  if(f.onG&&f.plat&&f.plat.mv){f.x+=f.plat.dx;f.y+=f.plat.dy;f.z+=f.plat.dz}
  f.x+=f.vx*dt;f.y+=f.vy*dt;
+ if(duel)advanceRecoil(f,dt);
  if(solids.length){pushOut(f);if((mode==='parkour'||mode==='boss')&&f===P)wallRun(f,I,dt)}
  const d=Math.hypot(f.x,f.y),lim=BOUND[mode]-FR;
  if(d>lim){const nx=f.x/d,ny=f.y/d;f.x=nx*lim;f.y=ny*lim;const vn=f.vx*nx+f.vy*ny;if(vn>0){if(vn>420&&f.stun>0){dmgF(f,4);txt(f.x,f.y,f.z+BODY+40,'Wall slam!','#ffb08a',true);shock(f.x,f.y,f.z+30,'#ffffff',2.2,false);burst(f.x,f.y,f.z+30,['#c9a27e','#ffffff'],30,260);impact(.6)}f.vx-=vn*nx*1.4;f.vy-=vn*ny*1.4}}
@@ -2467,18 +2510,24 @@ function tryHit(f,o,Q){
   f.stun=Math.max(f.stun,striker(f)?.28:.55);o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.08;shake=Math.max(shake,4);return}
  // strings of hits stun a little less each time, so a combo can be escaped once it drags on
  o.tkN=o.tkT>0?o.tkN+1:1;o.tkT=.7;const sm=Math.max(.4,1-.15*(o.tkN-1)),ck=f.chgd?1.35:1;
- dmgF(o,Q.dmg*ck*(f.tired?.85:1),f);const impulse=Q.kb*ck*(duel?.39:1.15);
- if(duel){o.vx*=.15;o.vy*=.15}
- o.vx+=ux*impulse;o.vy+=uy*impulse;if(Q.launch)o.vz=Q.launch*(duel?.68:1);
- o.stun=Math.max(o.stun,(duel?Math.min(.49,Q.stun*.72):Q.stun)*sm);f.mana=Math.min(100,f.mana+Q.mana);
+ dmgF(o,Q.dmg*ck*(f.tired?.85:1),f);
+ const finisher=duel&&f.cmbStep===3;
+ if(finisher)pushFinisher(f,o,ux,uy);
+ else{
+  const impulse=Q.kb*ck*(!duel ? 1.15 : f.cmbStep ? .52 : .39);
+  if(duel){o.vx*=.15;o.vy*=.15}
+  o.vx+=ux*impulse;o.vy+=uy*impulse
+ }
+ if(Q.launch)o.vz=Q.launch*(duel?.68:1);
+ const stun=duel?duelHitStun(f,o,Q,Math.min(.49,Q.stun*.72)*sm):Q.stun*sm;
+ o.stun=Math.max(o.stun,stun);f.mana=Math.min(100,f.mana+Q.mana);
  if(Q.knock&&!o.boss){o.stun=Math.max(o.stun,.95);o.vz=Math.max(o.vz,140);txt(o.x,o.y,o.z+BODY+44,'Swept!','#ffe08a',true)}
  if(striker(f)&&!f.pup&&Q.sta)f.sta=Math.min(100,f.sta+Q.sta*.3);
  interrupt(o,f);
  if(duel){
-  const heavy=!!(f.chgd||Q.kb>=300||Q.knock);
-  cleanHitAdvantage(f,o,Q);
+  const heavy=finisher||f.chgd||Q.kb>=300||Q.knock;
+  if(finisher)f.st.combos++;
   o.atk=-1;o.buffer=false;o.comboT=o.cmbStep=0;o.flinch=.16;o.flX=ux;o.flY=uy;
-  if(f.cmbStep===3)f.st.combos++;
   const accent=f===P?'#91f4dc':'#ff976e';
   burst(hx,hy,hh,['#fff7dc',accent,'#ffcb74'],heavy?23:11,heavy?185:105);
   shockBill(hx,hy,hh,'#ffe4ad',heavy?.72:.4,.105);
@@ -3075,7 +3124,7 @@ function readRecharge(dt,free){
  if(!press)return;
  press.elapsed+=dt;
  const ready=free&&!SG&&koT<=0&&P.hp>0&&P.onG&&!P.wall&&P.vz<=0&&
-  P.stun<=0&&P.hurt<=0&&P.atk<0&&P.cast<=0&&P.dashT<=0&&P.evd<=0&&P.rollT<=0;
+  P.stun<=0&&P.hurt<=0&&!(mode==='arena'&&underPressure(P,A))&&P.atk<0&&P.cast<=0&&P.dashT<=0&&P.evd<=0&&P.rollT<=0;
  P.recharging=ready&&press.elapsed>=RECHARGE_HOLD;
  // Credit the eligible part of the tap window only once the hold is confirmed.
  if(!ready){press.pending=0;return}
@@ -3492,7 +3541,9 @@ function duelHUD(){
  label(stanceHint,31,460,11,white);
  label(input[0]+'   '+STR[chain].n+'      '+input[1]+'   '+STR[ALT[s]].n,31,512,16);
  if(training())label((padOn?'Touchpad   ':'V   ')+DRILLS[drill]+(padOn?'     Create   Reset':'     R   Reset'),W-31,460,13,white,'right');
- if(P.recharging){
+ if(underPressure(P,A)){
+  label(padOn?'R1  Guard     ○  Step':'K  Guard     Shift  Step',W-31,512,16,gold,'right')
+ }else if(P.recharging){
   label(P.rechargePress?.source==='L2'?'RELEASE L2 TO MOVE':'RELEASE C TO MOVE',W-31,486,12,white,'right');
   label('Magic  '+Math.floor(P.mana)+'    Stamina  '+Math.floor(P.sta),W-31,512,16,jade,'right')
  }else if(move){

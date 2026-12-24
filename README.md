@@ -31,7 +31,9 @@ Tap J or Square to step into a punch. The opening jab can connect from about 2.1
 
 Hold U or Triangle for a longer alternate strike. The gold meter fills while you hold. The white mark at 320 ms signals a guard break. At 450 ms the strike releases automatically with up to 1.2 m of extra travel. The fighter stops short at point-blank range.
 
-After either of the first two clean hits, the attacker gets a head start on the next strike. The defender can guard, parry or dodge as soon as hit stun ends. Blocked strikes, misses and the third hit get no extra priority.
+After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
+
+A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. Close the gap by about a meter before starting another light chain.
 
 ## Training in the autumn court
 
