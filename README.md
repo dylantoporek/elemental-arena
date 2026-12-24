@@ -8,20 +8,27 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 - **Sparring** starts a close-range duel. Your rival uses hand-to-hand strikes. You can still cast spells.
 - **Elemental** gives the rival access to magic as well.
-- **Practice** starts at striking distance. Press V to cycle through Still, Block and Return jab. R resets the exchange. Health recovers between exchanges.
+- **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges.
 - **Survival** pits you against waves of grunts. Co-op online.
 - **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
 - **Boss fight**: you and two AI allies against a giant in a forest with climbable trees. Co-op online.
 
+## Duel movement
+
+With lock-on active, moving away from striking range blends the close guard into a low sprint. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+
+Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. The reduced motion setting on your device disables the dash trails, afterimages and camera speed effects.
+
 ## Training in the autumn court
 
 1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
-2. Tap Q to switch your lead foot or E to turn side-on. The lower left shows which strikes J and U will throw. In a locked duel, a horizontal or vertical flick of the right stick makes the same changes.
+2. While locked on, tap Q to switch your lead foot or E to switch between square and side-on. Flick the right stick horizontally or vertically for the same controls. Z and X also work with the camera unlocked and in group fights. If you switch mid-strike, the lower left shows the queued stance and its next moves. A buffered follow-up starts from that stance.
 3. Press V once and hold U against the blocking partner. A charged strike breaks guard. Press K early in your own wind-up to feint.
 4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. Shift alone steps back.
-5. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
+5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
+6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
 
-Open **Feel tuning** below the game to adjust the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
+Open **Feel tuning** below the game to adjust duel circling and step speeds, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
 ## Run locally
 
@@ -37,7 +44,7 @@ npx playwright install chromium
 node tests/combat.cjs
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, casting, sparring and other mode startup. Controller hardware and online match latency need separate playtests.
+Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. Controller hardware and online match latency need separate playtests.
 
 ## Playing together
 
