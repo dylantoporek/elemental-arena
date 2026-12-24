@@ -3162,6 +3162,23 @@ let camInit=true;const wv=new THREE.Vector3(),bk={x:0,z:0};
 function handPos(M,out){M.hand[0].getWorldPosition(out);M.hand[1].getWorldPosition(tmpV);return out.add(tmpV).multiplyScalar(.5)}
 function placeBeam(g,from,to,r,t){const d=tmpV.subVectors(to,from),l=d.length();g.position.copy(from).addScaledVector(d,.5);g.quaternion.setFromUnitVectors(UP,d.normalize());const j=1+Math.sin(t*50)*.15;g.userData.o.scale.set(r*j,l,r*j);g.userData.i.scale.set(r*.28*j,l,r*.28*j)}
 function toScreen(x,y,h){v3.set(x*K,h*K,y*K).project(cam);return{x:(v3.x+1)/2*W,y:(1-v3.y)/2*H,ok:v3.z<1}}
+// Fit the airborne exchange in camera space. Pull back along the current
+// view axis only as far as needed, then let the normal follow spring settle.
+const framePoint=new THREE.Vector3();
+function frameJump(){
+ if(mode!=='arena'||!lockOn||SG||state!=='play'||koT>0||(P.onG&&A.onG))return;
+ cam.updateMatrixWorld();
+ const halfHeight=Math.tan(cam.fov*Math.PI/360);
+ let back=0;
+ for(const f of [P,A]){
+  for(const h of [0,1.88]){
+   const v=framePoint.set(f.x*K,f.z*K+h,f.y*K).applyMatrix4(cam.matrixWorldInverse);
+   const required=Math.max(Math.abs(v.y)/.76,Math.abs(v.x)/(.84*cam.aspect))/halfHeight;
+   back=Math.max(back,required+v.z)
+  }
+ }
+ if(back>0)cam.translateZ(back)
+}
 function render(t,dt){
  if(!P)return;
  models.A.root.visible=mode==='arena'||partner();
@@ -3212,12 +3229,17 @@ function render(t,dt){
   const nx=dx/d,ny=dy/d,close=clamp((170-d)/130,0,1),back=(7.2+close*1.4)*CAMD,side=(1.7+close*1.1)*CAMD;
   if(mode==='arena'){
    const near=clamp((130-d)/104,0,1),offset=-.32-.71*near;
-   const dist=Math.max(2.91,(4.07-near*.76)*CAMD);
+   const rise=Math.max(P.z,Tg.z)*K;
+   const dist=Math.max(2.91,(4.07-near*.76)*CAMD)+rise*.65;
    const lead=RM?0:.038*K;
    camPos.set(P.x*K+(nx*Math.cos(offset)-ny*Math.sin(offset))*dist,
     1.61+(.48-.34*near)+P.z*K*.65,P.y*K+(ny*Math.cos(offset)+nx*Math.sin(offset))*dist);
    const mid=Math.min(.5,67/d);
    camLook.set((P.x-dx*mid)*K+lead*P.vx,.89+(P.z*.57+Tg.z*.25)*K,(P.y-dy*mid)*K+lead*P.vy);
+   if(rise>0){
+    camLook.y+=clamp(P.vz*.045*K,-.45,.65)+Tg.z*K*.12;
+    camPos.y+=rise*.26
+   }
    rate=13;
   }else{
   camPos.set(P.x*K+nx*back-ny*side,3.1+close*1.2+P.z*K*.45,P.y*K+ny*back+nx*side);
@@ -3232,6 +3254,7 @@ function render(t,dt){
  const rushFov=!RM&&state==='play'&&mode==='arena'&&lockOn&&koT<=0?
   3.5*E3((Math.hypot(P.vx,P.vy)-125)/160)+(P.evd>0?2.5*P.evd/STEP_EVADE:0):0;
  const fov=rushFov+(mode==='arena'&&lockOn?46:52)+(P.dashT>0&&P.evd<=0&&!RM?8:0)+P.spk*4+(RM?0:fovKick);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix()}
+ frameJump();
  // controls follow the camera's heading (not where it's peeking ahead), so strafing runs straight
  {const free=mode==='parkour'||(multi()&&!tgt)||(mode==='arena'&&!lockOn);const fx=free?-Math.sin(cYaw):look.x-cam.position.x,fz=free?-Math.cos(cYaw):look.z-cam.position.z,l=Math.hypot(fx,fz)||1;if(!SG){camFwd.x=fx/l;camFwd.y=fz/l}}
  // projectiles
