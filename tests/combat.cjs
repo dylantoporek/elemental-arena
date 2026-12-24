@@ -78,13 +78,137 @@ function exercise() {
     fresh(48);
     P.ctl.punch = true;
     tick(Math.ceil(hz*.18), 1/hz);
-    check(A.hp === 95 && Math.abs(P.y-5) < .01, 'step consistency at ' + hz + ' Hz');
+    check(A.hp === 95 && Math.abs(P.y-2) < .01, 'jab closes to 26 units at ' + hz + ' Hz');
   }
 
   function tap(code) {
     padKey(code, true);
     padKey(code, false);
   }
+  // Maximum range comes from actual footwork. The jab still contacts
+  // at arm's length and cannot hit from outside its one committed step.
+  fresh(64);
+  tap('KeyJ');
+  tick(15);
+  check(P.st.dmg === 5 && Math.abs(P.y+1) < .01, 'jab steps in from 64 units');
+  fresh(65);
+  tap('KeyJ');
+  tick(15);
+  check(!P.st.dmg && P.whiff, 'one unit beyond jab range');
+  for (const [stance, tapReach] of [67,56,69,70].entries()) {
+    const name = STR[ALT[stance]].n;
+    function alternate(distance, hold) {
+      fresh(distance);
+      P.stance = stance;
+      padKey('KeyU', true);
+      for (let i=0; i<120 && !P.hit; i++) {
+        if (P.chg >= hold) padKey('KeyU', false);
+        tick(1);
+      }
+      padKey('KeyU', false);
+      return distance/2-P.y;
+    }
+    alternate(tapReach+12, 0);
+    check(!P.st.dmg, name + ' tap has limited range');
+    alternate(tapReach+12, .21);
+    check(P.st.dmg === STR[ALT[stance]].dmg && !P.chgd, name + ' partial extends before guard break');
+    alternate(tapReach+36, .45);
+    check(P.st.dmg > STR[ALT[stance]].dmg && P.chgd, name + ' full charge adds 36 units');
+    const travel = alternate(160, .45);
+    check(!P.st.dmg && travel <= 76.01, name + ' cannot cross the arena');
+    check(alternate(24, .45) <= 1.01 && P.st.dmg > 0, name + ' remains point blank');
+  }
+  fresh(94);
+  padKey('KeyU', true);
+  tick(26);
+  const planted = P.y;
+  tick(27);
+  check(P.chgd && P.y === planted && !P.hit, 'no drift while charging');
+  drawHUD();
+  A.ctl.dash = true;
+  tick(39);
+  check(!P.st.dmg && P.whiff, 'a backstep can beat a fully charged attack');
+  fresh(84, 1);
+  padKey('KeyU', true);
+  tick(86);
+  check(A.stun > 0 && !A.guard && !P.st.dmg, 'extended guard break respects blocking');
+
+  // Let the Elemental rival move normally while suppressing random
+  // guard, evade and spell decisions for this one opening.
+  for (const stance of [0,1,3]) {
+    style = 'mixed';
+    start();
+    introT = 0;
+    P.y = 16; A.y = -16;
+    P.stance = stance;
+    ai.seen = 1;
+    ai.modeT = ai.t = 2;
+    ai.strafe = 1;
+    tap('KeyJ');
+    tick(26);
+    check(P.st.dmg > 0, 'step accounts for retreat from stance ' + stance);
+  }
+
+  // Test both orders inside one simulation tick, plus an exact trade.
+  for (const offset of [-.002, 0, .002]) {
+    fresh(28);
+    nextStrike(P,'l');
+    nextStrike(A,'l');
+    P.atkT = STR[P.atk].hitAt - .004;
+    A.atkT = STR[A.atk].hitAt - (.004+offset)*.72;
+    tick(1);
+    check(P.st.dmg === (offset>=0 ? 5 : 0) && A.st.dmg === (offset<=0 ? 5 : 0),
+      'first contact wins regardless of update order, offset ' + offset);
+  }
+  for (const [stance, chain] of CHAIN.entries()) {
+    for (const delay of [.045, .14]) {
+      fresh(54);
+      P.stance = stance;
+      tap('KeyJ');
+      let queued = 0;
+      for (let i=0; i<240 && !P.st.combos && !A.st.dmg; i++) {
+        if (A.stun <= 0 && A.atk < 0 && P.st.dmg > 0) A.ctl.punch = true;
+        if (P.atk >= 0 && P.contact && P.atkN !== queued && P.cmbStep < 3 &&
+            P.atkT >= STR[P.atk].hitAt + delay) {
+          tap('KeyJ');
+          queued = P.atkN;
+        }
+        tick(1);
+      }
+      check(!A.st.dmg && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
+        'a mashing rival cannot steal a clean chain ' + stance + ' at ' + delay);
+      check(A.punchCd <= A.stun, 'third hit does not extend priority');
+    }
+  }
+  fresh();
+  tap('KeyJ');
+  tick(17);
+  drill = 1;
+  tick(10);
+  tap('KeyJ');
+  tick(34);
+  check(A.st.blocks === 1 && P.st.dmg === 5, 'guard works between slower punches');
+  fresh();
+  nextStrike(A, 'l');
+  tick(61);
+  check(P.stun <= 0 && P.punchCd > 0, 'same advantage for a rival who hits first');
+  keys.KeyK = true;
+  tick(1);
+  check(P.guard && P.pWin > 0, 'parry available during counterattack delay');
+  fresh();
+  tap('KeyJ');
+  tick(58);
+  check(A.stun <= 0 && A.punchCd > 0, 'defense returns before offense');
+  A.ctl.dash = true;
+  tick(1);
+  check(A.dashT > 0, 'dodge available while a counterpunch must wait');
+  fresh();
+  tap('KeyJ');
+  tick(58);
+  A.ctl.punch = true;
+  tick(26);
+  check(A.st.dmg === 5, 'opponent can retaliate when attacker stops');
+
   for (const hz of [30, 60, 90, 144]) {
     fresh();
     castSpell(A, P, S.earth);
@@ -221,6 +345,14 @@ function exercise() {
   padPoll(1/60);
   tick(24);
   check(P.x > 50 && P.stance === 3, 'controller sidestep and buffered vertical flick');
+  fresh(92);
+  pad.axes.fill(0);
+  pad.buttons[3].pressed = true;
+  padPoll(1/60);
+  tick(84);
+  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the palm thrust into range');
+  pad.buttons[3].pressed = false;
+  padPoll(1/60);
   delete navigator.getGamepads;
   padPoll(1/60);
   padOn = false;
