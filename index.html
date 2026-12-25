@@ -88,6 +88,23 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 @container (max-width:850px){#ovBody{width:53cqw}#ov h2{font-size:5.2cqw;margin:6px 0 14px}#ov #go{margin:8px 0}#ov p{margin:6px 0}}
 @container (max-width:660px){#ovBody{width:94%}#ov{background:#081014bb}#ov h2{font-size:30px}#ov h2 br{display:none}.kicker{display:none}}
 @media(max-width:660px){header p{display:none}.stage:has(#ov:not([hidden])){min-height:385px}}
+#bookFilters,.damage,#spells header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bookFilters select{background:#102126;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit}
+#bookCount{color:var(--mute);font-size:14px}
+#spells{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+#spells article{border-top:2px solid var(--tone);padding:16px}
+#spells article:not([hidden]){display:flex;flex-direction:column;gap:8px}
+#spells header{justify-content:space-between}
+#spells h3{font:normal 22px/1.1 Georgia,serif;margin:0}
+#spells b{font-size:13px;color:var(--acc)}
+#spells p{margin:0 0 4px;line-height:1.45;color:#d1d9d3}
+#spells .note{color:var(--mute);font-size:13px}
+#spells .note:empty{display:none}
+#reacts .card,#ground .card{display:flex;flex-direction:column;gap:10px}
+.damage{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;font-size:13px;color:var(--mute)}
+.damage div{flex:1}
+.damage strong{display:block;font:600 23px/1.35 system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
+.damage div+div strong{color:#92dfd3}
 </style>
 </head>
 <body>
@@ -139,9 +156,9 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>Shift</kbd></dt><dd>Step back, or hold a direction to evade that way. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
 <dt><kbd>J</kbd></dt><dd>Strike: the next strike of your stance's combo, three in a row. Each strike leaves you in a new stance (the diamond at the bottom), and the next one depends on it.</dd>
 <dt><kbd>U</kbd></dt><dd>Your stance's alternate strike, at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
-<dt><kbd>K</kbd> (hold)</dt><dd>Guard. Raise it just as a strike lands to parry and leave the attacker open. Blocking costs stamina; run out and the guard breaks.</dd>
+<dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Blocking strikes costs stamina. An empty stamina bar breaks your guard.</dd>
 <dt><kbd>K</kbd> + <kbd>L</kbd></dt><dd>Wall of your first queued element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
-<dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue an element (two at most; two make a combo)</dd>
+<dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue up to three elements. A fourth replaces the oldest.</dd>
 <dt><kbd>L</kbd></dt><dd>Cast. During a clash, mash it.</dd>
 <dt><kbd>C</kbd></dt><dd>Tap to clear the queue. Hold while grounded to stand still and recover magic and stamina at twice the normal rate. Release to move.</dd>
 <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd>In a locked duel, switch your lead foot or turn between square and side-on. During a move, the next stance appears as Queued.</dd>
@@ -161,7 +178,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>Right stick</dt><dd>Flick horizontally to change lead or vertically to change stance in locked duels. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge</dd>
 <dt>□ / △</dt><dd>Strike / alternate strike. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
-<dt>R1 (hold)</dt><dd>Guard (tap as a strike lands to parry)</dd>
+<dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick.</dd>
 <dt>D-pad ↑ → ← ↓, L1</dt><dd>Queue Fire, Water, Air, Earth; Lightning</dd>
 <dt>R2</dt><dd>Cast (mash during a clash)</dd>
 <dt>L2 / LT</dt><dd>Tap to clear the queue. Hold to recharge magic and stamina at 2× speed while stationary.</dd>
@@ -176,12 +193,13 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <p>Run into a tree or wall to spend magic climbing in Battle Royale and Boss Fight. Jump to kick away or keep moving to crest the top. Higher ground extends lock-on range. Cover breaks it.</p>
 <p>Red ripples mark recent fights. The ring starts closing after 45 seconds. Outside it, you lose health. The last fighter standing wins.</p>
 <h2>How fists and magic fit together</h2>
+<p>Tap K or R1 just before a spell connects to vanish. Aim with movement keys or the left stick. With no input you step sideways. A held guard reduces direct spell damage by 40%. You cannot parry lingering ground damage.</p>
 <ul>
 <li><b>Any hit interrupts a spell being cast.</b> The caster loses the spell and its mana.</li>
-<li><b>Guard stops jabs</b> and staggers the attacker, <b>but the kick breaks guard.</b> Guard only softens spells by 40%.</li>
+<li><b>Guard stops jabs.</b> Charge a heavy attack to break through a held guard.</li>
 <li><b>Dashing and jumping dodge spells.</b> You can't guard in the air.</li>
 <li><b>Punching fuels magic.</b> Hits give 10–16 mana; resting gives 4 per second.</li>
-<li><b>Costs:</b> one element 20 mana, a doubled element 35, a combo 40.</li>
+<li><b>Magic costs</b> range from 20 for a single element to 35 for a matching pair and 40 for a mixed pair. Dragons cost 50. Other triples cost 60.</li>
 </ul>
 </section>
 <section>
@@ -191,17 +209,23 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </section>
 <section class="wide">
 <h2>Clash reactions</h2>
-<p>Opposing spells that pass close are pulled together. When they meet, the pair of elements decides what physically happens and what's left behind. Hazards hurt or slow both fighters while they're on the ground.</p>
+<p>Opposing spells that pass close are pulled together. When they meet, the pair of elements decides what physically happens and what's left behind. Values show damage from the reaction itself. A surviving shot can still hit. Ground hazards are listed separately below.</p>
 <div class="cards" id="reacts"></div>
 </section>
 <section class="wide">
 <h2>What spells leave on the ground</h2>
-<p>Only strong water and fire moves leave anything behind: a small fireball or water shot doesn't. The bigger the attack, the more it leaves. Earth, air and lightning leave nothing of their own, but they change what's already on the ground. So the arena changes as you fight: flood it with a Surge, then hit it with lightning, which runs through all the connected water. Ground effects hit anyone standing on them, you included; jumping clears them.</p>
+<p>Basic fire and water shots change a small area on impact. Flood the arena with Tidal Wave, then strike the water with lightning to shock everyone standing in it. Values show damage per second at full strength. Guarding offers no protection from the floor. Jump to get clear.</p>
 <div class="cards" id="ground"></div>
 </section>
 <section class="wide">
-<h2>Spells</h2>
-<p>Queue the same element twice for a greater version: much stronger and bigger, for 35 mana.</p>
+<h2>Spell book</h2>
+<p>Queue up to three elements in any order. Repeating one twice makes it dominant. Three matching elements summon a dragon for 50 magic. All other triples cost 60.</p>
+<p>Compare direct damage against one player. Volleys show their full total. Paired numbers below each card follow the same order, unguarded / guarded. Burns and terrain are extra. A timed vanish avoids the hit.</p>
+<div id="bookFilters">
+ <select id="bookTier" aria-label="Spell tier"><option value="">All tiers</option><option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option><option value="dragon">Dragons</option></select>
+ <select id="bookElement" aria-label="Contains element"><option value="">All elements</option></select>
+ <span id="bookCount" aria-live="polite"></span>
+</div>
 <div class="cards" id="spells"></div>
 </section>
 </div>
@@ -234,48 +258,88 @@ addR('air','lightning','Storm','storm','Charged wind spins into a storm cloud th
 const FIELD={steam:{c:[235,240,245],slow:.55,r:105,t:4.5,air:1},mud:{c:[110,74,38],slow:.4,r:64,t:5},magma:{c:[255,92,24],dps:12,r:54,t:4},ice:{c:[175,228,255],ice:1,r:80,t:5},storm:{c:[255,226,70],dps:8,r:68,t:3.5,air:1},sand:{c:[222,184,112],slow:.62,r:82,t:4,air:1},shock:{c:[80,165,255],dps:10,r:64,t:3.5}};
 
 const S={};
-const def=(key,o)=>S[key]=Object.assign({},o,{key,els:key.split('+')});
-def('fire',{n:'Fire',cost:20,spd:430,dmg:13,r:10,burn:2,d:'Sets the target burning for 2s.'});
+const def=(key,o)=>S[key]={key,els:key.split('+'),...o};
+def('fire',{n:'Fire',cost:20,spd:430,dmg:13,r:10,burn:1,d:'Ignites the target and leaves a small patch of fire.'});
 def('water',{n:'Water',cost:20,spd:380,dmg:10,r:12,kb:280,d:'Heavy knockback.'});
 def('air',{n:'Air',cost:20,spd:580,dmg:7,r:9,kb:430,d:'Fast with huge knockback, but a weak hit.'});
-def('lightning',{n:'Lightning',cost:20,spd:720,dmg:11,r:7,stun:.25,d:'Near-instant, with a brief stun.'});
+def('lightning',{n:'Lightning',cost:20,spd:720,dmg:11,r:7,stun:.25,wetBonus:1.3,d:'Near-instant, with a brief stun.'});
 def('earth',{n:'Earth',cost:20,spd:280,dmg:19,r:15,kb:140,d:'Slow, but hits hardest.'});
-for(const e of ORDER){const b=S[e];def(e+'+'+e,{...b,n:'Greater '+b.n.toLowerCase(),cost:35,dmg:Math.round(b.dmg*1.6),r:b.r*1.35,kb:(b.kb||0)*1.3,burn:(b.burn||0)*1.5,stun:(b.stun||0)*1.6});}
-const COMBOS=[
- ['fire','water',{n:'Steam',spd:300,dmg:9,r:22,slow:2,field:'steam',d:'A wide cloud that slows and leaves steam behind.'}],
- ['fire','air',{n:'Wildfire',spd:520,dmg:12,r:13,burn:3.5,d:'Fast, with a long burn.'}],
- ['fire','lightning',{n:'Plasma',spd:900,dmg:24,r:8,d:'The fastest spell, with heavy damage.'}],
- ['fire','earth',{n:'Magma',spd:240,dmg:22,r:18,d:'A slow molten boulder. Leaves the ground burning.'}],
- ['water','air',{n:'Ice',spd:480,dmg:12,r:11,stun:.9,d:'Freezes the target and interrupts casting.'}],
- ['water','lightning',{n:'Storm',spd:420,dmg:14,r:17,d:'Water and lightning together: soaks and shocks.'}],
- ['water','earth',{n:'Mud',spd:330,dmg:11,r:16,slow:2.5,d:'Slows hard. Turns any water it lands in to mud.'}],
- ['air','lightning',{n:'Thunderstorm',spd:650,dmg:9,r:7,stun:.15,multi:3,spread:.22,d:'Three bolts in a fan.'}],
- ['air','earth',{n:'Sandblast',spd:520,dmg:5,r:7,slow:1.5,multi:5,spread:.12,d:'Five slowing pellets in a spread.'}],
- ['lightning','earth',{n:'Magnetism',spd:380,dmg:16,r:11,home:3.2,d:'Homes in on the target.'}]
+// Recipes use a sorted key. Keep the displayed order and the impact
+// element independent of that key so Fire + Fire + Water stays fire-led.
+const GUARD_FACTOR=.6;
+const spellKey=q=>q.slice().sort().join('+');
+const spellOf=q=>q.length?S[spellKey(q)]:null;
+const castTime=sp=>CAST+(sp?.tier===3?(sp.dragon ? .34 : .25):0);
+const pair=(a,b,heavy,n,dmg,d,extra={})=>def(pk(a,b),{els:[a,b],cost:a===b?35:40,heavy,n,dmg,d,...extra});
+pair('fire','fire','fire','Meteor',20,'Explodes on impact. Earth shields the far side. Water cancels it. Air feeds it.',{spd:215,r:24,burn:2.5,falloff:true,ess:{hit:1.3,rad:1.2}});
+pair('water','water','water','Tidal wave',7,'Carries enemies into a crash. Lightning charges it once. Meteor halves the damage.',{crash:12,charge:8,ess:{trail:.018,rad:1.4,hit:1.2}});
+pair('air','air','air','Air bullets',7,'Three fast, individually aimed shots. Each can feed a Fire Tornado.',{hits:3});
+pair('lightning','lightning','lightning','Discharge',19,'Shocks nearby enemies and destroys incoming shots.',{wetBonus:1.3});
+pair('earth','earth','earth','Spike trail',9,'Five marked eruptions chase a target. Each fighter can take up to three hits.',{hits:3});
+const CMB=[
+ ['fire','earth','magma','Magma wave',16,'Launches enemies and lays a burning trail.',{burn:1.6}],
+ ['fire','water','geyser','Geyser',25,'After a short warning, a steam column launches and soaks its victims for 3s. Follow with lightning.'],
+ ['fire','air','tornado','Fire tornado',5,'Pulls enemies in. Fire and Air add 15% per feed, up to three. Tidal Wave turns it into steam.',{hits:4,burn:1.5}],
+ ['fire','lightning','beam','Plasma beam',22,'Pierces fighters in a line after a short charge.',{burn:1.2}],
+ ['water','air','glacier','Glacier',16,'Freezes an exposed target for 1.15s and lays ice.'],
+ ['water','lightning','cloud','Thunderhead',5.5,'Tracks and soaks its target. Move away from the four warning circles.',{hits:4,wetBonus:1.4}],
+ ['water','earth','sink','Quicksand',9,'Pulls enemies into conductive mud. Water extends it. Fire dries it. Earth and ice end it.',{drain:2}],
+ ['air','lightning','chain','Chain lightning',18,'Jumps to three more enemies. Each jump retains 80% of the last hit.',{wetBonus:1.3}],
+ ['air','earth','sand','Sandstorm',15,'Pushes enemies away and clears shots in a cone. Weakens Meteor.'],
+ ['lightning','earth','magnet','Magnet pull',12,'Yanks an unguarded target into a close-range combo.']
 ];
-for(const [a,b,o] of COMBOS)def(pk(a,b),{cost:40,...o});
-// moves choose what they leave on the floor: ess {hit: amount where it lands, rad: spread, trail: poured along the path}
-Object.assign(S['water+water'],{n:'Surge',ess:{trail:.018,rad:1.4,hit:1.2},d:'A wave that floods the ground along its whole path. Follow it with lightning.'});
-S['fire+fire'].ess={hit:1.3,rad:1.2};
-// combo casts (two different elements): each pair has its own move too
-const CMB=[['fire','earth','magma','Magma wave','A low wave of molten rock rolls along the ground, launching whoever it hits and leaving the ground burning behind it.'],
- ['fire','water','geyser','Geyser','The ground bubbles under your target, then a scalding column of steam blasts them into the air and leaves a steam cloud.'],
- ['fire','air','tornado','Fire tornado','Air, Air Bullets and Fire feed the vortex up to three times. Tidal Wave turns it to steam.'],
- ['fire','lightning','beam','Plasma beam','A quick charge, then a searing beam that pierces everyone in a line.'],
- ['water','air','glacier','Glacier','A line of ice crystals races along the ground, freezing whoever it touches and icing the floor.'],
- ['water','lightning','cloud','Thunderhead','A rain cloud gathers over your target and follows them, soaking them and calling down four lightning strikes. Soaked targets take more.'],
- ['water','earth','sink','Quicksand','Pulls enemies into conductive mud. Water extends it, Fire dries it, Earth hardens it and Glacier freezes it.'],
- ['air','lightning','chain','Chain lightning','A bolt that leaps from enemy to enemy, hitting up to four.'],
- ['air','earth','sand','Sandstorm','Hurls enemies back and clears shots in a cone. Weakens Meteor without stopping it.'],
- ['lightning','earth','magnet','Magnet pull','A magnetic tether that yanks your target right up to you, ready for a combo.']];
-for(const [a,b,h,n,d] of CMB)Object.assign(S[pk(a,b)],{heavy:h,n,d});
-// heavy casts (same element twice): each element has its own move instead of a bigger ball
-Object.assign(S['fire+fire'],{n:'Meteor',spd:215,r:24,dmg:20,heavy:'fire',d:'Explodes on impact and leaves fire. Earth walls shield the far side. Water walls turn to steam. Air walls fan it through.'});
-Object.assign(S['water+water'],{n:'Tidal wave',heavy:'water',d:'Carries enemies and floods the area. Lightning charges it once. Meteor weakens it. Fire Tornado turns it to steam.'});
-Object.assign(S['earth+earth'],{n:'Spike trail',heavy:'earth',d:'Five stone spikes burst from the ground one after another, each one chasing where your target is heading. Keep moving or get launched.'});
-Object.assign(S['lightning+lightning'],{n:'Discharge',heavy:'lightning',d:'Lightning streams out from you in every direction, shocking everything close by and shooting down nearby spells.'});
-Object.assign(S['air+air'],{n:'Air bullets',heavy:'air',d:'Three fast air bullets fired one after another at your target: 1, 2, 3.'});
-const spellOf=q=>q.length?S[q.length===1?q[0]:pk(q[0],q[1])]:null;
+for(const recipe of CMB)pair(...recipe);
+const TRIPLES=[];
+function third(els,n,dmg,spd,d,extra={}){
+ const dragon=els.every(e=>e===els[0]),key=spellKey(els);
+ def(key,{els,n,dmg,spd,d,tier:3,dragon,cost:dragon?50:60,r:dragon?19:14,...extra});
+ TRIPLES.push(S[key])
+}
+const dragon=(e,...args)=>third([e,e,e],...args);
+dragon('fire','Fire Dragon',29,405,'A blazing serpent that scatters embers and knocks its target off the burning patch.',{burn:1.2,kb:315,floor:'fire'});
+dragon('water','Water Dragon',31,420,'A surging crest that washes away burns, floods the ground and drives enemies back.',{soak:3,kb:460,floor:'water'});
+dragon('air','Air Dragon',28,535,'Launches enemies high and sweeps the floor with wind.',{launch:460,kb:200,floor:'air'});
+dragon('lightning','Lightning Dragon',28,590,'A fast strike that stuns and conducts through wet ground.',{stun:.48,wetBonus:1.3,floor:'lightning'});
+dragon('earth','Earth Dragon',36,345,'Armored stone scales slam the target away and turn puddles to mud.',{kb:370,stun:.35,floor:'earth'});
+
+const dominant=(a,b,...args)=>third([a,a,b],...args);
+dominant('fire','water','Boiler Burst',31,435,'A pressurized fireball flashes to scalding steam. Burns the target and leaves a slowing cloud.',{burn:1.2,field:'steam',kb:200});
+dominant('fire','air','Cinder Cyclone',27,490,'A spiraling flame lifts its target and fans existing fire.',{burn:1.6,launch:360,floor:'air'});
+dominant('fire','lightning','Solar Lance',32,600,'A searing lance briefly stuns. Its sparks charge puddles.',{burn:.8,stun:.32,floor:'lightning'});
+dominant('fire','earth','Volcanic Heart',30,340,'A molten impact splashes nearby fighters and ignites a small patch.',{splash:76,kb:320,floor:'fire'});
+
+dominant('water','fire','Flash Flood',28,450,'A boiling surge drenches and pushes the target through a cloud of steam.',{soak:4,kb:500,field:'steam',floor:'water'});
+dominant('water','air','Winter Prison',19,395,'Locks feet in ice but leaves hands free to guard or strike.',{bind:1.15,floor:'ice'});
+dominant('water','lightning','Storm Reservoir',22,400,'Drenches the target and leaves a charged pool. Jump out to avoid the current.',{soak:3,floor:'current'});
+dominant('water','earth','Drowning Mire',19,380,'Pins a target in conductive mud and soaks them for a lightning follow-up.',{bind:.85,soak:4,floor:'mud'});
+
+dominant('air','fire','Backdraft',26,520,'An explosive gust throws the target high, then fans the ground below.',{launch:430,kb:380,burn:1,floor:'air'});
+dominant('air','water','Riptide',23,470,'Drags an enemy toward you over a strip of ice.',{pull:580,soak:2,floor:'ice',trail:'ice'});
+dominant('air','lightning','Thunderclap',27,555,'A shock wave catches nearby fighters and launches the primary target.',{splash:90,launch:310,floor:'air'});
+dominant('air','earth','Dust Devil',21,470,'Pulls the target into a lingering sand cloud and slows movement.',{pull:320,field:'sand',slow:2.4});
+
+dominant('lightning','fire','Arc Furnace',29,570,'Sparks jump to a second opponent. The first target burns.',{arc:175,burn:1,floor:'lightning'});
+dominant('lightning','water','Forked Current',26,525,'Chains to one more enemy and electrifies wet ground. Stronger against soaked targets.',{arc:235,wetBonus:1.3,floor:'lightning'});
+dominant('lightning','air','Skybreaker',30,545,'A rising bolt shocks and launches its victim.',{stun:.45,launch:410,floor:'lightning'});
+dominant('lightning','earth','Lodestone',22,490,'A magnetic bolt reels in the target and briefly locks their feet.',{pull:650,bind:.85,floor:'lightning'});
+
+dominant('earth','fire','Obsidian Ram',37,330,'A heavy black-glass battering ram shoves targets back and smothers ground fire.',{kb:480,floor:'earth'});
+dominant('earth','water','Clay Coffin',22,350,'Hardening clay anchors the target and leaves sticky mud.',{bind:1.05,floor:'mud'});
+dominant('earth','air','Shale Burst',31,410,'A compressed rock shell splits into a radial burst of stone.',{splash:106,kb:290,floor:'earth'});
+dominant('earth','lightning','Iron Fault',30,390,'A charged boulder stuns on impact and grounds the terrain.',{stun:.58,floor:'earth'});
+
+// With no repeated element each trio has its own fixed identity.
+third(['air','fire','water'],'Whiteout',22,455,'A bank of steam conceals the impact and slows enemies in the blast.',{field:'steam',splash:105,slow:2});
+third(['lightning','fire','water'],'Tempest Core',26,490,'A hot lightning strike arcs once, then blankets the impact in steam.',{arc:200,field:'steam',wetBonus:1.3});
+third(['earth','fire','water'],'Kiln Seal',21,390,'A shell of steam-fired clay holds the target in place inside a slowing cloud.',{bind:1.1,field:'steam'});
+third(['fire','air','lightning'],'Sunflare',31,505,'A burning shock wave catches a group and briefly staggers the main target.',{splash:78,burn:1,stun:.36});
+third(['earth','air','fire'],'Glass Tempest',29,440,'A burst of hot glass launches the main target and scatters shards.',{launch:360,splash:96,floor:'air'});
+third(['fire','earth','lightning'],'Forge Star',33,375,'A hot iron star pulls the target close and sets them alight.',{pull:475,burn:.8});
+third(['air','water','lightning'],'Static Frost',21,480,'Freezes the floor and chains a binding spark to one other enemy.',{bind:.8,arc:160,floor:'ice'});
+third(['water','air','earth'],'Permafrost',18,360,'An icy snare anchors a group and leaves a slippery patch.',{bind:1,splash:95,floor:'ice'});
+third(['water','earth','lightning'],'Live Bog',21,400,'Draws its target into charged mud. Follow with another bolt.',{pull:220,slow:2,floor:'bog'});
+third(['earth','air','lightning'],'Storm Cage',24,445,'A ring of magnetic grit binds enemies in a sand cloud.',{bind:.7,splash:82,field:'sand'});
+
 // melee chain: jab, cross, launcher kick
 /* ================= hand-to-hand: stances, strikes, stamina =================
  Four stances: which foot leads (left or right) and whether you stand square or side-on. Every strike starts from the
@@ -334,10 +398,59 @@ for(const [i,tint] of ['#ffbc47','#55ffdd','#ff6440','#bb86ff'].entries())STR[AL
 const ATK=[...STR];
 
 /* ================= page reference ================= */
-const LOOKS={'fire+fire':'A huge sinking fireball.','water+water':'A rolling wave.','earth+earth':'Spikes erupting from the ground.','lightning+lightning':'Arcs streaming out all around you.','air+air':'Three quick bullets of compressed air.',fire:'A roaring fireball trailing flames.',water:'A wobbling, dripping water orb in a spinning current.',air:'Almost invisible spinning wind blades.',lightning:'A crackling yellow spear with violet arcs.',earth:'A tumbling boulder shedding dust.','fire+water':'A churning ball of white steam.','air+fire':'Spinning crescents of flame.','fire+lightning':'A blinding magenta core spitting arcs.','earth+fire':'Black rock with glowing cracks, dripping lava.','air+water':'A cluster of razor icicles in frost mist.','lightning+water':'A dark rain cloud flickering with lightning.','earth+water':'A heavy, wobbling glob of mud.','air+lightning':'Lightning spears in rings of wind.','air+earth':'Grit pellets in a stream of sand.','earth+lightning':'A steel sphere in violet magnetic rings.'};
 const chip=e=>`<span class="chip" style="background:${EL[e].c}">${EL[e].n}</span>`;
-document.getElementById('reacts').innerHTML=Object.values(REACT).map(r=>`<div class="card"><h3>${r.n}</h3>${chip(r.a)} + ${chip(r.b)}<p>${r.d}</p></div>`).join('')+`<div class="card"><h3>Same element</h3><p>Equal spells collide head-on: fireballs explode, water splashes, gusts shove both fighters apart, lightning crackles, boulders shatter into rubble.</p></div>`;
-document.getElementById('spells').innerHTML=[...ORDER.map(e=>S[e]),...ORDER.map(e=>S[e+'+'+e]),...COMBOS.map(([a,b])=>S[pk(a,b)])].map(s=>`<div class="card"><h3>${s.n}</h3>${s.els.map(chip).join(' + ')}<p>${LOOKS[s.key]} ${s.d}</p><p class="note">${s.cost} mana · ${s.dmg}${s.multi?' × '+s.multi:''} damage</p></div>`).join('');
+const hitNumber=n=>String(+n.toFixed(3));
+const BURN_DPS=5,PLASMA_DAMAGE=12;
+function damageRow(open,guarded=open){
+ const stat=(name,value)=>`<div>${name}<strong>${hitNumber(value)}</strong></div>`;
+ return `<div class="damage">${stat('Unguarded',open)}${stat('Guarded',guarded)}</div>`
+}
+function reactionCard(r){
+ const hit=r.f==='blast'?PLASMA_DAMAGE:r.f==='storm'?FIELD.storm.dps:0;
+ const extra=r.f==='storm'?' Per second inside the storm.':r.n==='Flare'?' A fed fire shot gains 35% damage.':'';
+ return `<div class="card"><h3>${r.n}</h3>${r.a?chip(r.a)+' + '+chip(r.b):''}<p>${r.d}${extra}</p>${damageRow(hit)}</div>`
+}
+document.getElementById('reacts').innerHTML=[...Object.values(REACT),
+ {n:'Same element',d:'Equally powerful shots cancel. A stronger shot can break through.'}].map(reactionCard).join('');
+function spellCard(s){
+ const hits=s.hits||1,soaks=s.heavy==='cloud';
+ const perHit=s.dmg*(soaks?s.wetBonus:1),base=perHit*hits+(s.crash||0);
+ const pairText=v=>hitNumber(v)+' / '+hitNumber(v*GUARD_FACTOR);
+ const detail=[];
+ if(s.hits)detail.push(pairText(perHit)+' per hit · up to '+s.hits+' hits');
+ if(s.crash)detail.push('Carry '+pairText(s.dmg)+' · crash '+pairText(s.crash)+' · charged total '+pairText(base+s.charge));
+ if(s.falloff)detail.push('Up to these values at the center. Damage falls with distance.');
+ if(soaks)detail.push('Includes rain bonus. Dry hit '+pairText(s.dmg));
+ else if(s.wetBonus)detail.push('Soaked '+pairText(base*s.wetBonus));
+ if(s.heavy==='tornado')detail.push('Fully fed '+pairText(base*1.45)+' for four hits');
+ if(s.heavy==='chain')detail.push('Jumps '+[1,2,3].map(i=>pairText(base*.8**i)).join(' · '));
+ if(s.splash||s.arc)detail.push('Secondary hit '+pairText(s.dmg*.5));
+ if(s.bind)detail.push('Bind '+s.bind+'s · guard prevents it');
+ if(s.burn)detail.push('Burn up to +'+pairText(s.burn*BURN_DPS)+' over '+s.burn+'s');
+ if(s.drain)detail.push('Pit +'+pairText(s.drain)+' per second inside');
+ return `<article class="card" data-key="${s.key}" style="--tone:${EL[s.els[0]].c}">
+  <header><h3>${s.n}</h3><b>${s.cost} MP</b></header>
+  <div>${s.els.map(chip).join(' + ')}</div>
+  <p>${s.d}</p>
+  ${damageRow(base,base*GUARD_FACTOR)}
+  <p class="note">${detail.join('<br>')}</p></article>`
+}
+const spellList=[...ORDER.map(e=>S[e]),...ORDER.map(e=>S[pk(e,e)]),...CMB.map(([a,b])=>S[pk(a,b)]),...TRIPLES];
+const spellBook=document.getElementById('spells');
+spellBook.innerHTML=spellList.map(spellCard).join('');
+function filterBook(){
+ const tier=document.getElementById('bookTier').value,el=document.getElementById('bookElement').value;
+ let count=0;
+ for(const card of spellBook.children){
+  const s=S[card.dataset.key];
+  card.hidden=!!((tier==='dragon'?!s.dragon:tier&&s.els.length!==+tier)||el&&!s.els.includes(el));
+  if(!card.hidden)count++
+ }
+ document.getElementById('bookCount').textContent=count+' spells'
+}
+document.getElementById('bookElement').innerHTML+=[...ORDER].map(e=>`<option value="${e}">${EL[e].n}</option>`).join('');
+document.getElementById('bookFilters').onchange=filterBook;
+filterBook();
 {
  const cyc=['water','fire','air','earth','lightning'],cx=130,cy=112,R=82;
  const pts=cyc.map((e,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return[cx+R*Math.cos(a),cy+R*Math.sin(a)]});
@@ -351,7 +464,7 @@ document.getElementById('spells').innerHTML=[...ORDER.map(e=>S[e]),...ORDER.map(
 /* ================= constants & state ================= */
 const K=1/30,AR=330,FR=18,BODY=56,PH=34,STEP=20;
 // feel settings: live-tunable from the panel under the game
-const DASHM=5;let SHUF=.55;let GRAV=1600,JUMPV=620,CAST=.39,SPD=.86,MOVE=225,DASHV=730,DASHCD=.85,AIRC=2.5,ATKS=1,FOEATKS=1,FOESPD=.72,CAMD=1,CAMF=2.5;
+const DASHM=5;let GRAV=1600,JUMPV=620,CAST=.39,SPD=.86,MOVE=225,DASHV=730,DASHCD=.85,AIRC=2.5,ATKS=1,FOEATKS=1,FOESPD=.72,CAMD=1,CAMF=2.5;
 let lockOn=false,camHold=0,camD=7.5;
 const W=960,H=540;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -794,6 +907,7 @@ function fireBolt(S){
  shock(S.x,S.y,S.h,EL[S.el].c,1.4,false,.25);
 }
 function boltHit(b){
+ if(P.blinkT>0||spellParry(P))return;
  const B=BOLT[b.el],l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l,blk=P.guard&&Math.cos(Math.atan2(-uy,-ux)-P.face)>.2;
  burst(P.x,P.y,P.z+30,[EL[b.el].c,'#ffffff'],26,260);shock(P.x,P.y,P.z+30,EL[b.el].c,blk?1.4:2.2,false,.3);
  if(blk){txt(P.x,P.y,P.z+BODY+30,'Blocked!','#bff7ea',true);dmgF(P,B.dmg*.15,null,true);P.vx+=ux*B.kb*.2;P.vy+=uy*B.kb*.2;return}
@@ -991,9 +1105,9 @@ function headKit(head,{skin,white,iris,eyeM,hair,band},withSkull){
 function fxKit(root){
  const add=new THREE.MeshBasicMaterial({color:'#9fe0ff',transparent:true,opacity:.35,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,depthWrite:false});
  const shield=new THREE.Mesh(new THREE.SphereGeometry(.85,24,12,0,Math.PI*2,0,Math.PI*.42),add);shield.rotation.x=Math.PI/2;shield.position.set(0,1.15,.05);root.add(shield);
- const rings=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(.75,.04,8,48),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.rotation.x=Math.PI/2;root.add(m);return m});
+ const rings=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(.75,.04,8,48),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.rotation.x=Math.PI/2;root.add(m);return m});
  const aura=new THREE.Mesh(new THREE.CylinderGeometry(.55,.95,2.3,20,1,true),new THREE.MeshBasicMaterial({map:softTex,color:'#fff',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));aura.position.y=1.1;root.add(aura);
- const orbs=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshBasicMaterial({color:'#fff'}));m.visible=false;scene.add(m);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#fff',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.6);m.add(s);return m});
+ const orbs=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshBasicMaterial({color:'#fff'}));m.visible=false;scene.add(m);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#fff',blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.scale.setScalar(.6);m.add(s);return m});
  const stars=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshBasicMaterial({color:'#ffe03a'}));root.add(m);return m});
  return{shield,rings,aura,orbs,stars};
 }
@@ -1088,9 +1202,9 @@ function rigPick(f,spd){
  if(f.stun>0&&f.atk<0&&f.dashT<=0){if(mode!=='arena'&&(!f.onG||f.stun>.5))return['Death01',1.8,0,.06,'down'+f.hitN];return[f.hitN%2?'Hit_Head':'Hit_Chest',1.15,0,.05,'hit'+f.hitN]}
  if(f.atk===GA||f.atk===BA)return['Sword_Attack',f.atk===BA?.75:1,0,.08,'atk'+f.atkN,.1];
  if(f.recharging)return['Spell_Simple_Idle_Loop',.8,1,.1,'recharge'];
- if(stanceOn(f,spd))return['Punch_Enter',1,0,playerFighter(f)&&f.atk>=0?.055:.15,'stance',.45];
+ if(stanceOn(f,spd))return['Punch_Enter',1,0,f.atk>=0?.055:.15,'stance',.45];
  if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
- if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/CAST,0,.08,'cast'];
+ if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/castTime(f.spell),0,.08,'cast'];
  if(f.relT>0)return['Spell_Simple_Shoot',1.3,0,.05,'shoot'];
  if(f.rollT>0&&f.onG)return['Roll',D('Roll')/.5,0,.04,'roll'+f.dashN,.05];
  if(f.dashT>0)return['Sprint_Loop',1.7,1,.05,'adash'];
@@ -1100,7 +1214,7 @@ function rigPick(f,spd){
  if(f.land>0)return['Jump_Land',2.4,0,.06,'land'+f.landN,.25];
  if(f.guard)return['Punch_Enter',1.4,0,.08,'guard',.4];
  if(spd>35){if(spd<75)return['Walk_Loop',clamp(spd/45,.6,1.7),1,.2,'loco:w'];if(spd<150)return['Jog_Fwd_Loop',clamp(spd/105,.8,1.6),1,.2,'loco:j'];return['Sprint_Loop',clamp(spd/205,.8,1.45),1,.2,'loco:s']}
- return mode==='parkour'||playerFighter(f)?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
+ return['Idle_Loop',1,1,.25,'idle'];
 }
 // Keep the authored running stride under a low, wind-swept upper body.
 function runningPose(M,f,dt,spd){
@@ -1597,7 +1711,101 @@ const VIS={
   const rings=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r*1.35,r*.07,6,32),aM('#b98aff',.85));g.add(m);return m});g.add(gS('#7a3cff',r*4,.6));const B=mkBolt(4,'#d6b8ff');
   return{g,own:[B.g],upd(p,dt,t,w,b){ball.rotation.y+=dt*6;rings[0].rotation.set(t*3,t*2,0);rings[1].rotation.set(-t*2.5,0,t*3);B.g.visible=R_()<.4;if(B.g.visible){const a=R_()*6.28;v1.copy(w);v2.set(w.x+Math.cos(a)*r*1.35,w.y+(R_()-.5)*r,w.z+Math.sin(a)*r*1.35);setBolt(B,v1,v2,r*.06,r*.4)}if(R_()<.3)sparkW(w.x,w.y,w.z,['#c9a8ff'],1,70)}}}
 };
-function projVis(p){const vk=vkOf(p.sp),G=p.els.length===2&&p.els[0]===p.els[1],o=VIS[vk](p,p.r*K*1.45,G);o.vk=vk;o.col=VCOL[vk];o.own=o.own||[];scene.add(o.g);return o}
+// The dragon's head is the contact point. The articulated trailing body
+// is visual only, so stepping past the jaws always clears the attack.
+const dragonColors={
+ fire:['#af2717','#ff7025','#ffdc64'],water:['#124899','#3aaafa','#affbff'],
+ air:['#127270','#82efd5','#edffff'],lightning:['#4a2595','#bc80ff','#ffeb55'],
+ earth:['#533124','#b56836','#faca75']
+};
+function dragonVis(p){
+ const el=p.els[0],[base,scale,light]=dragonColors[el];
+ const g=new THREE.Group(),head=new THREE.Group();g.add(head);
+ const solid=toon(base),armor=toon(scale),shine=new THREE.MeshBasicMaterial({color:light});
+ const pearl=new THREE.MeshBasicMaterial({color:'#fffeec'});
+ const jewel=new THREE.IcosahedronGeometry(1,0),spike=new THREE.ConeGeometry(1,1,6);
+ function piece(parent,geo,mat,x,y,z,w,h,d,rx=0,rz=0){
+  const m=new THREE.Mesh(geo,mat);parent.add(m);m.position.set(x,y,z);
+  m.scale.set(w,h,d);m.rotation.set(rx,0,rz);return m
+ }
+ piece(head,jewel,solid,0,.04,.05,.66,.56,.82);
+ piece(head,jewel,armor,0,.24,.52,.49,.34,.67);
+ piece(head,jewel,solid,0,.03,.89,.43,.26,.54);
+ const jaw=piece(head,jewel,armor,0,-.27,.65,.38,.17,.69,.16);
+ piece(head,jewel,shine,0,-.15,.86,.28,.08,.51);
+ for(const side of [-1,1]){
+  piece(head,jewel,shine,.44*side,.17,.54,.14,.125,.24,0,-side*.36);
+  piece(head,jewel,pearl,.49*side,.2,.6,.065,.068,.12);
+  piece(head,jewel,armor,.42*side,.34,.36,.33,.12,.46,.1,side*.42);
+  piece(head,spike,shine,.55*side,.66,-.4,.16,1.24,.2,-.87,-side*.45);
+  piece(head,spike,pearl,.28*side,-.15,1.02,.065,.26,.07,Math.PI);
+  for(let n=0;n<3;n++)piece(head,spike,n===1?shine:armor,.63*side,.24-.18*n,-.36,.25,1.12-.17*n,.23,-1.25-.22*n,-side*.5);
+  const line=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.26,0,1.12),
+   new THREE.Vector3(side*.85,-.14,.7),new THREE.Vector3(side*1.2,.16,0),new THREE.Vector3(side*1.5,.06,-1.45)]);
+  head.add(new THREE.Mesh(new THREE.TubeGeometry(line,12,.026,4,false),shine))
+ }
+ head.add(gS(light,2.35,.38,true));
+ const spine=Array.from({length:16},(_,i)=>{
+  const joint=new THREE.Group();g.add(joint);
+  const thick=.49*(1-i/18);
+  piece(joint,jewel,solid,0,0,0,thick,thick,.51);
+  piece(joint,jewel,i%3?armor:shine,0,.045,.05,thick*1.09,thick,.35);
+  piece(joint,spike,shine,0,thick*1.3,-.09,thick*.36,thick*1.3,thick*.55,-.73);
+  if(i===2||i===6){
+   for(const side of [-1,1])piece(joint,spike,armor,side*.53,0,-.15,.19,1.15,.35,-.76,-side*1.06)
+  }
+  return joint
+ });
+ let length=0;
+ return{g,upd(shot,dt,t,w,b){
+  if(!shot.locked)length+=dt*Math.hypot(shot.vx,shot.vy)*K;
+  g.rotation.y=Math.atan2(-b.x,-b.z);
+  head.rotation.z=.12*Math.sin(t*9);jaw.rotation.x=.2+.13*Math.sin(t*16);
+  const wave=RM?0:t*10;
+  spine.forEach((joint,i)=>{
+   const d=(i+1)*.46,a=wave-i*.58,k=Math.min(1,d*.48);
+   joint.visible=d<length+.35;
+   joint.position.set(Math.sin(a)*.53*k,Math.cos(a*.85)*.29*k,-d);
+   joint.rotation.set(.32*Math.sin(a*.85),.56*Math.cos(a),.16*Math.sin(a))
+  });
+  if(!RM){
+   if(el==='fire')flameAt(w,.55,b,3);
+   else if(el==='lightning'&&Math.random()<.35)bolt(w,W3(shot.x+b.x*74,shot.y+b.z*74,shot.h+17),light,.045,.12,.8,9);
+   else sparkW(w.x,w.y,w.z,[scale,light],2,110)
+  }
+ }}
+}
+// Retain the leading element's animated core, with orbiting blades,
+// crystals or split rings in the supporting elements' colors.
+function fusionVis(p){
+ const s=p.sp,main=s.els[0],r=p.r*K;
+ const core=VIS[main](p,r*1.46,true),halo=new THREE.Group();core.g.add(halo);
+ const accents=[...new Set(s.els.slice(1).filter(e=>e!==main))];
+ const shape=s.bind?new THREE.OctahedronGeometry(1):new THREE.ConeGeometry(1,1,5);
+ const count=s.splash?8:s.arc?4:6;
+ for(let i=0;i<count;i++){
+  const col=EL[accents[i%accents.length]].c;
+  const a=i*2*Math.PI/count,m=new THREE.Mesh(shape,new THREE.MeshBasicMaterial({color:col}));
+  m.position.set(Math.cos(a)*r*1.48,Math.sin(a)*r*1.48,0);
+  m.scale.set(r*.22,r*(s.bind ? .65 : .92),r*.22);
+  m.rotation.set(s.bind?0:-1.1,0,a+Math.PI/2);halo.add(m)
+ }
+ const rim=crescents(s.bind?2:3,r*1.69,r*.056,EL[accents[0]].c,.94);
+ halo.add(rim);
+ const animate=core.upd;
+ core.upd=(shot,dt,t,w,b)=>{
+  animate(shot,dt,t,w,b);
+  halo.rotation.set(.32*Math.sin(t*7),Math.atan2(-b.x,-b.z),RM?0:t*(s.pull?-9:9),'YXZ');
+  if(!RM)sparkW(w.x,w.y,w.z,accents.map(e=>EL[e].c),2,98)
+ };
+ return core
+}
+function projVis(p){
+ if(p.sp.tier===3){
+  const o=p.sp.dragon?dragonVis(p):fusionVis(p);
+  o.vk=vkOf(p.sp);o.col=VCOL[o.vk];o.own=o.own||[];scene.add(o.g);return o
+ }
+ const vk=vkOf(p.sp),G=p.els.length===2&&p.els[0]===p.els[1],o=VIS[vk](p,p.r*K*1.45,G);o.vk=vk;o.col=VCOL[vk];o.own=o.own||[];scene.add(o.g);return o}
 function projDispose(p){if(!p.vis)return;disposeObj(p.vis.g);for(const x of p.vis.own)disposeObj(x);p.vis=null;p.mesh=null}
 
 /* ----- impacts (spell hits something) ----- */
@@ -1740,7 +1948,7 @@ const GDEF={
  water:{n:'Water',decay:.06,cap:1.6,slow:.8,col:[46,128,236],a:.62,d:'Water leaves a small patch. Tidal Wave floods the crash site. Deep water spreads. Soaks anyone standing in it, putting out burning but making lightning hit harder.'},
  mud:{n:'Mud',decay:.05,cap:1.3,slow:.42,col:[86,56,28],a:.92,d:'Earth landing in water churns it to mud. Slows hard and still carries lightning.'},
  ice:{n:'Ice',decay:.08,cap:1.3,ice:1,col:[200,238,255],a:.88,d:'Air passing over water freezes it. Slippery. Fire melts it back to water.'},
- fire:{n:'Fire',decay:.16,cap:1.3,dps:9,col:[34,18,12],a:.8,d:'Left by Fire, Meteor and Magma Wave. The bigger the attack, the wider and longer it burns. Water puts it out in a burst of steam, earth smothers it, air fans it wider.'},
+ fire:{n:'Fire',decay:.16,cap:1.3,dps:9,col:[34,18,12],a:.8,d:'Left by Fire, Meteor and Magma Wave. Intensity fades over time. Water puts it out in a burst of steam, earth smothers it, air fans it wider.'},
  charge:{n:'Charge',decay:3,wet:.5,cap:1.3,dps:14,d:'Lightning leaves nothing on dry ground. Hit water or mud with it, or fly it over them, and it runs through everything connected, shocking anyone standing in it until it fades. Jump to get clear.'}
 };
 const GL=Object.keys(GDEF),G={};for(const k of GL)G[k]=new Float32Array(GSZ);
@@ -1806,7 +2014,11 @@ function residue(ps,x,y,k=1,midair=false){
   }
  }
  if(!gOn)return;[x,y]=inside(x,y,12);let air=0;
- for(const p of ps){const e=p.sp.ess,rad=(p.r*2+p.dmg*1.7)*(e?.rad||1),strong=!!e||p.dmg>=ESSMIN,amt=(.45+p.dmg/26)*k*(e?.hit??1);
+ for(const p of ps){
+  // Triple spells deposit once on a clean impact. Cancelling against
+  // a barrier or another shot must not deliver their secondary effect.
+  if(p.sp.tier===3)continue;
+  const e=p.sp.ess,rad=(p.r*2+p.dmg*1.7)*(e?.rad||1),strong=!!e||p.dmg>=ESSMIN,amt=(.45+p.dmg/26)*k*(e?.hit??1);
   for(const el of new Set(p.els)){
    if(el==='air')air=Math.max(air,rad);
    else if(el==='earth')gEarth(x,y,rad,.4+p.dmg/30,p.o);
@@ -1818,6 +2030,7 @@ function residue(ps,x,y,k=1,midair=false){
  if(air)gSweep(x,y,air*1.1,.9)}
 // along the way: lightning and air act on the floor they pass over; a flood move (ess.trail) pours water along its path
 function trail(p,dt){if(!gOn||p.locked)return;const e=p.sp.ess,s=Math.hypot(p.vx,p.vy)*dt;
+ if(p.sp.trail&&p.h<75)gAdd(p.sp.trail,p.x,p.y,39,s*.018,p.o);
  for(const el of new Set(p.els)){
   if(el==='air'){if(p.h<90)gSweep(p.x,p.y,p.r*2.4,s*.004);continue}
   if(el==='lightning'){const c=gCell(p.x,p.y);if(c>=0&&G.water[c]+G.mud[c]>.15&&p.h<90){gOwner.charge[c]=p.o;G.charge[c]=Math.min(1.3,G.charge[c]+.9);if(Math.random()<dt*14){v1.set(p.x*K,p.h*K,p.y*K);v2.set(p.x*K,.05,p.y*K);bolt(v1,v2,'#bfe2ff',.03,.12,.5,5)}}continue}
@@ -1928,7 +2141,11 @@ function gFx(dt){if(!gOn)return;
  const st=gLast.steam||0;if(st>.05&&gLast['steam@']!==undefined)for(let k=0;k<Math.min(4,st*10);k++){const c=gLast['steam@'],i=c%GN,j=(c-i)/GN;puff({x:((i+Math.random()*3-1)*GC-GH)*K,y:.2,z:((j+Math.random()*3-1)*GC-GH)*K,vy:.9,s0:.8,s1:2.6,life:1.6,a:.4,c0:'#ffffff',drag:.5,hold:.3})}}
 function gUpdate(dt,t){if(!gOn){gPlane.visible=gGlow.visible=false;return}if(!gDirty)return;gAcc+=dt;let n=0;while(gAcc>=1/30&&n<3){gAcc-=1/30;n++;gFx(1/30);gStep(1/30)}if(n===3)gAcc=0;if(n){if(!inRoyale()||!gAct.length||t>=BR.nextFloor){gDraw(false,t);BR.nextFloor=t+.075}gDirty=gAct.length>0}}
 
-document.getElementById('ground').innerHTML=Object.values(GDEF).map(g=>`<div class="card"><h3>${g.n}</h3><p>${g.d}</p></div>`).join('');
+document.getElementById('ground').innerHTML=Object.values(GDEF).map(g=>{
+ const fire=g===GDEF.fire;
+ const note=fire?' Includes '+BURN_DPS+' burn per second. Burn lingers for 0.5s.':g===GDEF.charge?' Soaked targets take '+hitNumber(g.dps*1.3)+' per second.':'';
+ return `<div class="card"><h3>${g.n}</h3><p>${g.d}${note}</p>${damageRow((g.dps||0)+(fire?BURN_DPS:0))}</div>`
+}).join('');
 /* ================= game flow ================= */
 function clearWorld(){
  sandSweeps.length=0;
@@ -1965,15 +2182,19 @@ function owned(f){if(brGuest())return false;return !NET.on||f===P||(NET.host&&f!
 const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
-function rec(f,more){const w=f.wall;return Object.assign({x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
+function rec(f,more){const w=f.wall;return Object.assign({bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
  mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,cs:f.cmbStep,cs0:f.cmbS0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
+ if(r.bn&&r.bn!==f.blinks){
+  f.blinks=r.bn;vanishFx(f,r.x,r.y);f.z=r.z
+ }
+ f.boundT=r.root||0;f.blinkT=r.bt||0;
  f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.recharging=!!r.rc;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.mana=r.mn;
  f.ctl.altHeld=!!r.cg;if(striker(f)){f.sta=r.sa??100;if(f.atk<0&&r.a===s.a)f.stance=r.sn|0}
  if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.stance=r.ls|0;f.cmbStep=r.cs|0;f.cmbS0=r.cs0|0;startStrike(f,r.la,r.ls|0,ALT.includes(r.la))}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
- if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=CAST-Math.min(NET.lag,CAST*.6);f.spell=sp}}
+ if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=castTime(sp)-Math.min(NET.lag,castTime(sp)*.6);f.spell=sp}}
  if(r.w!==s.w){s.w=r.w;if(EL[r.lw]){f.q=[r.lw];f.mana=100;f.wallCd=0;f.cast=0;f.atk=-1;raiseWall(f)}}
  if(r.j!==s.j){s.j=r.j;f.ctl.jump=true}
  if(r.d!==s.d){s.d=r.d;if(mode==='arena')f.atk=-1;f.ctl.dash=true}
@@ -2130,7 +2351,7 @@ function gameOver0(){
 /* ================= input ================= */
 addEventListener('pointerdown',enableSound);
 addEventListener('keydown',enableSound);
-const queue=(f,e)=>{if(f.q.length>=2)f.q.shift();f.q.push(e)};
+const queue=(f,e)=>{if(f.q.length>=3)f.q.shift();f.q.push(e)};
 addEventListener('keydown',e=>{
  const c=e.code;
  if(e.target.closest?.('input,textarea,select')&&!(state==='play'&&e.target.type==='range'&&/^(Key|Digit|Shift)/.test(c)))return;
@@ -2161,7 +2382,7 @@ addEventListener('keydown',e=>{
  if(state!=='play')return;
  keys[c]=true;
  if(e.repeat)return;
- if(c==='KeyK'&&mode==='arena')P.guardTap=parryTime;
+ if(c==='KeyK')P.guardTap=mode==='arena'?parryTime:.17;
  if(SG){if(c==='KeyL'||c==='KeyJ'||c==='KeyU')mash(SG.pSide);return}
  const ix=['Digit1','Digit2','Digit3','Digit4','Digit5'].indexOf(c),ixn=['Numpad1','Numpad2','Numpad3','Numpad4','Numpad5'].indexOf(c);
  if(ix>=0||ixn>=0)queue(P,ORDER[Math.max(ix,ixn)]);
@@ -2189,9 +2410,9 @@ function inside(x,y,m){if(mode==='parkour')return[x,y];const d=Math.hypot(x,y),l
 // Use a single ground representation. Material zones retain their
 // timer-based implementation on maps without a terrain grid.
 const TILE_DEPOSITS={mud:['mud',.62],ice:['ice',.65],magma:['fire',.82]};
-function addField(k,x,y,source=null){
+function addField(k,x,y,source=null,amount=null){
  [x,y]=inside(x,y,25);const F=FIELD[k],tile=TILE_DEPOSITS[k];
- if(gOn&&tile){gAdd(tile[0],x,y,F.r,tile[1],source);return}
+ if(gOn&&tile){gAdd(tile[0],x,y,F.r,amount??tile[1],source);return}
  const z={k,x,y,r:F.r,t:F.t,m:F.t};
  z.o=source;
  if(mode==='parkour'){
@@ -2203,7 +2424,7 @@ function addField(k,x,y,source=null){
  fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
 function dmgF(f,d,src,quiet){if(inRoyale()&&!brGuest()&&src&&src!==f&&d>0)brContact(f,src);if(!quiet)f.recharging=false;if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){f.hurt=.2;f.hitN=(f.hitN||0)+1;if(mode!=='arena'||!src||src.atk<0)txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
 function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt(f.x,f.y,f.z+BODY+40,'Interrupted!','#ffd27a',true);if(by)by.st.intr++}}
-function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,12);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
+function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,PLASMA_DAMAGE);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
 
 /* ================= fighters ================= */
 // who a swing is aimed at: the opponent in a 1v1 (or the lock-on target) if they're close enough to reach with a step
@@ -2623,11 +2844,13 @@ function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefi
  if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
 // Lock-on still aims inputs and attacks. Only explicit combat actions
-// engage a player's fighting pose. AI retains its existing spacing.
+// engage a fighting pose, for human and AI fighters alike.
 const playerFighter=f=>f===P||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
-const freeStride=f=>playerFighter(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
-function stanceOn(f,spd){return !freeStride(f)&&striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
- (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0&&(f.land<=.07||f.guard)))}
+const freeStride=f=>!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
+function stanceOn(f){
+ return (f.guard||f.atk>=0||f.evd>0)&&striker(f)&&!f.recharging&&mode!=='parkour'&&
+  f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))
+}
 let STEPV=130; // above this speed the walk/jog clips take over the legs
 const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
 // Let the weight arrive ahead of the fist. On a long entry the fighter
@@ -2651,7 +2874,7 @@ function stanceBody(M,f,dt,spd){
  const on=stanceOn(f,spd);
  // The former automatic guard preloaded the strike pose. Blend from
  // relaxed travel during the wind-up so even a short elbow lands on time.
- const rate=on?(playerFighter(f)&&f.atk>=0?54:20):14;
+ const rate=on?(f.atk>=0?54:20):14;
  M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*rate));
  const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
  const b=M.bones,Q=STR[f.atk],u=Q?strikePoseTime(f,Q):0;
@@ -2850,11 +3073,11 @@ function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=
  }
  let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(ATK[s].spin||ATK[s].pz===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
-// Only guarding, committed actions and the rival use the shorter close stride.
+// Only deliberate actions can reduce the free running speed.
 // A soft stick still walks. Reversals bite harder than the initial takeoff.
 function duelMove(f,o,mx,my,m,ground,ice,sm,dt){
  const locked=f!==P||lockOn, gap=Math.hypot(f.x-o.x,f.y-o.y);
- const open=locked&&!freeStride(f)?E3((gap-32)/122):1;
+ const open=locked&&(f.guard||f.atk>=0||f.cast>0)?E3((gap-32)/122):1;
  const stride=duelFootwork*1.18;
  const free=1.18+(f.runT>.6?.16:0);
  const pace=ground?stride+(free-stride)*open:1.12;
@@ -2882,21 +3105,20 @@ function driveStep(f,dt){
 function upd(f,o,dt,free){
  // Stop steering ordinary locked shots just before release so a sidestep
  // can clear the line of fire even if the evade window ends before contact.
- const commitAim=mode==='arena'&&f.cast>0&&f.cast<=.18&&!f.spell?.heavy;
+ const commitAim=f.cast>0&&(f.spell?.tier===3?f.cast<=.24:mode==='arena'&&f.cast<=.18&&!f.spell?.heavy);
  if(!f.pup){
-  if(mode==='parkour'||(f===P&&!pLocked())||(inRoyale()&&!f.brTarget)){
+  if(!commitAim&&(mode==='parkour'||(f===P&&!pLocked())||(inRoyale()&&!f.brTarget))){
    const mx=f.ctl.mx,my=f.ctl.my;
    if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))
   }else if(!commitAim&&!((f===P||inRoyale())&&multi()&&f.atk>=0)&&!(mode==='arena'&&f.atk>=0)){
    f.face=Math.atan2(o.y-f.y,o.x-f.x)
   }
  }
- for(const k of['punchCd','pressureT','dashCd','dashT','stun','slow','burn','floorBurn','shockCd','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
+ for(const k of['punchCd','pressureT','dashCd','dashT','stun','slow','burn','floorBurn','shockCd','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd','blinkT','boundT'])f[k]=Math.max(0,(f[k]||0)-dt);
  recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,duel=mode==='arena';
- const close=duel&&ground&&!playerFighter(f)&&foesNear(f,300);
- if(f.burn>0||f.floorBurn>0){dmgF(f,5*dt*(f.burn>0?1:f.floorBurnScale),null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
+ if(f.burn>0||f.floorBurn>0){dmgF(f,BURN_DPS*dt*(f.burn>0?1:f.floorBurnScale),null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
  let sm=1,ice=false;
  if(ground&&!spellSafe(f))for(const z of fields){
   if(z.t<=0||z.platform&&f.plat!==z.platform||Math.hypot(f.x-z.x,f.y-z.y)>=z.r)continue;
@@ -2906,7 +3128,8 @@ function upd(f,o,dt,free){
   if(F.ice)ice=true
  }
  if(ground&&!spellSafe(f)){const g=gFeel(f,dt);sm=Math.min(sm,g.sm);if(g.ice)ice=true}
- const I=f.ctl;
+ const I=f.boundT>0?{...f.ctl,mx:0,my:0,jump:false,dash:false}:f.ctl;
+ if(f.boundT>0)f.stepBuffer=0;
  if(!free||f.hp<=0){I.mx=I.my=0;I.punch=I.alt=I.altHeld=I.cast=I.dash=I.jump=I.guard=false}
  if(duel&&free)duelDefense(f,I,dt);
  const defending=duel&&underPressure(f,o);
@@ -2925,7 +3148,7 @@ function upd(f,o,dt,free){
   let mx=I.mx,my=I.my;const m=Math.hypot(mx,my);if(m>0){mx/=m;my/=m}
   // keep running on the ground and you break into a sprint: faster, and it changes how you jump
   const hs=Math.hypot(f.vx,f.vy),base=MOVE*(f.foe?FOESPD:1);
-  if(!close&&m>0&&ground&&f.atk<0&&f.cast<=0&&!f.guard&&f.dashT<=0&&f.slow<=0&&hs>base*.6){f.runT+=dt;if(f.runT-dt<.6&&f.runT>=.6){burst(f.x-mx*14,f.y-my*14,f.z+3,['#d9b48e','#c9a27e'],12,150,.15);shock(f.x,f.y,f.z+3,'#ffe7c6',1.1,true,.2)}}
+  if(m>0&&ground&&f.atk<0&&f.cast<=0&&!f.guard&&f.dashT<=0&&f.slow<=0&&hs>base*.6){f.runT+=dt;if(f.runT-dt<.6&&f.runT>=.6){burst(f.x-mx*14,f.y-my*14,f.z+3,['#d9b48e','#c9a27e'],12,150,.15);shock(f.x,f.y,f.z+3,'#ffe7c6',1.1,true,.2)}}
   else if(ground)f.runT=0;
   // hard reversal at speed: skid
   if(ground&&m>0&&hs>150&&f.dashT<=0&&(mx*f.vx+my*f.vy)/hs<-.35&&f.skid<=0){f.skid=.24;f.runT=0;burst(f.x,f.y,f.z+3,['#d9b48e','#c9a27e'],10,120,.1)}
@@ -2948,8 +3171,7 @@ function upd(f,o,dt,free){
   if(f.dashT<=0&&!f.wall){
    if(duel)duelMove(f,o,mx,my,m,ground,ice,sm,dt);
    else{
-    const shuffle=!freeStride(f)&&striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
-    const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(shuffle?SHUF:1);
+    const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1);
     const a=!ground?AIRC:ice?2.2:10.5;
     f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)
    }
@@ -2958,7 +3180,7 @@ function upd(f,o,dt,free){
   if(free)stepFollowUp(f,I,dt,defending);
   if(duel)duelInput(f,I,defending);else{const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0)f.buffer=k;else if(f.punchCd<=0)nextStrike(f,k)}}
   if(I.cast&&I.guard&&f.onG&&f.q.length&&f.wallCd<=0&&f.cast<=0&&f.atk<0){raiseWall(f);I.cast=false}
-  if(I.cast&&f.cast<=0&&f.atk<0&&f.q.length){const sp=spellOf(f.q);if(f.mana>=sp.cost){f.mana-=sp.cost;f.cast=CAST;f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key}else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')}
+  if(I.cast&&f.cast<=0&&f.atk<0&&f.q.length){const sp=spellOf(f.q);if(f.mana>=sp.cost){f.mana-=sp.cost;f.cast=castTime(sp);f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key}else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')}
  }
  if(f.dashWas&&f.dashT<=0){f.dashWas=0;if(f.onG&&f.hp>0){f.skid=.16;burst(f.x,f.y,f.z+3,['#d9b48e','#ffffff'],8,110,.1)}}
  if(f.atk>=0&&f.chgOk&&!f.hit&&(duel||f.groupStep))f.vx=f.vy=0;
@@ -3231,6 +3453,7 @@ function wallUpdate(dt){
    if(!(Math.abs(lx)<WTH/2+FR&&Math.abs(ly)<WLEN/2+FR*.5&&f.z<w.base+w.h*w.up))continue;
    if(spellSafe(f))continue;
    const last=w.hit.get(f)||-9;
+   if(w.t-last>.6&&spellParry(f)){w.hit.set(f,w.t);continue}
    if(w.el==='water'){f.slow=Math.max(f.slow,.7);f.wet=2;if(f.burn>0)f.burn=0;if(w.t-last>.5){w.hit.set(f,w.t);burst(f.x,f.y,f.z+30,['#3f9bff','#dff2ff'],12,160)}}
    else if(w.t-last>.6){w.hit.set(f,w.t);
     if(w.el==='fire'){dmgF(f,7,w.o);f.burn=Math.max(f.burn,1.6);burst(f.x,f.y,f.z+30,['#ff5b24','#ffd23a'],16,200)}
@@ -3255,7 +3478,7 @@ function castFX(f,c){burst(f.x+Math.cos(f.face)*30,f.y+Math.sin(f.face)*30,f.z+P
 // side profile of a breaking wave (x forward, y up), extruded across its width
 const waveGeo=(()=>{const sh=new THREE.Shape();[[-1.3,0],[-.7,.35],[-.25,.72],[.1,.95],[.35,1],[.58,.9],[.68,.7],[.6,.52],[.46,.5],[.4,.64],[.3,.72],[.22,.6],[.28,0]].forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));
  const g=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false,curveSegments:4});g.translate(0,0,-.5);return g})();
-const AIRB={...S['air'],key:'air+air',els:['air','air'],n:'Air bullet',spd:980,dmg:7,r:7,kb:240,stun:.12};
+const AIRB={...S['air'],key:'air+air',els:['air','air'],n:'Air bullet',spd:980,dmg:S['air+air'].dmg,r:7,kb:240,stun:.12};
 const HEAVY={
  // FIRE: one big slow fireball; it sinks as it goes and explodes on the first thing it touches
  fire(f,o,sp){const a=aimAt(f,o);f.face=a;
@@ -3268,19 +3491,118 @@ const HEAVY={
   const foam=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1,10),new THREE.MeshBasicMaterial({color:'#eaf6ff',transparent:true,opacity:.9}));foam.rotation.z=Math.PI/2;m.add(foam);
   scene.add(m);heavies.push({k:'wave',z:f.onG?f.z:0,o:f,sp,x:f.x+Math.cos(a)*40,y:f.y+Math.sin(a)*40,a,d:0,len:300,wd:190,spd:340,t:0,m,body,foam,hit:new Set(),evaded:new Set(),crash:-1});castFX(f,'#2f86ff')},
  // EARTH: a chain of spikes; each one erupts where the target is heading, after a short ground warning
- earth(f,o,sp){const a=aimAt(f,o);heavies.push({k:'spikes',z:f.onG?f.z:0,o:f,tg:o&&o!==dummyT?o:null,sp,a,n:5,i:0,t:.05,px:f.x+Math.cos(a)*30,py:f.y+Math.sin(a)*30,list:[]});castFX(f,'#a8743a')},
+ earth(f,o,sp){const a=aimAt(f,o);heavies.push({k:'spikes',z:f.onG?f.z:0,o:f,tg:o&&o!==dummyT?o:null,sp,a,counts:new Map(),n:5,i:0,t:.05,px:f.x+Math.cos(a)*30,py:f.y+Math.sin(a)*30,list:[]});castFX(f,'#a8743a')},
  // LIGHTNING: a short charge, then arcs stream out in every direction
  lightning(f,o,sp){heavies.push({k:'nova',o:f,sp,t:0,fired:false,R:175});castFX(f,'#ffe83a')},
  // AIR: three quick bullets, one after another, each aimed at the target as it fires
- air(f,o,sp){heavies.push({k:'burst',o:f,tg:o,n:3,t:0});castFX(f,'#bff7ea')}
+ air(f,o,sp){heavies.push({k:'burst',o:f,tg:o,n:sp.hits,t:0});castFX(f,'#bff7ea')}
 };
 /* ----- combo casts: every two-element mix gets its own move ----- */
 const HK={};
-function cDmg(f,t,d){dmgF(t,d*(t.guard?.6:1)*(f.foe?.5:1),f)}
+function cDmg(f,t,d){dmgF(t,d*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f)}
 // Melee uses only dashT. Spells also miss during the follow-through of a step.
-const spellSafe=t=>t.dashT>0||t.evd>0;
+// The normal guard edge opens the same parry window as melee. Only an
+// actual incoming strike consumes it. Standing in residue never triggers it.
+function vanishFx(f,x,y){
+ const m=f===P?models.P:f===A?models.A:f.M;
+ if(!RM&&m?.root.visible)ghost(m,f,.48,.21);
+ for(const [u,v] of [[f.x,f.y],[x,y]]){
+  burst(u,v,f.z+26,['#8efaff','#ffffff','#a3afff'],20,195);
+  shockBill(u,v,f.z+30,'#a3faff',1.65,.19)
+ }
+ if(!RM)bolt(W3(f.x,f.y,f.z+32),W3(x,y,f.z+32),'#b1fbff',.035,.15,.76,8);
+ f.x=x;f.y=y;f.vx=f.vy=0;f.pWin=0;f.blinkT=.24;
+ [f.z,f.plat]=supportAt(x,y,f.z);
+ if(f===P){foley('parry');notice(f,'Vanish','#96f8ff')}
+ if(mode!=='arena')txt(x,y,f.z+BODY+30,'Vanish','#abfaff',true)
+}
+function spellParry(f){
+ if(!f.guard||!(f.pWin>0)||f.pup||f.stun>0||!f.onG||f.hp<=0||!striker(f))return false;
+ const {mx,my}=f.ctl,a=Math.hypot(mx,my)>.18?Math.atan2(my,mx):f.face+Math.PI/2;
+ const bodies=FIGHTERS().filter(e=>e!==f&&e.hp>0&&Math.abs(e.z-f.z)<BODY);
+ // Search on the current walking surface, without crossing a solid or
+ // landing in another fighter. Near a boundary prefer a shorter legal step.
+ let x=f.x,y=f.y,best=0;
+ for(const turn of [0,.56,-.56,1.17,-1.17,Math.PI/2,-Math.PI/2,2,-2,Math.PI]){
+  const dx=Math.cos(a+turn),dy=Math.sin(a+turn);
+  for(let d=8;d<=120;d+=8){
+   const u=f.x+dx*d,v=f.y+dy*d;
+   if(Math.hypot(u,v)>BOUND[mode]-FR||solids.some(s=>s.top>f.z+STEP&&s.bot<f.z+BODY&&inFoot(s,u,v,FR-1)))break;
+   if(Math.abs(supportAt(u,v,f.z)[0]-f.z)>STEP)break;
+   if(bodies.some(e=>Math.hypot(u-e.x,v-e.y)<FR*2+2))continue;
+   const score=d*(1-.18*Math.abs(turn));
+   if(score>best){best=score;x=u;y=v}
+  }
+  if(best>=119)break
+ }
+ f.blinks=(f.blinks||0)+1;f.st.dodges++;vanishFx(f,x,y);return true
+}
+
+// A tier-three shot has a single clash element and an authored impact.
+// Reactions occur at the impact site, so queue order cannot change the floor.
+function tierFloor(p,x,y){
+ const f=p.o,s=p.sp;
+ if(s.field)addField(s.field,x,y,f);
+ if(!gOn||p.h>BODY+24)return;
+ switch(s.floor){
+  case 'fire':gAdd('fire',x,y,52,.29,f);break;
+  case 'water':gAdd('water',x,y,86,1.12,f);break;
+  case 'air':gSweep(x,y,100,1);break;
+  case 'earth':gEarth(x,y,92,1.1,f);break;
+  case 'lightning':electricContact(f,x,y,0,72);break;
+  case 'mud':case 'ice':gAdd(s.floor,x,y,82,.85,f);break;
+  case 'current':case 'bog':
+   gAdd(s.floor==='bog'?'mud':'water',x,y,72,.91,f);
+   gAdd('charge',x,y,70,.64,f);break
+ }
+}
+function spellBurn(t,seconds){
+ if(seconds)t.burn=Math.max(t.burn,seconds*(t.guard?GUARD_FACTOR:1))
+}
+function tierContact(t,p){
+ const s=p.sp,x=t.x,y=t.y,z=t.z,colors=s.els.map(e=>EL[e].c);
+ const a=Math.atan2(p.vy,p.vx);
+ function strike(u,secondary){
+  const scale=secondary ? .5 : 1,bonus=u.wet>0?(s.wetBonus||1):1;
+  // A boosted clash and wet bonus cannot stack into a lethal hit.
+  const damage=Math.min(43,p.dmg*bonus)*scale;
+  dmgF(u,damage*(u.guard?GUARD_FACTOR:1),p.o);
+  if(s.soak){u.wet=Math.max(u.wet,s.soak);u.burn=0}
+  if(!secondary)spellBurn(u,s.burn);
+  if(!u.guard){
+   interrupt(u,p.o);
+   u.stun=Math.max(u.stun,secondary ? .12 : s.stun||.18);
+   if(s.slow)u.slow=Math.max(u.slow,s.slow*scale);
+   if(s.bind&&!u.boss){
+    u.boundT=Math.max(u.boundT||0,s.bind*scale);
+    txt(u.x,u.y,u.z+BODY+25,'Bound',colors[0],true)
+   }
+   if(!secondary&&!u.boss){
+    if(s.launch){u.vz=Math.max(u.vz,s.launch);u.onG=false}
+    const force=s.kb||-(s.pull||0);
+    u.vx=Math.cos(a)*force;u.vy=Math.sin(a)*force
+   }
+  }
+  burst(u.x,u.y,u.z+30,colors,secondary?14:34,285);
+  shockBill(u.x,u.y,u.z+30,colors[0],secondary?1.4:2.5,.24)
+ }
+ strike(t,false);
+ if(s.arc||s.splash){
+  const targets=enemiesOf(p.o).filter(e=>e!==t&&!p.passed.has(e)&&
+   Math.hypot(e.x-x,e.y-y,e.z-z)<=(s.arc||s.splash)&&(!inRoyale()||brVisible({x,y,z},e)))
+   .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+  if(s.splash)shock(x,y,z+3,colors[1],s.splash*K,true,.32);
+  for(const e of s.arc?targets.slice(0,1):targets){
+   if(s.arc)bolt(W3(x,y,z+30),W3(e.x,e.y,e.z+30),'#ffe757',.06,.22,.9,10);
+   if(!dodged(e))strike(e,true)
+  }
+ }
+ tierFloor(p,x,y);impactFX(p,x,y,z+26,1.25);impact(.7)
+}
+const spellSafe=t=>t.dashT>0||t.evd>0||t.blinkT>0;
 function dodged(t){
- if(!spellSafe(t))return false;
+ if(t.blinkT>0)return true;
+ if(!spellSafe(t))return spellParry(t);
  if(t.st)t.st.dodges++;
  if(mode==='arena')notice(t,'Spell evaded','#92f2cb');
  else txt(t.x,t.y,t.z+BODY+30,'Dodged','#ffffff');
@@ -3304,14 +3626,14 @@ HEAVY.magma=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group();
  const lumps=[],lg=new THREE.IcosahedronGeometry(1,1);for(let i=0;i<13;i++){const r=new THREE.Mesh(lg,toon(i%2?'#d8360a':'#f2561a',{emissive:i%2?'#5a0e00':'#6a1a00'}));m.add(r);lumps.push({r,u:i/12-.5,ph:Math.random()*6,s:.8+Math.random()*.4})}
  const rocks=[];for(let i=0;i<12;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),toon(i%3?'#2e1a12':'#4a2a18'));m.add(r);rocks.push({r,u:Math.random()-.5,v:Math.random(),ph:Math.random()*6,s:.6+Math.random()*.7})}
  const body=null,glowL=null;
- addH({k:'magma',o:f,z:gzOf(f),x:f.x+Math.cos(a)*36,y:f.y+Math.sin(a)*36,a,d:0,len:320,wd:160,spd:260,m,lumps,rocks,hit:new Set(),lastF:-99});castFX(f,'#ff6a1f')};
+ addH({k:'magma',sp,o:f,z:gzOf(f),x:f.x+Math.cos(a)*36,y:f.y+Math.sin(a)*36,a,d:0,len:320,wd:160,spd:260,m,lumps,rocks,hit:new Set(),lastF:-99});castFX(f,'#ff6a1f')};
 HK.magma=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
  if(H.crash==null){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;const hh=34+40*clamp(H.d/90,0,1);
   for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const rx=t.x-H.x,ry=t.y-H.y,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;
-   if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,17);t.burn=Math.max(t.burn,2.5);
+   if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,H.sp.dmg);spellBurn(t,H.sp.burn);
     if(!t.guard&&!t.boss){t.vx+=ca*380;t.vy+=sa*380;t.vz=Math.max(t.vz,300);t.onG=false}if(!t.guard){t.stun=Math.max(t.stun,.5);interrupt(t,f)}
     burst(t.x,t.y,t.z+20,['#ff6a1f','#ffd04a','#3a2218'],24,300);txt(t.x,t.y,t.z+BODY+40,'Scorched!','#ff7a2e',true);impact(.5)}}
-  if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;addField('magma',H.x-ca*26,H.y-sa*26,f)}
+  if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;addField('magma',H.x-ca*26,H.y-sa*26,f,.31)}
   for(const w of walls){if(w.gone||w.up<.5||w.o===f)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
    if(w.el==='water'){addField('steam',H.x,H.y);wallDamage(w,999);txt(H.x,H.y,90,'Hiss!','#eaf6ff',true)}else wallDamage(w,30);H.crash=0;break}}
   if(Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20&&mode!=='parkour'||H.d>=H.len)H.crash=0;
@@ -3327,11 +3649,11 @@ HEAVY.geyser=(f,o,sp)=>{const [x,y]=aimPoint(f,o,300,.45),t=tgtOf(f,o),z=t&&t.on
  const ring=new THREE.Mesh(new THREE.RingGeometry(.55,1,32),glowM('#eaf6ff',0));ring.rotation.x=-Math.PI/2;ring.position.y=.05;m.add(ring);
  const col=new THREE.Mesh(new THREE.CylinderGeometry(.62,1,1,18,1,true),glowM('#f6fbff',.8));col.visible=false;m.add(col);
  const core=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,1,12,1,true),glowM('#bfe6ff',.9));core.visible=false;m.add(core);
- m.position.copy(W3(x,y,z+1));addH({k:'geyser',o:f,x,y,z,t:0,m,ring,col,core,R:72});castFX(f,'#dff2ff')};
+ m.position.copy(W3(x,y,z+1));addH({k:'geyser',sp,o:f,x,y,z,t:0,m,ring,col,core,R:72});castFX(f,'#dff2ff')};
 HK.geyser=(H,f,dt)=>{H.t+=0;const T0=.6;
  if(H.t<T0){H.ring.material.opacity=Math.min(.85,H.t*2.4);H.ring.scale.setScalar((H.R+Math.sin(H.t*34)*6)*K);if(Math.random()<.8)burst(H.x+(Math.random()-.5)*H.R*1.4,H.y+(Math.random()-.5)*H.R*1.4,H.z+3,['#ffffff','#bfe6ff'],2,90,.9)}
  else{if(!H.fired){H.fired=true;H.col.visible=H.core.visible=true;
-   for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>90||dodged(t))continue;cDmg(f,t,16);t.wet=3;t.burn=0;
+   for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>90||dodged(t))continue;cDmg(f,t,H.sp.dmg);t.wet=3;t.burn=0;
     if(!t.guard&&!t.boss){t.vz=Math.max(t.vz,600);t.onG=false;t.vx*=.3;t.vy*=.3}if(!t.guard){t.stun=Math.max(t.stun,.7);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+44,'Geyser!','#eaf6ff',true)}
    addField('steam',H.x,H.y);E.splash(W3(H.x,H.y,20),2.6);shock(H.x,H.y,3,'#eaf6ff',4,true,.5);impact(.8)}
   const u=(H.t-T0)/.8,h=260*Math.min(1,u*6);H.col.scale.set(H.R*K*.8,h*K,H.R*K*.8);H.col.position.y=h*K/2;H.core.scale.set(H.R*K*.8,h*K*1.04,H.R*K*.8);H.core.position.y=h*K*.52;
@@ -3341,13 +3663,13 @@ HK.geyser=(H,f,dt)=>{H.t+=0;const T0=.6;
 // FIRE+AIR, Fire tornado: a spinning column of flame that drifts after the target, drawing in and burning whoever it catches
 HEAVY.tornado=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group(),rings=[];
  for(let i=0;i<6;i++){const r0=(14+i*6)*K,h=20*K,c=new THREE.Mesh(new THREE.CylinderGeometry(r0+6*K,r0,h,16,1,true),glowM(i%2?'#ff9a1a':i%3?'#ff4a0a':'#d42a00',.78));c.position.y=h/2+i*h*.92;m.add(c);rings.push(c)}
- addH({k:'tornado',o:f,tg:tgtOf(f,o),z:gzOf(f),x:f.x+Math.cos(a)*50,y:f.y+Math.sin(a)*50,a,t:0,life:2.8,tick:0,m,rings});castFX(f,'#ff7a2e')};
+ addH({k:'tornado',sp,o:f,tg:tgtOf(f,o),z:gzOf(f),x:f.x+Math.cos(a)*50,y:f.y+Math.sin(a)*50,a,t:0,life:2.8,tick:0,m,rings,counts:new Map()});castFX(f,'#ff7a2e')};
 HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.atan2(T.y-H.y,T.x-H.x);H.a+=clamp(angDiff(want,H.a),-1.6*dt,1.6*dt)}
  H.x+=Math.cos(H.a)*175*dt;H.y+=Math.sin(H.a)*175*dt;if(mode!=='parkour')[H.x,H.y]=inside(H.x,H.y,30);
  const R=48,fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):clamp(H.t/.2,0,1);H.tick-=dt;
- for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130||spellSafe(t))continue;
+ for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130||(H.counts.get(t)||0)>=H.sp.hits||spellSafe(t)||spellParry(t))continue;
   if(!t.boss&&!t.guard){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;t.vz=Math.max(t.vz,90)}
-  if(H.tick<=0){cDmg(f,t,5*(1+(H.feed||0)*TORNADO_FEED_GAIN));t.burn=Math.max(t.burn,1.5);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
+  if(H.tick<=0){H.counts.set(t,(H.counts.get(t)||0)+1);cDmg(f,t,H.sp.dmg*(1+(H.feed||0)*TORNADO_FEED_GAIN));spellBurn(t,H.sp.burn);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
  if(H.tick<=0)H.tick=.24;
  for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&w.el==='water'&&wallTouch(w,H.x,H.y,30,R)){addField('steam',H.x,H.y);txt(H.x,H.y,90,'Snuffed!','#eaf6ff',true);H.t=H.life}
  H.m.position.copy(W3(H.x,H.y,H.z));H.rings.forEach((c,i)=>{c.rotation.y+=dt*(8+i*2.5)*(i%2?-1:1);c.position.x=Math.sin(H.t*6+i)*3*K*i;c.scale.set(Math.max(.01,fade)*(1+(H.feed||0)*.08),Math.max(.01,fade),Math.max(.01,fade)*(1+(H.feed||0)*.08));c.material.opacity=.78*fade});
@@ -3355,13 +3677,13 @@ HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.at
 
 // FIRE+LIGHTNING, Plasma beam: a short charge, then a searing beam that pierces everyone in its line
 HEAVY.beam=(f,o,sp)=>{const m=new THREE.Group();const orb=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),glowM('#ff8ae8',.9,true));m.add(orb);
- addH({k:'beam',o:f,tg:o,t:0,m,orb});castFX(f,'#ff6ad5')};
+ addH({k:'beam',sp,o:f,tg:o,t:0,m,orb});castFX(f,'#ff6ad5')};
 HK.beam=(H,f,dt)=>{const T=tgtOf(f,H.tg),a=aimAt(f,H.tg);if(!H.fired)f.face=a;const hx=f.x+Math.cos(f.face)*30,hy=f.y+Math.sin(f.face)*30,hh=f.z+PH+6;
  if(H.t<.2){if(f.hp<=0||f.stun>0){killH(H);return}H.orb.position.copy(W3(hx,hy,hh));H.orb.scale.setScalar((4+H.t*60)*K);if(Math.random()<.8)bolt(W3(hx,hy,hh),W3(hx+(Math.random()-.5)*40,hy+(Math.random()-.5)*40,hh+(Math.random()-.5)*40),'#ffd0f4',.025,.06,.8,5);return}
  if(!H.fired){H.fired=true;let L=470;const ca=Math.cos(f.face),sa=Math.sin(f.face),th=(mode==='boss'||inRoyale())&&T&&T.hp>0?T.z+PH:hh,slope=(th-hh)/Math.max(60,Math.hypot((T||f).x-f.x,(T||f).y-f.y));
   for(let d=0;d<L;d+=12){const x=hx+ca*d,y=hy+sa*d,h=hh+slope*d;const w=walls.find(w=>!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,x,y,h,8));if(w){wallDamage(w,40);L=d;break}}
   for(const t of enemiesOf(f)){const rx=t.x-hx,ry=t.y-hy,fw=rx*ca+ry*sa,lat=Math.abs(-rx*sa+ry*ca);if(fw<-10||fw>L+rad(t)||lat>24+rad(t))continue;const bh=hh+slope*fw;if(bh<t.z-10||bh>t.z+(t.tall||BODY)+30)continue;if(dodged(t))continue;
-   cDmg(f,t,22);t.burn=Math.max(t.burn,1.2);if(!t.guard&&!t.boss){t.vx+=ca*320;t.vy+=sa*320}if(!t.guard){t.stun=Math.max(t.stun,.4);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6ad5','#ffffff','#ffd04a'],26,320);txt(t.x,t.y,t.z+BODY+40,'Seared!','#ff8ae8',true)}
+   cDmg(f,t,H.sp.dmg);spellBurn(t,H.sp.burn);if(!t.guard&&!t.boss){t.vx+=ca*320;t.vy+=sa*320}if(!t.guard){t.stun=Math.max(t.stun,.4);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6ad5','#ffffff','#ffd04a'],26,320);txt(t.x,t.y,t.z+BODY+40,'Seared!','#ff8ae8',true)}
   const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);g.position.copy(W3(hx,hy,hh));g.rotation.y=-f.face;inner.rotation.z=Math.atan(slope);
   const outer=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,14,1,true),glowM('#ff5ad0',.75,true)),core=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10,1,true),glowM('#ffffff',.95,true));
   for(const [c,r] of[[outer,15],[core,6]]){c.rotation.z=Math.PI/2;c.scale.set(r*K,L*K,r*K);c.position.x=L*K/2;inner.add(c)}
@@ -3369,7 +3691,7 @@ HK.beam=(H,f,dt)=>{const T=tgtOf(f,H.tg),a=aimAt(f,H.tg);if(!H.fired)f.face=a;co
  const u=(H.t-.2)/.38,fl=1+.25*Math.sin(H.t*90);H.outer.material.opacity=.75*(1-u);H.core.material.opacity=.95*(1-u);H.outer.scale.x=H.outer.scale.z=15*K*fl*(1-u*.6);H.orb.material.opacity=.9*(1-u);if(u>=1)killH(H)};
 
 // WATER+AIR, Glacier: a line of ice crystals races along the ground, freezing what it touches and icing the floor
-HEAVY.glacier=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;addH({k:'glacier',o:f,a,x:f.x+Math.cos(a)*30,y:f.y+Math.sin(a)*30,z:gzOf(f),d:0,len:380,spd:640,m:new THREE.Group(),hit:new Set(),lastC:-99,lastF:-99,cr:[],hold:0});castFX(f,'#bfeaff')};
+HEAVY.glacier=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;addH({k:'glacier',sp,o:f,a,x:f.x+Math.cos(a)*30,y:f.y+Math.sin(a)*30,z:gzOf(f),d:0,len:380,spd:640,m:new THREE.Group(),hit:new Set(),lastC:-99,lastF:-99,cr:[],hold:0});castFX(f,'#bfeaff')};
 HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
  if(H.d<H.len){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;let stop=mode!=='parkour'&&Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20;
   for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,H.x,H.y,H.z+20,16)){w.el==='fire'?(wallDamage(w,999),addField('steam',H.x,H.y)):wallDamage(w,30);stop=true}
@@ -3379,7 +3701,7 @@ HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
    burst(H.x,H.y,H.z+8,['#e8f8ff','#9fdcff'],4,150,.6)}
   if(H.d-H.lastF>80){H.lastF=H.d;addField('ice',H.x,H.y,f)}
   for(const t of enemiesOf(f)){if(H.hit.has(t))continue;if(Math.hypot(t.x-H.x,t.y-H.y)>34+rad(t)||t.z-H.z>70)continue;H.hit.add(t);if(dodged(t))continue;
-   cDmg(f,t,12);t.stun=Math.max(t.stun,t.boss?.3:t.guard?.4:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
+   cDmg(f,t,H.sp.dmg);t.stun=Math.max(t.stun,t.boss?.3:t.guard?.4:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
  else H.hold+=dt;
  for(const c of H.cr){const d=c.userData;d.u=Math.min(1,d.u+dt*9);const s=H.hold>.9?clamp(1-(H.hold-.9)/.35,0,1):1;c.scale.set(d.w*K*s,d.h*K*d.u*s,d.w*K*s);c.position.y=H.z*K+d.h*K*d.u*s*.42}
  if(H.hold>1.3)killH(H)};
@@ -3387,17 +3709,17 @@ HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
 // WATER+LIGHTNING, Thunderhead: a rain cloud gathers over the target and follows them, soaking them and calling down strikes
 HEAVY.cloud=(f,o,sp)=>{const t=tgtOf(f,o),[x,y]=aimPoint(f,o,320,0),m=new THREE.Group();
  for(let i=0;i<9;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshToonMaterial({color:i%3?'#3e4458':'#565d76',gradientMap:gm,transparent:true,opacity:0}));const a=i*.7,r=i?22+Math.random()*30:0;s.position.set(Math.cos(a)*r*K,(Math.random()-.5)*12*K,Math.sin(a)*r*K);s.scale.setScalar((20+Math.random()*16)*K);m.add(s)}
- addH({k:'cloud',o:f,tg:t,x,y,z:t&&t.onG?t.z:gzOf(f),t:0,life:3.4,next:.55,n:0,m,pend:null});castFX(f,'#7fb2ff')};
+ addH({k:'cloud',sp,o:f,tg:t,x,y,z:t&&t.onG?t.z:gzOf(f),t:0,life:3.4,next:.55,n:0,m,pend:null});castFX(f,'#7fb2ff')};
 HK.cloud=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const dx=T.x-H.x,dy=T.y-H.y,d=Math.hypot(dx,dy);if(d>4){const s=Math.min(d,135*dt);H.x+=dx/d*s;H.y+=dy/d*s}if(T.onG)H.z+=(T.z-H.z)*Math.min(1,dt*3)}
  const fade=H.t>H.life-.5?clamp((H.life-H.t)/.5,0,1):clamp(H.t/.35,0,1),ch=H.z+220;H.m.position.copy(W3(H.x,H.y,ch));H.m.rotation.y+=dt*.4;H.m.children.forEach(s=>s.material.opacity=.88*fade);
  for(let i=0;i<4&&parts.length<MAXP;i++)parts.push({x:H.x+(Math.random()-.5)*110,y:H.y+(Math.random()-.5)*110,h:ch-15,vx:0,vy:0,vh:-620,t:.34,m:.34,c:C3('#8fc4ff'),g:0});
  for(const t of enemiesOf(f))if(Math.hypot(t.x-H.x,t.y-H.y)<80+rad(t))t.wet=Math.max(t.wet||0,2);
- if(!H.pend&&H.n<4&&H.t>=H.next){const px=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.x+T.vx*.2:H.x,py=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.y+T.vy*.2:H.y;
+ if(!H.pend&&H.n<H.sp.hits&&H.t>=H.next){const px=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.x+T.vx*.2:H.x,py=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.y+T.vy*.2:H.y;
   const ring=new THREE.Mesh(new THREE.RingGeometry(.6,1,28),glowM('#ffe83a',.0,true));ring.rotation.x=-Math.PI/2;ring.position.copy(W3(px,py,H.z+1.5));ring.scale.setScalar(44*K);scene.add(ring);H.pend={x:px,y:py,t:0,ring}}
  if(H.pend){const P2=H.pend;P2.t+=dt;P2.ring.material.opacity=Math.min(.9,P2.t*4);if(P2.t>=.3){scene.remove(P2.ring);disposeObj(P2.ring);H.pend=null;H.n++;H.next=H.t+.62;
   electricContact(f,P2.x,P2.y,H.z,44,220);
   for(let i=0;i<3;i++)bolt(W3(P2.x+(Math.random()-.5)*30,P2.y+(Math.random()-.5)*30,ch),W3(P2.x,P2.y,H.z+2),i?'#ffe83a':'#ffffff',.07,.28,.9,12);
-  for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?1.4:1;cDmg(f,t,8*wet);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;cDmg(f,t,H.sp.dmg*wet);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
   shock(P2.x,P2.y,3,'#ffe83a',2.2,true,.3);impact(.45)}}
  if(H.t>=H.life&&!H.pend)killH(H)};
 
@@ -3427,7 +3749,7 @@ HEAVY.sink=(f,o,sp)=>{const [x,y]=aimPoint(f,o,280,.3),t=tgtOf(f,o),z=t&&t.onG?t
  const disc=new THREE.Mesh(new THREE.CircleGeometry(1,36),new THREE.MeshToonMaterial({color:'#5a3c22',gradientMap:gm,transparent:true,opacity:.95}));disc.rotation.x=-Math.PI/2;m.add(disc);
  const sw=new THREE.Mesh(new THREE.RingGeometry(.35,.5,36,1,0,4.4),glowM('#8a6440',.9));sw.rotation.x=-Math.PI/2;sw.position.y=.02;m.add(sw);
  const sw2=sw.clone();sw2.material=sw.material.clone();sw2.scale.setScalar(1.6);m.add(sw2);
- m.position.copy(W3(x,y,z+1.2));addH({k:'sink',o:f,x,y,z,t:0,life:3.4,R:90,m,disc,sw,sw2});castFX(f,'#8a6440')};
+ m.position.copy(W3(x,y,z+1.2));addH({k:'sink',sp,o:f,x,y,z,t:0,life:3.4,R:90,m,disc,sw,sw2});castFX(f,'#8a6440')};
 HK.sink=(H,f,dt)=>{
  if(H.drying)H.life=Math.max(H.t,H.life-dt);
  const grow=clamp(H.t/.18,0,1),fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):1,R=H.R*grow;H.disc.material.opacity=gAt('charge',H.x,H.y)>.15?.45:.95;
@@ -3435,10 +3757,10 @@ HK.sink=(H,f,dt)=>{
  if(!H.erupt&&H.t>=.18){H.erupt=true;
   gAdd('mud',H.x,H.y,H.R,.72,f);
   if(gAt('fire',H.x,H.y)>.1)H.drying=true;
-  for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,8);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,H.sp.dmg);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
  if(H.erupt)for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>24||spellSafe(t))continue;t.slow=Math.max(t.slow||0,.4);
   if(!t.boss){const k=(t.guard?.4:1)*(.35+.65*d/R);t.vx+=dx/(d||1)*520*k*dt;t.vy+=dy/(d||1)*520*k*dt;t.vx*=Math.exp(-2.5*dt);t.vy*=Math.exp(-2.5*dt)}
-  dmgF(t,4*dt*(f.foe?.5:1),f,true);if(Math.random()<.2)burst(t.x,t.y,4,['#5a3c22'],2,80,.8)}
+  dmgF(t,H.sp.drain*dt*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f,true);if(Math.random()<.2)burst(t.x,t.y,4,['#5a3c22'],2,80,.8)}
  if(H.t>=H.life){
   if(H.drying)clearPitMud(H);else addField('mud',H.x,H.y,f);
   killH(H)
@@ -3450,19 +3772,19 @@ HEAVY.chain=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const first=pickIn(f,o,a,380,
  if(!first){
   chainContact(f,{x:hx,y:hy,z:hh},{x:f.x+Math.cos(a)*240,y:f.y+Math.sin(a)*240,z:hh});
   for(let i=0;i<2;i++)bolt(W3(hx,hy,hh),W3(f.x+Math.cos(a)*240,f.y+Math.sin(a)*240,hh-20+Math.random()*40),'#bff3ff',.05,.25,.9,10);return}
- addH({k:'chain',o:f,t:0,i:0,next:first,prev:{x:hx,y:hy,z:hh},hit:new Set()})};
+ addH({k:'chain',sp,o:f,t:0,i:0,next:first,prev:{x:hx,y:hy,z:hh},hit:new Set()})};
 HK.chain=(H,f,dt)=>{if(H.t<H.i*.09)return;const T=H.next;if(!T||T.hp<=0||H.i>=4){H.dead=true;return}
  chainContact(f,H.prev,{x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6});
  if(T.onG)gAdd('charge',T.x,T.y,32,1.2,f);
  const tp=W3(T.x,T.y,T.z+(T.tall||BODY)*.6),pp=W3(H.prev.x,H.prev.y,H.prev.z);for(let i=0;i<3;i++)bolt(pp,tp,i?'#7fdcff':'#ffffff',.06,.3,.9,11);
- H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?1.3:1;cDmg(f,T,13*Math.pow(.8,H.i)*wet);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
+ H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?H.sp.wetBonus:1;cDmg(f,T,H.sp.dmg*Math.pow(.8,H.i)*wet);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
  H.prev={x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6};H.i++;let best=null,bd=230;for(const e of enemiesOf(f)){if(H.hit.has(e))continue;const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;best=e}}H.next=best;if(!best)H.dead=true};
 
 // AIR+EARTH, Sandstorm: a wide blast of sand at close range that hurls enemies back and scours away their spells
 const sandSweeps=[];
 function resolveSand({f,x,y,a,R,half}){
  for(const t of enemiesOf(f)){const dx=t.x-x,dy=t.y-y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
-  cDmg(f,t,11);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
+  cDmg(f,t,S[pk('air','earth')].dmg);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
 }
 function sweepShot(p){
  if(p.dead||p.locked)return;
@@ -3470,7 +3792,7 @@ function sweepShot(p){
   if(team(p.o)===team(f))continue;
   const dx=p.x-x,dy=p.y-y;
   if(Math.hypot(dx,dy)>=R||Math.abs(angDiff(Math.atan2(dy,dx),a))>=half+.1)continue;
-  if(p.blast){
+  if(p.blast||p.sp.tier===3){
    if(p.sanded)continue;
    p.sanded=true;p.dmg*=.6;p.pw*=.6;p.sc*=.8;
    txt(p.x,p.y,p.h+32,'Weakened','#ffdb90')
@@ -3490,10 +3812,10 @@ HK.sandfan=(H,f,dt)=>{const u=clamp(H.t/.4,0,1);H.fan.scale.setScalar(Math.max(.
 // LIGHTNING+EARTH, Magnet pull: a magnetic tether that yanks the target right up to you
 HEAVY.magnet=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const T=pickIn(f,o,a,390,.8);castFX(f,'#9fb4ff');
  if(!T){for(let i=0;i<2;i++)bolt(W3(f.x+Math.cos(a)*28,f.y+Math.sin(a)*28,f.z+PH),W3(f.x+Math.cos(a)*230,f.y+Math.sin(a)*230,f.z+PH),'#9fb4ff',.04,.25,.5,9);return}
- addH({k:'magnet',o:f,T,t:0})};
+ addH({k:'magnet',sp,o:f,T,t:0})};
 HK.magnet=(H,f,dt)=>{const T=H.T;if(!T||T.hp<=0||f.hp<=0){H.dead=true;return}const a=W3(f.x+Math.cos(f.face)*24,f.y+Math.sin(f.face)*24,f.z+PH),b=W3(T.x,T.y,T.z+(T.tall||BODY)*.55);
  if(Math.random()<.9)bolt(a,b,Math.random()<.5?'#9fb4ff':'#ffe83a',.035,.06,.45,9);
- if(!H.caught&&H.t>=.12){H.caught=true;if(dodged(T)){H.dead=true;return}cDmg(f,T,8);if(!T.guard||T.boss){T.stun=Math.max(T.stun,T.boss?.2:.8);interrupt(T,f)}txt(T.x,T.y,T.z+BODY+40,T.boss?'Magnetised!':'Pulled!','#9fb4ff',true);burst(T.x,T.y,T.z+30,['#9fb4ff','#ffe83a','#8a6440'],18,240)}
+ if(!H.caught&&H.t>=.12){H.caught=true;if(dodged(T)){H.dead=true;return}cDmg(f,T,H.sp.dmg);if(!T.guard||T.boss){T.stun=Math.max(T.stun,T.boss?.2:.8);interrupt(T,f)}txt(T.x,T.y,T.z+BODY+40,T.boss?'Magnetised!':'Pulled!','#9fb4ff',true);burst(T.x,T.y,T.z+30,['#9fb4ff','#ffe83a','#8a6440'],18,240)}
  if(H.caught&&!T.boss&&!T.guard&&H.t<.5){const tx=f.x+Math.cos(f.face)*62,ty=f.y+Math.sin(f.face)*62,dx=tx-T.x,dy=ty-T.y,d=Math.hypot(dx,dy);if(d>8){const s=Math.min(d/.05,950);T.vx=dx/d*s;T.vy=dy/d*s;T.vz=Math.max(T.vz,60)}else{T.vx*=.3;T.vy*=.3}}
  if(H.t>=.55){burst(T.x,T.y,T.z+30,['#9fb4ff','#ffffff'],10,180);H.dead=true}};
 
@@ -3512,12 +3834,12 @@ function earthCover(p,x,y,z){
 }
 function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Math.max(p.h,10);
  for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR||p.passed.has(t)||earthCover(p,t.x,t.y,t.z+BODY/2)||dodged(t))continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
-  dmgF(t,p.dmg*k*(t.guard?.6:1),f);t.burn=Math.max(t.burn,2.5);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
+  dmgF(t,p.dmg*k*(t.guard?GUARD_FACTOR:1),f);spellBurn(t,p.sp.burn);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
  for(const w of walls)if(!w.gone){
   const [normal,along]=wLoc(w,p.x,p.y);
   if(Math.hypot(normal,Math.max(0,Math.abs(along)-WLEN/2))<=R)wallDamage(w,14)
  }
- if(gOn)gAdd('fire',p.x,p.y,82,1,p.o,(x,y)=>!earthCover(p,x,y,p.gz));
+ if(gOn)gAdd('fire',p.x,p.y,82,.41,p.o,(x,y)=>!earthCover(p,x,y,p.gz));
  else if(mode==='parkour')addField('magma',p.x,p.y,p.o);
  const w3=W3(p.x,p.y,h);E.flame(w3,2.6);E.flame(w3,1.6);shock(p.x,p.y,h,'#ff7a2e',3.2,false,.45);shock(p.x,p.y,2,'#ffb03a',5,true,.6);
  burst(p.x,p.y,h,['#ff6a1f','#ffd04a','#ffffff'],70,520);txt(p.x,p.y,h+70,'Meteor!','#ff7a2e',true);impact(1.1)}
@@ -3563,7 +3885,8 @@ function movingSpellContacts(dt){
  }
  for(const p of proj){
   if(p.dead||p.locked)continue;
-  const feeds=p.sp===AIRB||p.sp===S.air||p.sp===S.fire,lightning=p.sp===S.lightning;
+  const lead=p.sp.tier===3?p.els[0]:p.sp.key;
+  const feeds=p.sp===AIRB||lead==='air'||lead==='fire',lightning=lead==='lightning';
   if(!feeds&&!lightning&&!p.blast)continue;
   // Sample the swept path, earliest contact first. Fast shots must not
   // skip through a wave between updates on a slow display.
@@ -3572,10 +3895,13 @@ function movingSpellContacts(dt){
    const x=p.x-p.vx*dt*n/steps,y=p.y-p.vy*dt*n/steps;
    for(const h of heavies){
     if(h.dead)continue;
-    if(p.blast&&h.k==='wave'&&h.crash<0&&waveOverlap(h,x,y,p.h-p.r,p.r,p.r*2)){
+    if((p.blast||p.sp.tier===3&&lead==='fire')&&h.k==='wave'&&h.crash<0&&waveOverlap(h,x,y,p.h-p.r,p.r,p.r*2)){
      p.dead=true;h.weakened=true;h.body.material.opacity=.5;
      addField('steam',x,y);steamCloud(W3(x,y,p.h),1);
      txt(x,y,p.h+55,'Wave weakened','#edfaff',true);break
+    }
+    if(lead==='water'&&p.sp.tier===3&&h.k==='tornado'&&Math.abs(p.h-h.z)<120&&Math.hypot(h.x-x,h.y-y)<=48+p.r){
+     p.dead=true;killH(h);addField('steam',x,y);steamCloud(W3(x,y,p.h),1);break
     }
     if(feeds&&h.k==='tornado'){
      if(p.h+p.r<h.z||p.h-p.r>h.z+120||Math.hypot(h.x-x,h.y-y)>48+p.r)continue;
@@ -3621,8 +3947,8 @@ function heavyUpdate(dt){
      bolt(s0,W3(f.x+Math.cos(a)*r,f.y+Math.sin(a)*r,low?bz+2+rnd()*12:bz+PH*(.6+rnd()*1.4)),rnd()<.3?'#ffffff':'#ffe83a',.05,.09,1.1,12)}
     if(rnd()<.5)burst(f.x,f.y,bz+PH,['#ffe83a','#ffffff'],4,320,.5);
     // anything in reach while it flows gets hit, once
-    for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const d=Math.hypot(t.x-f.x,t.y-f.y);if(d>H.R+FR||Math.abs(t.z-f.z)>110)continue;H.hit.add(t);if(dodged(t))continue;const wet=t.wet>0?1.3:1;
-     dmgF(t,15*wet*(t.guard?.6:1)*(f.foe?.5:1),f);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f)}t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200;
+    for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const d=Math.hypot(t.x-f.x,t.y-f.y);if(d>H.R+FR||Math.abs(t.z-f.z)>110)continue;H.hit.add(t);if(dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;
+     dmgF(t,H.sp.dmg*wet*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f)}t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200;
      for(let i=0;i<3;i++)bolt(body(),W3(t.x,t.y,t.z+BODY*(.3+rnd()*.5)),'#ffffff',.07,.3,.6,9);burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);if(wet>1)txt(t.x,t.y,t.z+BODY+52,'Soaked: conducted!','#9fd0ff')}
     for(const p of proj)if(!p.dead&&!p.locked&&team(p.o)!==team(f)&&Math.hypot(p.x-f.x,p.y-f.y)<H.R){p.dead=true;if(p.blast)fireBlast(p);bolt(body(),W3(p.x,p.y,p.h),'#ffe83a',.05,.25,.6,7);impactFX(p,p.x,p.y,p.h,.6)}
     if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts)if(!b.dead&&Math.hypot(b.x-f.x,b.y-f.y)<H.R){b.dead=true;bolt(body(),W3(b.x,b.y,b.h),'#ffe83a',.05,.25,.6,7)}
@@ -3642,7 +3968,8 @@ function heavyUpdate(dt){
       for(let j=0;j<3;j++){const q=new THREE.Mesh(new THREE.ConeGeometry(8*K,38*K,5),toon('#a07a52'));const a=j*2.1;q.position.set(Math.cos(a)*14*K,16*K,Math.sin(a)*14*K);q.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);g.add(q)}
       g.position.copy(W3(s.x,s.y,s.z));g.scale.y=.01;scene.add(g);s.spike=g;s.up=0;
       for(const t of enemiesOf(f)){if(Math.hypot(t.x-s.x,t.y-s.y)>FR+22||t.z-s.z>60||dodged(t))continue;
-       dmgF(t,10*(t.guard?.6:1)*(f.foe?.5:1),f);if(!t.guard){t.vz=Math.max(t.vz,430);t.onG=false;t.stun=Math.max(t.stun,.6);interrupt(t,f)}else{t.vx+=(t.x-s.x)*4;t.vy+=(t.y-s.y)*4}
+       const hits=H.counts.get(t)||0;if(hits>=H.sp.hits)continue;
+       H.counts.set(t,hits+1);cDmg(f,t,H.sp.dmg);if(!t.guard){t.vz=Math.max(t.vz,430);t.onG=false;t.stun=Math.max(t.stun,.6);interrupt(t,f)}else{t.vx+=(t.x-s.x)*4;t.vy+=(t.y-s.y)*4}
        txt(t.x,t.y,t.z+BODY+40,'Spiked!','#c9a27e',true);impact(.5)}
       E.shatter(W3(s.x,s.y,10),1);shock(s.x,s.y,3,'#a8743a',2.2,true,.35);burst(s.x,s.y,30,['#a8743a','#d9b48a'],20,280,.1)}}
     else{s.up=Math.min(1,s.up+dt*14);const sink=s.t>1.5?clamp((s.t-1.5)/.4,0,1):0;s.spike.scale.y=Math.max(.01,s.up*(1-sink));s.crack.material.opacity=.75*(1-sink);
@@ -3657,8 +3984,8 @@ function heavyUpdate(dt){
      if(Math.abs(lat)<H.wd/2+FR&&fw>-40&&fw<FR+14&&t.z-H.z<hh){
       if(H.evaded.has(t))continue;
       if(dodged(t)){H.evaded.add(t);continue}
-      if(!H.hit.has(t)){H.hit.add(t);dmgF(t,7*(H.weakened?.5:1)*(f.foe?.5:1),f);interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,'Swept!','#6fb8ff',true)}
-      t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;t.stun=Math.max(t.stun,.25)}}}
+      if(!H.hit.has(t)){H.hit.add(t);cDmg(f,t,H.sp.dmg*(H.weakened?.5:1));interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,'Swept!','#6fb8ff',true)}
+      t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;if(!t.guard)t.stun=Math.max(t.stun,.25)}}}
     // walls: a water wall joins it, lightning charges it, anything else breaks it early
     for(const w of walls){if(w.gone||w.up<.5)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
      if(w.el==='water')continue;if(w.el==='lightning'){chargeWave(H);continue}
@@ -3670,7 +3997,7 @@ function heavyUpdate(dt){
    else{H.crash+=dt;const u=clamp(H.crash/.3,0,1);H.m.scale.set(1,1-u*.95,1);H.m.position.copy(W3(H.x+ca*u*40,H.y+sa*u*40,H.z));
     if(!H.crashed){H.crashed=true;const cx=H.x+ca*40,cy=H.y+sa*40;
      for(const t of enemiesOf(f)){const rx=t.x-cx,ry=t.y-cy,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;if(Math.abs(lat)<H.wd/2+FR&&Math.abs(fw)<70&&t.z<120&&!H.evaded.has(t)&&!dodged(t)){
-      dmgF(t,(12+(H.charged?8:0))*(H.weakened?.5:1)*(t.guard?.6:1)*(f.foe?.5:1),f);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
+      dmgF(t,(H.sp.crash+(H.charged?H.sp.charge:0))*(H.weakened?.5:1)*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
      if(gOn)for(let i=-2;i<=2;i++)for(const k of[-.6,0,.6])gAdd('water',cx-sa*i*H.wd/4+ca*k*60,cy+ca*i*H.wd/4+sa*k*60,58,1,f);
      for(let i=-2;i<=2;i++)E.splash(W3(cx-sa*i*H.wd/4,cy+ca*i*H.wd/4,20),2);shock(cx,cy,3,'#6fb8ff',H.wd*K*1.4,true,.55);impact(.8);txt(cx,cy,120,H.charged?'Charged crash!':'Crash!','#6fb8ff',true);
      if(H.charged)for(let i=0;i<6;i++)bolt(W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,60),W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,2),'#ffe03a',.05,.3,.7,8)}
@@ -3683,7 +4010,7 @@ function castSpell(f,o,sp){
  const n=sp.multi||1;
  for(let i=0;i<n;i++){const a=f.face+(i-(n-1)/2)*(sp.spread||0);
   const ph=(mode==='boss'||inRoyale())&&o&&o!==dummyT&&o.hp>0?o.z+PH:f.z+PH;
-  const p={x:f.x+Math.cos(a)*28,y:f.y+Math.sin(a)*28,h:f.z+PH,h0:ph,vx:Math.cos(a)*sp.spd*SPD,vy:Math.sin(a)*sp.spd*SPD,o:f,tg:o===dummyT||inRoyale()&&!o.hp?null:o,sp,els:sp.els,dmg:sp.dmg*(f.foe?.5:1),pw:sp.dmg*(f.foe?.6:1),r:sp.r,life:3.8,passed:new Set(),sc:1};
+  const p={x:f.x+Math.cos(a)*28,y:f.y+Math.sin(a)*28,h:f.z+PH,h0:ph,vx:Math.cos(a)*sp.spd*SPD,vy:Math.sin(a)*sp.spd*SPD,o:f,tg:o===dummyT||inRoyale()&&!o.hp?null:o,sp,els:sp.tier===3?[sp.els[0]]:sp.els,dmg:sp.dmg*(f.foe?.5:1),pw:sp.dmg*(f.foe?.6:1),r:sp.r,life:3.8,passed:new Set(),sc:1};
   if(inRoyale()&&p.tg&&ph!==p.h)p.aimTime=Math.hypot(p.tg.x-p.x,p.tg.y-p.y)/(sp.spd*SPD);
   p.vis=projVis(p);p.mesh=p.vis.g;proj.push(p)}
  const c=VCOL[vkOf(sp)];
@@ -3691,12 +4018,13 @@ function castSpell(f,o,sp){
  shockBill(f.x+Math.cos(f.face)*30,f.y+Math.sin(f.face)*30,f.z+PH,c,1.4,.25);
 }
 function hitF(f,p){
- const sp=p.sp,blk=f.guard,a=Math.atan2(p.vy,p.vx),cond=f.wet>0&&p.els.includes('lightning');
- dmgF(f,p.dmg*(blk?.6:1)*(cond?1.3:1),p.o);if(cond)txt(f.x,f.y,f.z+BODY+52,'Soaked: conducted!','#9fd0ff');
+ if(p.sp.tier===3)return tierContact(f,p);
+ const sp=p.sp,blk=f.guard,a=Math.atan2(p.vy,p.vx),cond=f.wet>0&&sp.wetBonus;
+ dmgF(f,p.dmg*(blk?GUARD_FACTOR:1)*(cond?sp.wetBonus:1),p.o);if(cond)txt(f.x,f.y,f.z+BODY+52,'Soaked: conducted!','#9fd0ff');
  if(blk)txt(f.x,f.y,f.z+BODY+40,'Guarded','#9fe0ff');
  if(sp.kb){f.vx+=Math.cos(a)*sp.kb*(blk?.4:1);f.vy+=Math.sin(a)*sp.kb*(blk?.4:1)}
  if(!blk)f.stun=Math.max(f.stun,.18);
- if(sp.burn)f.burn=Math.max(f.burn,sp.burn);
+ spellBurn(f,sp.burn);
  if(sp.slow)f.slow=Math.max(f.slow,sp.slow);
  if(sp.stun&&!blk)f.stun=Math.max(f.stun,sp.stun);
  if(!blk)interrupt(f,p.o);
@@ -3779,8 +4107,12 @@ function aiThink(dt,f=A,o=P,brain=ai){
  brain.t-=dt;brain.modeT-=dt;brain.guardT-=dt;
  const dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  if(brain.modeT<=0)brain.mode='move';
- const winded=f.sta<25||f.tired,want=brain.mode==='rush'&&!winded?30:winded?Math.max(D.pref,200):D.pref,rad=clamp((d-want)/80,-1,1);
- let mx=ux*rad-uy*brain.strafe*.7,my=uy*rad+ux*brain.strafe*.7;
+ // When already in punching range, circle for the next strike instead
+ // of immediately running back to casting distance. Tired bots retreat.
+ const winded=f.sta<25||f.tired,engage=!winded&&(brain.mode==='rush'||d<48);
+ const want=engage?30:winded?Math.max(D.pref,200):D.pref,rad=clamp((d-want)/80,-1,1);
+ const circle=brain.strafe*(engage?.36:.7);
+ let mx=ux*rad-uy*circle,my=uy*rad+ux*circle;
  if(brain.mode==='dodge'&&brain.dodge){mx=brain.dodge[0];my=brain.dodge[1]}
  const dc=Math.hypot(f.x,f.y);if(dc>(BOUND[mode]||AR)-90){mx-=f.x/dc*1.4;my-=f.y/dc*1.4}
  if(gOn){const h0=gHaz(f.x,f.y),ha=gHaz(f.x+mx*50,f.y+my*50);if(h0>.15||ha>.15){mx-=(gHaz(f.x+40,f.y)-gHaz(f.x-40,f.y))*4;my-=(gHaz(f.x,f.y+40)-gHaz(f.x,f.y-40))*4;if(h0>.3&&f.onG&&Math.random()<dt*2)f.ctl.jump=true}}
@@ -3812,6 +4144,11 @@ function aiThink(dt,f=A,o=P,brain=ai){
   if(Math.random()<.85){if(Math.random()<.2)f.ctl.alt=true;else f.ctl.punch=true}return}
  if(o.cast>0&&d<220&&Math.random()<D.ag){brain.mode='rush';brain.modeT=.5;if(d>100){f.ctl.mx=ux;f.ctl.my=uy;f.ctl.dash=true}return}
  if(Math.random()<.12*D.ag+.04){brain.mode='rush';brain.modeT=.9;if(d>200&&Math.random()<.5){f.ctl.mx=ux;f.ctl.my=uy;f.ctl.dash=true}return}
+ if(f.cast<=0&&d>135&&f.mana>=50&&diff!=='easy'&&Math.random()<(diff==='hard'?.24:.13)){
+  const mixed=f.mana>=60&&Math.random()<.6;
+  const choices=TRIPLES.filter(sp=>sp.dragon!==mixed);
+  f.q=choices[Math.floor(Math.random()*choices.length)].els.slice();f.ctl.cast=true;return
+ }
  if(f.cast<=0&&f.mana>=40&&Math.random()<.35){f.q=[pick(),pick()];f.ctl.cast=true;return}
  if(f.cast<=0&&f.mana>=20&&Math.random()<.45){f.q=[pick()];f.ctl.cast=true}
 }
@@ -3913,7 +4250,8 @@ function update(dt){
   if(expired||solids.some(s=>!s.wallRef&&p.h<s.top&&p.h>s.bot&&inFoot(s,p.x,p.y,p.r*.5))){
    p.dead=true;
    if(p.blast){if(!expired)fireBlast(p);continue}
-   if(p.sp.field)addField(p.sp.field,p.x,p.y);
+   if(p.sp.tier===3){if(!expired)tierFloor(p,p.x,p.y)}
+   else if(p.sp.field)addField(p.sp.field,p.x,p.y);
    residue([p],p.x,p.y,.9);impactFX(p,p.x,p.y,p.h,.8)
   }
  }
@@ -3996,7 +4334,7 @@ function basePose(f,t,fwd,side,spd){
  if(f.onG&&f.hero>0&&f.atk<0)Object.assign(T,{lean:.5,roll:0,hipY:.42+Math.max(0,.2-f.hero)*1.6,twist:-.2,hp:-.35,sx0:.35,sz0:-.25,e0:-.15,sx1:-.5,sz1:.95,e1:-.7,tx0:-1.55,tz0:-.15,k0:2.0,tx1:.75,tz1:.1,k1:2.3});
  if(f.dashT>0)Object.assign(T,{lean:.7,roll:0,twist:0,sx0:1.1,sz0:.2,e0:-.3,sx1:1.1,sz1:-.2,e1:-.3,tx0:.6,k0:1.1,tx1:-.7,k1:.4,hp:-.4});
  if(f.guard)Object.assign(T,{lean:.12,hipY:.85,twist:0,sx0:-1.35,sz0:.75,e0:-2.15,sx1:-1.35,sz1:-.75,e1:-2.15,tx0:.4,k0:.6,tx1:-.4,k1:.6,hp:.15});
- if(f.cast>0&&f.spell){const k=1-f.cast/CAST;Object.assign(T,{lean:-.08,twist:-.8,hipY:.82,sx0:.55+k*.2,sz0:.45,e0:-1.7,sx1:.35,sz1:-.6,e1:-1.8,tx0:.3,tz0:-.4,k0:.6,tx1:-.3,tz1:.4,k1:.6,hp:.1})}
+ if(f.cast>0&&f.spell){const k=1-f.cast/castTime(f.spell);Object.assign(T,{lean:-.08,twist:-.8,hipY:.82,sx0:.55+k*.2,sz0:.45,e0:-1.7,sx1:.35,sz1:-.6,e1:-1.8,tx0:.3,tz0:-.4,k0:.6,tx1:-.3,tz1:.4,k1:.6,hp:.1})}
  if(f.relT>0||(SG&&(SG.a.o===f||SG.b.o===f))){const j=SG?Math.sin(t*60)*.05:0;Object.assign(T,{lean:.22+j,twist:.15,hipY:.84,sx0:-1.55+j,sz0:.28,e0:-.08,sx1:-1.55-j,sz1:-.28,e1:-.08,tx0:.55,tz0:-.3,k0:.5,tx1:-.45,tz1:.3,k1:.4,hp:0})}
   if(f.atk>=0){const Q=ATK[f.atk],pz=f.atk>=GA?1:Q.pz,u=f.atkT/Q.dur,h=Q.hitAt/Q.dur,w=h*.62,ext=u<w?-.4*Math.sin(u/w*Math.PI/2):u<h?-.4+1.4*Math.sin((u-w)/(h-w)*Math.PI/2):1-((u-h)/(1-h))**2;
   if(pz===0)Object.assign(T,{lean:.25,twist:-.35+.75*ext,sx0:-.65-.95*ext,sz0:.3-.2*ext,e0:-2.05+2*ext,tx0:.5,k0:.45,tx1:-.5,k1:.35});
@@ -4108,13 +4446,8 @@ function syncModel(M,f,o,t,dt){
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // Turn toward travel in a run and square up to act.
  const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
- const square=mode==='arena'&&!playerFighter(f)&&f.onG&&foesNear(f,300);
- // The rival cross-steps at low speed. A player turns into travel at any range.
- const run=mode==='arena'&&f.onG&&!busy&&hv>165;
  const bearing=Math.atan2(f.vx,f.vy),facing=Math.PI/2-f.face;
- const turn=run&&square?E3((hv-165)/65):0;
- const yT=(M.rig||playerFighter(f))&&!square&&!busy&&(hv>(playerFighter(f)?35:45)&&(f.onG||hv>120)||f.rollT>0)?bearing:
-  turn>0?lerpAng(facing,bearing,turn):facing;
+ const yT=!busy&&(hv>35&&(f.onG||hv>120)||f.rollT>0)?bearing:facing;
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
  const py=f.yaw,turnRate=whip?48:mode==='arena'?(busy?27:18):M.rig?(busy?20:11):14;
@@ -4157,15 +4490,18 @@ function syncModel(M,f,o,t,dt){
  const casting=f.cast>0&&f.spell;
  syncRechargeFX(M,f,t);
  if(!RM&&M.rig&&(M===models.P||M===models.A))strikeFX(M,f,dt);
- M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/CAST;r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=.2+k*1.4+i*.25;r.rotation.z=t*6}});
- const auraOn=f.recharging||casting||(SG&&(SG.a.o===f||SG.b.o===f));
+ M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/castTime(f.spell);r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=.2+k*1.4+i*.25;r.rotation.z=t*6}});
+ const auraOn=f.recharging||f.boundT>0||casting||(SG&&(SG.a.o===f||SG.b.o===f));
  M.aura.material.opacity+=((f.recharging?.23:auraOn?.55:0)-M.aura.material.opacity)*Math.min(1,dt*12);M.aura.visible=M.aura.material.opacity>.01;
  if(f.recharging){
   const wave=RM?0:Math.sin(t*5);
   M.aura.material.color.set('#53bdff');M.aura.scale.set(.78+wave*.06,.91,.78+wave*.06);
   M.aura.rotation.y=RM?0:t
+ }else if(f.boundT>0){
+  M.aura.material.color.set('#8bcfff');M.aura.scale.set(1.05,.45,1.05);
+  M.aura.rotation.y=RM?0:t*3
  }else if(auraOn){M.aura.material.color.set(casting?EL[f.spell.els[0]].c:M.glow);M.aura.scale.set(1+Math.sin(t*30)*.05,1+Math.sin(t*23)*.08,1+Math.sin(t*30)*.05);M.aura.rotation.y=t*3}
- M.orbs.forEach((o2,i)=>{o2.visible=M.root.visible&&i<f.q.length;if(o2.visible){const c=EL[f.q[i]].c;o2.material.color.set(c);o2.children[0].material.color.set(c);const a=t*3+i*Math.PI;o2.position.set(f.x*K+Math.cos(a)*.8,f.z*K+1.2+Math.sin(t*5+i)*.1,f.y*K+Math.sin(a)*.8)}});
+ M.orbs.forEach((o2,i)=>{o2.visible=M.root.visible&&i<f.q.length;if(o2.visible){const c=EL[f.q[i]].c;o2.material.color.set(c);o2.children[0].material.color.set(c);const a=t*3+i*2*Math.PI/f.q.length;o2.position.set(f.x*K+Math.cos(a)*.8,f.z*K+1.2+Math.sin(t*5+i)*.1,f.y*K+Math.sin(a)*.8)}});
  M.stars.forEach((s,i)=>{s.visible=mode!=='arena'&&f.stun>.3&&f.hp>0;const a=t*8+i*2.1;s.position.set(Math.cos(a)*.3,2.15,Math.sin(a)*.3)});
 }
 
@@ -4395,6 +4731,7 @@ function drawHUD(){
  for(const x of texts){const s=toScreen(x.x,x.y,x.h);if(!s.ok)continue;const u=1-x.t/x.m,pop=u<.12?1.4-u*3.3:1;hc.globalAlpha=clamp(x.t/x.m*2.5,0,1);outText(x.s,s.x,s.y,(x.big?32:26)*pop,x.c,'center',5)}
  hc.globalAlpha=1;
  if(partner()&&mode!=='arena')drawPartner();drawPing();
+ if(P.boundT>0)outText('Bound  '+P.boundT.toFixed(1)+'s',W/2,H-114,19,'#93e5ff','center',4);
  if(inRoyale())brHUD();else if(mode==='parkour')drawPK();else if(mode==='horde')drawHorde();else if(mode==='boss')drawBoss();else{
  duelHUD();
  // struggle meter
@@ -4413,7 +4750,7 @@ function drawHUD(){
  hc.fillStyle='#140a0b99';hc.fillRect(0,H-40,W,40);
  const by=H-15;hc.font='600 15px Barlow,sans-serif';hc.textAlign='left';let x=24;
  if(P.q.length){P.q.forEach(e=>{const w=hc.measureText(EL[e].n).width+16;hc.fillStyle=EL[e].c;hc.beginPath();hc.roundRect(x,by-14,w,22,11);hc.fill();hc.fillStyle='#140c06';hc.fillText(EL[e].n,x+8,by+2);x+=w+6});
-  const sp=spellOf(P.q);hc.fillStyle=P.mana>=sp.cost?'#ffffff':'#ff9a8a';hc.fillText(`→ ${sp.n} (${sp.cost})  L to cast`,x+4,by+2)}
+  const sp=spellOf(P.q);hc.fillStyle=P.mana>=sp.cost?'#ffffff':'#ff9a8a';hc.fillText(`→ ${sp.n} (${sp.cost})  ${padOn?'R2':'L'} to cast`,x+4,by+2)}
  else{hc.fillStyle='#e8dcc6';hc.fillText(inRoyale()?(
   padOn?'R3 lock · □ strike · △ heavy · ○ dodge · ✕ jump · R2 cast · R1 guard':
   'Tab lock · J strike · U heavy · Shift dodge · Space jump · L cast · K guard'
@@ -4436,7 +4773,7 @@ function drawHUD(){
   ['jump','Jump height (m)',2,8,.1,()=>jumpM(),v=>setJump(v,gMul),v=>v.toFixed(1)],
   ['grav','Gravity (floaty → snappy)',.5,2,.05,()=>gMul,v=>{const m=jumpM();gMul=v;setJump(m,v)},v=>'×'+v.toFixed(2)],
   ['air','Air control',.5,8,.1,()=>AIRC,v=>AIRC=v,v=>v.toFixed(1)],
-  ['footwork','Guard and rival footwork',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
+  ['footwork','Guard and attack footwork',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
   ['step','Duel step speed',190,450,5,()=>duelStepSpeed,v=>duelStepSpeed=v,v=>Math.round(v)],
   ['dash','Dash speed',300,1000,10,()=>DASHV,v=>DASHV=v,v=>Math.round(v)],
   ['dashcd','Dash cooldown (s)',.2,2,.05,()=>DASHCD,v=>DASHCD=v,v=>v.toFixed(2)],
@@ -4837,7 +5174,7 @@ function brInput(f,m){
  I.guard=!!m.guard;I.altHeld=!!m.altHeld;
  if(m.punch||m.alt){I.punch=!!m.punch;I.alt=!!m.alt}
  for(const k of ['cast','dash','jump'])if(m[k])I[k]=true;
- if((!I.cast||m.cast)&&Array.isArray(m.q)&&m.q.length<=2&&m.q.every(e=>ORDER.includes(e)))f.q=m.q.slice();
+ if((!I.cast||m.cast)&&Array.isArray(m.q)&&m.q.length<=3&&m.q.every(e=>ORDER.includes(e)))f.q=m.q.slice();
  f.lockSlot=Number.isInteger(m.target)?m.target:-1;
  if(m.shift&3)f.pendingStance=(f.pendingStance??exitStance(f))^(m.shift&3);
  if(m.charge){f.rechargePress??={pending:0}}else f.rechargePress=null;
