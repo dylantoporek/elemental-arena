@@ -15,15 +15,24 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 ## Duel movement
 
-With lock-on active, moving away from striking range blends the close guard into a low sprint. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Attacks, dodges and manual guard still use your combat stance. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
-Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 ## Magic charge
 
 Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recover magic and stamina at twice the normal rate. A full magic refill takes 12.5 seconds instead of 25. Stamina also starts recovering twice as soon after a move. Release to move, attack, guard or dodge again. A hit interrupts the charge. If you keep holding, it resumes when you recover.
 
 A quick tap still clears the spell queue. Holding preserves your queued elements.
+
+## Elemental interactions
+
+- Fire Tornado consumes Fire, Air and individual Air Bullets. Each contact boosts subsequent direct ticks by 15%, up to 45%. Tidal Wave cancels the tornado in a single slowing steam cloud.
+- A moving Tidal Wave takes one charge from Lightning, a Lightning wall, Discharge, Thunderhead or Chain Lightning. Either side can supply it. A charged crash deals eight extra damage. A wave that extinguishes Meteor deals half damage on remaining hits.
+- Ordinary Fire gains one Flare against an Air Bullets volley. The other bullets are consumed without multiplying damage, size or speed again. Sandstorm clears shots in its cone after both fighters release their casts. Meteor keeps traveling with 60% of its damage.
+- Meteor explodes once on a physical hit or Discharge interception. An Earth wall takes 14 damage and shields its far side from the blast and its fire. Water walls disappear with the Meteor in steam. Air walls fan it through. Fire and Lightning walls trigger a normal explosion. A canceled or expired Meteor leaves no fire.
+- Basic Fire and Water affect a 0.8 m patch. Glacier, Magma Wave and Quicksand share the regular ice, fire and mud rules. An active pit conducts at half shock damage. Fire dries it early, Water extends its life to at most 4.6 seconds, Earth hardens it and Glacier freezes it.
+- Casters take a quarter of their own floor fire damage, half their own electrical floor damage and half the slowdown from their own mud. Ice and steam affect everyone equally. The Colossus takes half terrain damage and has a two-second cooldown between ground shocks. Race uses temporary patches on individual platforms for up to two seconds.
 
 ## Duel strikes
 
@@ -48,7 +57,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
 6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
 
-Open **Feel tuning** below the game to adjust duel circling and step speeds, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
+Open **Feel tuning** below the game to adjust guard footwork, rival footwork and step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
 ## Run locally
 
@@ -65,6 +74,8 @@ node tests/combat.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
+
+Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises all 20 spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
 ## Playing together
 

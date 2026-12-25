@@ -217,7 +217,7 @@ const pk=(a,b)=>[a,b].sort().join('+');
 const REACT={};
 const addR=(a,b,n,f,d)=>REACT[pk(a,b)]={n,f,d,a,b};
 addR('water','fire','Steam','steam','Water flashes the fire into steam. A thick cloud swallows the area, slows anyone inside, then thins out.');
-addR('fire','air','Flare',null,'Air feeds the fire. It flares up and the fire spell breaks through bigger and hotter.');
+addR('fire','air','Flare',null,'Air feeds Fire once per shot. A volley cannot multiply the same flare.');
 addR('air','earth','Sandstorm','sand','Wind grinds the rock to sand. A swirling sandstorm slows anyone caught in it.');
 addR('earth','lightning','Grounded',null,'The rock earths the lightning: the bolt dives into the floor and scorches it. The rock keeps going.');
 addR('lightning','water','Shock','shock','Lightning surges through the water. Charged droplets rain down; any water already on the ground below is electrified.');
@@ -256,18 +256,18 @@ S['fire+fire'].ess={hit:1.3,rad:1.2};
 // combo casts (two different elements): each pair has its own move too
 const CMB=[['fire','earth','magma','Magma wave','A low wave of molten rock rolls along the ground, launching whoever it hits and leaving the ground burning behind it.'],
  ['fire','water','geyser','Geyser','The ground bubbles under your target, then a scalding column of steam blasts them into the air and leaves a steam cloud.'],
- ['fire','air','tornado','Fire tornado','A spinning column of flame drifts after your target, pulling in and burning anyone it catches.'],
+ ['fire','air','tornado','Fire tornado','Air, Air Bullets and Fire feed the vortex up to three times. Tidal Wave turns it to steam.'],
  ['fire','lightning','beam','Plasma beam','A quick charge, then a searing beam that pierces everyone in a line.'],
  ['water','air','glacier','Glacier','A line of ice crystals races along the ground, freezing whoever it touches and icing the floor.'],
  ['water','lightning','cloud','Thunderhead','A rain cloud gathers over your target and follows them, soaking them and calling down four lightning strikes. Soaked targets take more.'],
- ['water','earth','sink','Quicksand','A mud pit opens under your target and drags everything toward its middle, then leaves mud behind.'],
+ ['water','earth','sink','Quicksand','Pulls enemies into conductive mud. Water extends it, Fire dries it, Earth hardens it and Glacier freezes it.'],
  ['air','lightning','chain','Chain lightning','A bolt that leaps from enemy to enemy, hitting up to four.'],
- ['air','earth','sand','Sandstorm','A wide blast of sand at close range that hurls enemies back and scours away their spells.'],
+ ['air','earth','sand','Sandstorm','Hurls enemies back and clears shots in a cone. Weakens Meteor without stopping it.'],
  ['lightning','earth','magnet','Magnet pull','A magnetic tether that yanks your target right up to you, ready for a combo.']];
 for(const [a,b,h,n,d] of CMB)Object.assign(S[pk(a,b)],{heavy:h,n,d});
 // heavy casts (same element twice): each element has its own move instead of a bigger ball
-Object.assign(S['fire+fire'],{n:'Meteor',spd:215,r:24,dmg:20,heavy:'fire',d:'A huge, slow fireball that sinks as it flies and explodes on whatever it touches: a fighter, a wall, the ground. The blast hits everyone nearby and leaves the ground burning.'});
-Object.assign(S['water+water'],{n:'Tidal wave',heavy:'water',d:'A wall of water rolls out in front of you, carrying anyone it catches, then crashes down and floods the area.'});
+Object.assign(S['fire+fire'],{n:'Meteor',spd:215,r:24,dmg:20,heavy:'fire',d:'Explodes on impact and leaves fire. Earth walls shield the far side. Water walls turn to steam. Air walls fan it through.'});
+Object.assign(S['water+water'],{n:'Tidal wave',heavy:'water',d:'Carries enemies and floods the area. Lightning charges it once. Meteor weakens it. Fire Tornado turns it to steam.'});
 Object.assign(S['earth+earth'],{n:'Spike trail',heavy:'earth',d:'Five stone spikes burst from the ground one after another, each one chasing where your target is heading. Keep moving or get launched.'});
 Object.assign(S['lightning+lightning'],{n:'Discharge',heavy:'lightning',d:'Lightning streams out from you in every direction, shocking everything close by and shooting down nearby spells.'});
 Object.assign(S['air+air'],{n:'Air bullets',heavy:'air',d:'Three fast air bullets fired one after another at your target: 1, 2, 3.'});
@@ -687,14 +687,14 @@ function groveFade(dt){const cx=cam.position.x/K,cy=cam.position.z/K,dx=P.x-cx,d
  for(const T of GTREES){const u=clamp(((T.x-cx)*dx+(T.y-cy)*dy)/L2,0,1),ex=cx+dx*u-T.x,ey=cy+dy*u-T.y,hit=u>0&&u<.97&&Math.hypot(ex,ey)<T.r+70;
   const o=hit?.18:1;if(Math.abs(T.o-o)<.01)continue;T.o+=(o-T.o)*Math.min(1,dt*10);for(const m of T.mats){m.opacity=T.o;m.depthWrite=T.o>.9}}}
 function startParkour(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='parkour';solids=COURSE;course.visible=true;state='play';ov.hidden=true;introT=0;
+ if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='parkour';groundForMode();solids=COURSE;course.visible=true;state='play';ov.hidden=true;introT=0;
  for(const b of RACE.bolts)course.remove(b.m);RACE.bolts=[];RACE.sentries.forEach((S,i)=>{S.cd=1.5+i*.37;S.charge=0});
  Object.assign(pkS,{cp:RACE.start,t:0,run:false,done:false,falls:0,hits:0,fallT:0});
  toCheckpoint(true);P.mana=100;pkT=0;camHold=0;
  bigTxt('Race','#ffe08a',1.2);netStarted();
 }
 function toCheckpoint(quiet){const c=pkS.cp;if(!c)return;const g=RACE.seg[c.cp%RACE.seg.length];
- P.x=c.x+g.t[0]*40;P.y=c.y+g.t[1]*40;P.z=c.top;P.vx=P.vy=P.vz=0;P.onG=true;P.plat=c;P.hp=100;P.hpLag=100;P.stun=0;P.wall=null;P.mana=100;
+ P.x=c.x+g.t[0]*40;P.y=c.y+g.t[1]*40;P.z=c.top;P.vx=P.vy=P.vz=0;P.onG=true;P.plat=c;P.hp=100;P.hpLag=100;P.stun=P.burn=P.floorBurn=0;P.wall=null;P.mana=100;
  P.face=g.h;P.yaw=Math.atan2(Math.cos(g.h),Math.sin(g.h));cYaw=Math.atan2(-g.t[0],-g.t[1]);cPitch=.3;camInit=true;pkS.fallT=0;
  if(!quiet)shock(P.x,P.y,P.z+2,'#4ff0dd',1.6,true,.3)}
 function pkUpdate(dt){
@@ -703,7 +703,7 @@ function pkUpdate(dt){
  sentryUpdate(dt);
  // fell off the track, or knocked out: back to the last checkpoint
  if(pkS.fallT>0){pkS.fallT-=dt;if(pkS.fallT<=0)toCheckpoint()}
- else if(P.z<RACE.T-170||(P.onG&&P.z<RACE.T-40)){pkS.falls++;pkS.fallT=.45;txt(P.x,P.y,P.z+BODY+30,'Fell!','#ffffff',true)}
+ else if(P.hp<=0||P.z<RACE.T-170||(P.onG&&P.z<RACE.T-40)){pkS.falls++;pkS.fallT=.45;txt(P.x,P.y,P.z+BODY+30,'Fell!','#ffffff',true)}
  const s=P.onG&&P.plat;
  if(s&&s.cp&&s.cp===pkS.cp.cp+1){pkS.cp=s;txt(s.x,s.y,s.top+BODY+30,'Checkpoint '+s.cp+'/'+CPN,'#4ff0dd',true);shock(s.x,s.y,s.top+2,'#4ff0dd',2.4,true,.4)}
  if(s===RACE.start&&pkS.cp.cp===CPN&&!pkS.done){pkS.done=true;pkS.best=pkS.best==null?pkS.t:Math.min(pkS.best,pkS.t);bigTxt('Finish!','#ffe08a',2.2);burst(s.x,s.y,s.top+40,['#ffe08a','#ffffff','#4ff0dd'],80,360);shock(s.x,s.y,s.top+2,'#ffe08a',4,true,.6)}
@@ -926,7 +926,7 @@ function rigPick(f,spd){
  if(f.stun>0&&f.atk<0&&f.dashT<=0){if(mode!=='arena'&&(!f.onG||f.stun>.5))return['Death01',1.8,0,.06,'down'+f.hitN];return[f.hitN%2?'Hit_Head':'Hit_Chest',1.15,0,.05,'hit'+f.hitN]}
  if(f.atk===GA||f.atk===BA)return['Sword_Attack',f.atk===BA?.75:1,0,.08,'atk'+f.atkN,.1];
  if(f.recharging)return['Spell_Simple_Idle_Loop',.8,1,.1,'recharge'];
- if(stanceOn(f,spd))return['Punch_Enter',1,0,.15,'stance',.45];
+ if(stanceOn(f,spd))return['Punch_Enter',1,0,playerFighter(f)&&f.atk>=0?.055:.15,'stance',.45];
  if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
  if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/CAST,0,.08,'cast'];
  if(f.relT>0)return['Spell_Simple_Shoot',1.3,0,.05,'shoot'];
@@ -938,7 +938,7 @@ function rigPick(f,spd){
  if(f.land>0)return['Jump_Land',2.4,0,.06,'land'+f.landN,.25];
  if(f.guard)return['Punch_Enter',1.4,0,.08,'guard',.4];
  if(spd>35){if(spd<75)return['Walk_Loop',clamp(spd/45,.6,1.7),1,.2,'loco:w'];if(spd<150)return['Jog_Fwd_Loop',clamp(spd/105,.8,1.6),1,.2,'loco:j'];return['Sprint_Loop',clamp(spd/205,.8,1.45),1,.2,'loco:s']}
- return mode==='parkour'?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
+ return mode==='parkour'||playerFighter(f)?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
 }
 // Keep the authored running stride under a low, wind-swept upper body.
 function runningPose(M,f,dt,spd){
@@ -1168,7 +1168,7 @@ const ALLY_MODELS=ALLY_PAL.map(o=>{const M=makeFighter(o);M.root.visible=false;r
 const BOSS_PAL={body:'brute',bulk:1.3,hood:'#231a2c',skin:'#7d6a86',leather:'#2f2433',gi:'#2a2230',gi2:'#1a141e',hair:'#0e0b10',band:'#ffd04a',eye:'#ffcf3a',glow:'#ffd04a'};
 let BOSS_MODEL=(()=>{const M=makeFighter(BOSS_PAL);M.root.visible=false;M.root.scale.setScalar(2.1);return M})();
 function startBoss(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='boss';solids=GROVE;course.visible=false;grove.visible=true;ARENA_OBJS.forEach(o=>o.visible=false);gPlane.visible=gGlow.visible=false;
+ if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='boss';groundForMode();solids=GROVE;course.visible=false;grove.visible=true;ARENA_OBJS.forEach(o=>o.visible=false);
  state='play';ov.hidden=true;introT=0;
  P.x=0;P.y=320;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.36;camInit=true;camHold=0;
  allies=ALLY_MODELS.map((M,i)=>{const f=mk(['Ren','Sora'][i],ALLY_PAL[i].gi,i?130:-130,350);
@@ -1286,7 +1286,7 @@ function toggleLock(){
  else{tgt=null;const t=pickTarget();if(t){lockOn=true;tgt=t}}
 }
 function startHorde(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='horde';solids=[];course.visible=false;state='play';ov.hidden=true;introT=0;
+ if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='horde';groundForMode();solids=[];course.visible=false;state='play';ov.hidden=true;introT=0;
  P.x=0;P.y=60;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.3;camInit=true;lockOn=false;tgt=null;camHold=0;
  Object.assign(hz,{wave:0,kills:0,next:1.2});bigTxt('Survive','#ffe08a',1.2);netStarted();
 }
@@ -1504,13 +1504,15 @@ function fieldMesh(z){
  if(z.k==='ice'){const mat=toon('#7fd0f5',{transparent:true,opacity:.92,emissive:'#2a8ccc',emissiveIntensity:.4});for(let i=0;i<9;i++){const a=R_()*6.28,rr=Math.sqrt(R_())*z.r*K*.8,h=.4+R_()*.9,c=part(new THREE.ConeGeometry(.12+R_()*.1,h,5),mat,g,Math.cos(a)*rr,h/2,Math.sin(a)*rr,.02);c.rotation.set((R_()-.5)*.6,0,(R_()-.5)*.6);g.userData.spikes.push(c)}}
  if(z.k==='magma'||z.k==='mud'){const inner=new THREE.Mesh(new THREE.CircleGeometry(z.r*K*.6,32),new THREE.MeshBasicMaterial({map:softTex,color:z.k==='magma'?'#ffd060':'#3a2410',transparent:true,opacity:0,depthWrite:false,blending:z.k==='magma'?THREE.AdditiveBlending:THREE.NormalBlending}));inner.rotation.x=-Math.PI/2;inner.position.y=.005;g.add(inner);g.userData.inner=inner}
  scene.add(g);return g}
-function fieldTick(z,dt){const x=z.x*K,zz=z.y*K,R=z.r*K,fade=Math.min(1,z.t/.8),rnd=()=>{const a=R_()*6.28,r=Math.sqrt(R_())*R;return[x+Math.cos(a)*r,zz+Math.sin(a)*r]};
+function fieldTick(z,dt){
+ if(z.platform){z.x=z.platform.x+z.dx;z.y=z.platform.y+z.dy;z.mesh.position.set(z.x*K,z.platform.top*K+.03,z.y*K)}
+ const groundY=(z.platform?.top||0)*K,x=z.x*K,zz=z.y*K,R=z.r*K,fade=Math.min(1,z.t/.8),rnd=()=>{const a=R_()*6.28,r=Math.sqrt(R_())*R;return[x+Math.cos(a)*r,zz+Math.sin(a)*r]};
  z.acc=(z.acc||0)+dt;
  switch(z.k){
- case'steam':if(R_()<dt*10*fade){const[a,b]=rnd();puff({x:a,y:.3+R_()*1.2,z:b,vy:.25,s0:1.5,s1:3.2,life:2.2,a:.32*fade,c0:'#ffffff',drag:.5,hold:.4})}break;
- case'sand':if(R_()<dt*14*fade){const[a,b]=rnd();puff({x:a,y:.2+R_()*1.4,z:b,cx:x,cz:zz,orbit:2.2,vy:.1,s0:.6,s1:1.8,life:1.4,a:.4*fade,c0:'#e2bd80',drag:.5})}break;
- case'magma':if(R_()<dt*10){const[a,b]=rnd();puff({fl:1,x:a,y:.1,z:b,vy:.8,s0:.6,s1:.1,life:.5,a:.8,c0:'#ffb040',c1:'#ff2a08'})}if(R_()<dt*4){const[a,b]=rnd();puff({x:a,y:.3,z:b,vy:1,s0:.5,s1:1.8,life:1.5,a:.35,c0:'#2e2420',drag:.5})}break;
- case'ice':if(R_()<dt*5){const[a,b]=rnd();sparkW(a,.1,b,['#ffffff'],1,20)}break;
+ case'steam':if(R_()<dt*10*fade){const[a,b]=rnd();puff({x:a,y:groundY+.3+R_()*1.2,z:b,vy:.25,s0:1.5,s1:3.2,life:2.2,a:.32*fade,c0:'#ffffff',drag:.5,hold:.4})}break;
+ case'sand':if(R_()<dt*14*fade){const[a,b]=rnd();puff({x:a,y:groundY+.2+R_()*1.4,z:b,cx:x,cz:zz,orbit:2.2,vy:.1,s0:.6,s1:1.8,life:1.4,a:.4*fade,c0:'#e2bd80',drag:.5})}break;
+ case'magma':if(R_()<dt*10){const[a,b]=rnd();puff({fl:1,x:a,y:groundY+.1,z:b,vy:.8,s0:.6,s1:.1,life:.5,a:.8,c0:'#ffb040',c1:'#ff2a08'})}if(R_()<dt*4){const[a,b]=rnd();puff({x:a,y:groundY+.3,z:b,vy:1,s0:.5,s1:1.8,life:1.5,a:.35,c0:'#2e2420',drag:.5})}break;
+ case'ice':if(R_()<dt*5){const[a,b]=rnd();sparkW(a,groundY+.1,b,['#ffffff'],1,20)}break;
  case'shock':if(z.acc>.14){z.acc=0;const[a,b]=rnd(),[c,d]=rnd();v1.set(a,.08,b);v2.set(c,.08,d);bolt(v1,v2,'#9fd0ff',.03,.15,.3,5)}break;
  case'storm':if(z.acc>.4&&z.t>.3){z.acc=0;const[a,b]=rnd();v1.set(a+R_()-.5,3.7,b+R_()-.5);v2.set(a,0,b);bolt(v1,v2,'#fff4a0',.06,.25,.9,9);sparkW(a,.1,b,['#fff6a0'],8,200);decal('scorch',a,b,.3,2)}if(R_()<dt*8*fade){const[a,b]=rnd();deb('drop',a,3.4,b,0,-2,0,.6)}break;
  case'mud':if(R_()<dt*4){const[a,b]=rnd();puff({x:a,y:.1,z:b,vy:.3,s0:.15,s1:.4,life:.5,a:.8,c0:'#7a5532',drag:1})}break;
@@ -1565,58 +1567,101 @@ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)retur
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
 
 /* ================= ground essence: what strong moves leave on the floor ================= */
-// Only water and fire leave anything lasting, and only from moves strong enough (power ESSMIN+, or a move that says so with `ess`).
+// Only water and fire leave anything lasting, and basic impacts leave a small patch and strong ones cover a wider area.
 // Earth, air and lightning leave nothing of their own: they act on what's already there (earth churns water to mud and smothers
 // fire, air freezes water and fans fire, lightning runs through water). The floor is a grid; each cell reacts with its neighbours.
 // To add a new residue or reaction later: add a layer to GDEF and a rule in gStep. Moves set `ess` {hit, rad, trail} to override.
-const GC=15,GN=Math.ceil(AR*2/GC)+2,GH=GN*GC/2,GSZ=GN*GN,ESSMIN=18;
+const GC=15,ESSMIN=18;
+let GN=Math.ceil(AR*2/GC)+2,GH=GN*GC/2,GSZ=GN*GN;
 const GDEF={
- water:{n:'Water',decay:.06,cap:1.6,slow:.8,col:[46,128,236],a:.62,d:'Left by strong water moves; a Surge floods its whole path, and deep water spreads out. Soaks anyone standing in it, putting out burning but making lightning hit harder.'},
+ water:{n:'Water',decay:.06,cap:1.6,slow:.8,col:[46,128,236],a:.62,d:'Water leaves a small patch. Tidal Wave floods the crash site. Deep water spreads. Soaks anyone standing in it, putting out burning but making lightning hit harder.'},
  mud:{n:'Mud',decay:.05,cap:1.3,slow:.42,col:[86,56,28],a:.92,d:'Earth landing in water churns it to mud. Slows hard and still carries lightning.'},
  ice:{n:'Ice',decay:.08,cap:1.3,ice:1,col:[200,238,255],a:.88,d:'Air passing over water freezes it. Slippery. Fire melts it back to water.'},
- fire:{n:'Fire',decay:.16,cap:1.3,dps:9,col:[34,18,12],a:.8,d:'Left by strong fire moves (Greater fire, Magma, Plasma); the bigger the attack, the wider and longer it burns. Water puts it out in a burst of steam, earth smothers it, air fans it wider.'},
+ fire:{n:'Fire',decay:.16,cap:1.3,dps:9,col:[34,18,12],a:.8,d:'Left by Fire, Meteor and Magma Wave. The bigger the attack, the wider and longer it burns. Water puts it out in a burst of steam, earth smothers it, air fans it wider.'},
  charge:{n:'Charge',decay:3,wet:.5,cap:1.3,dps:14,d:'Lightning leaves nothing on dry ground. Hit water or mud with it, or fly it over them, and it runs through everything connected, shocking anyone standing in it until it fades. Jump to get clear.'}
 };
 const GL=Object.keys(GDEF),G={};for(const k of GL)G[k]=new Float32Array(GSZ);
-const gTmp=new Float32Array(GSZ),gIn=new Uint8Array(GSZ),gAct=[],gFL=[],gCL=[],gWL=[];
-for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=(i+.5)*GC-GH,y=(j+.5)*GC-GH;gIn[j*GN+i]=Math.hypot(x,y)<AR-6?1:0}
+let gTmp=new Float32Array(GSZ),gIn=new Uint8Array(GSZ);
+const gAct=[],gFL=[],gCL=[],gWL=[];
+const gOwner={},gSpreadOwner=[];
+for(const k of GL)gOwner[k]=[];
+// Keep the same tile resolution in the larger boss grove. Resize only
+// when switching between maps, never during a round.
+function groundForMode(){
+ gOn=mode!=='parkour';
+ const radius=mode==='boss'?BOUND.boss:AR;
+ const size=Math.ceil(radius*2/GC)+2;
+ gPlane.visible=gGlow.visible=gOn;
+ gPlane.position.y=mode==='boss'?.07:.02;
+ gGlow.position.y=gPlane.position.y+.01;
+ if(GN===size)return;
+ const scale=size/(Math.ceil(AR*2/GC)+2);
+ GN=size;GH=GN*GC/2;GSZ=GN*GN;NB=[1,-1,GN,-GN];
+ for(const k of GL)G[k]=new Float32Array(GSZ);
+ gTmp=new Float32Array(GSZ);gIn=new Uint8Array(GSZ);
+ gCv.width=gCv.height=gCv2.width=gCv2.height=GN;
+ gImg=gCx.createImageData(GN,GN);gImg2=gCx2.createImageData(GN,GN);
+ gBig.width=gBig.height=gBig2.width=gBig2.height=GN*6;
+ gTex.dispose();gTex2.dispose();
+ gPlane.scale.set(scale,scale,1);gGlow.scale.copy(gPlane.scale);
+ groundMask(radius);gDraw(true)
+}
+function groundMask(radius){
+for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const x=(i+.5)*GC-GH,y=(j+.5)*GC-GH;gIn[j*GN+i]=Math.hypot(x,y)<radius-6?1:0}
+}
+groundMask(AR);
 const gCell=(x,y)=>{const i=Math.floor((x+GH)/GC),j=Math.floor((y+GH)/GC);return i<0||j<0||i>=GN||j>=GN?-1:j*GN+i};
 const gAt=(k,x,y)=>{const c=gCell(x,y);return c<0?0:G[k][c]};
 let gOn=false,gAcc=0,gEv={},gLast={},gDirty=false;
-function gClear(){for(const k of GL)G[k].fill(0);gEv={};gLast={};gDirty=false;gFL.length=gCL.length=gWL.length=0;gDraw(true)}
-function gAdd(k,x,y,rad,amt){if(!gOn)return;const D=GDEF[k],r2=rad*rad,i0=Math.floor((x-rad+GH)/GC),i1=Math.floor((x+rad+GH)/GC),j0=Math.floor((y-rad+GH)/GC),j1=Math.floor((y+rad+GH)/GC);
- for(let j=Math.max(0,j0);j<=Math.min(GN-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GN-1,i1);i++){const c=j*GN+i;if(!gIn[c])continue;const cx=(i+.5)*GC-GH-x,cy=(j+.5)*GC-GH-y,d2=cx*cx+cy*cy;if(d2>r2)continue;
-  const v=amt*(1-.55*d2/r2);if(k==='charge'&&G.water[c]+G.mud[c]<.15)continue;G[k][c]=Math.min(D.cap,G[k][c]+v);gDirty=true}}
+function gClear(){gAcc=0;gSpreadOwner.length=0;for(const k of GL){G[k].fill(0);gOwner[k].length=0}gEv={};gLast={};gDirty=false;gFL.length=gCL.length=gWL.length=0;gDraw(true)}
+function gAdd(k,x,y,rad,amt,source=null,allow=null){
+ if(!gOn)return;
+ if(k==='ice'||k==='fire'||k==='water')pitContact(k,x,y,rad,source,allow);
+ const D=GDEF[k],r2=rad*rad,i0=Math.floor((x-rad+GH)/GC),i1=Math.floor((x+rad+GH)/GC),j0=Math.floor((y-rad+GH)/GC),j1=Math.floor((y+rad+GH)/GC);
+ for(let j=Math.max(0,j0);j<=Math.min(GN-1,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(GN-1,i1);i++){const c=j*GN+i;if(!gIn[c])continue;const cx=(i+.5)*GC-GH-x,cy=(j+.5)*GC-GH-y,d2=cx*cx+cy*cy;if(d2>r2||(allow&&!allow(x+cx,y+cy)))continue;
+  const v=amt*(1-.55*d2/r2);if(k==='charge'&&G.water[c]+G.mud[c]<.15)continue;gOwner[k][c]=source;G[k][c]=Math.min(D.cap,G[k][c]+v);gDirty=true}}
 // air sweeping over the floor: freezes water, fans fire wider, scatters loose charge
-function gSweep(x,y,rad,s){if(!gOn)return;const c0=gCell(x,y);if(c0<0)return;const ci=c0%GN,cj=(c0-ci)/GN,n=Math.ceil(rad/GC);
+function gSweep(x,y,rad,s){if(!gOn)return;const spread=new Map();const c0=gCell(x,y);if(c0<0)return;const ci=c0%GN,cj=(c0-ci)/GN,n=Math.ceil(rad/GC);
  for(let j=Math.max(0,cj-n);j<=Math.min(GN-1,cj+n);j++)for(let i=Math.max(0,ci-n);i<=Math.min(GN-1,ci+n);i++){const c=j*GN+i;if(!gIn[c])continue;
   const w=G.water[c];if(w>.05){const x2=Math.min(w,s*1.4);G.water[c]-=x2;G.ice[c]=Math.min(1.3,G.ice[c]+x2);gNote('ice',c,x2)}
-  if(G.fire[c]>.1){G.fire[c]=Math.min(1.3,G.fire[c]+s*.5);for(const q of[c+1,c-1,c+GN,c-GN])if(gIn[q]&&G.fire[q]<G.fire[c]*.6)G.fire[q]+=s*.35;gNote('fan',c,s)}
-  G.charge[c]*=Math.max(0,1-s*2)}}
+  if(G.fire[c]>.1){G.fire[c]=Math.min(1.3,G.fire[c]+s*.5);for(const q of[c+1,c-1,c+GN,c-GN])if(gIn[q]&&G.fire[q]<G.fire[c]*.6)spread.set(q,gOwner.fire[c]);gNote('fan',c,s)}
+  G.charge[c]*=Math.max(0,1-s*2)}
+ for(const [q,source] of spread){G.fire[q]=Math.min(1.3,G.fire[q]+s*.35);gOwner.fire[q]=source}
+}
 // earth landing: churns water to mud, smothers fire
-function gEarth(x,y,rad,s){const c0=gCell(x,y);if(c0<0)return;const ci=c0%GN,cj=(c0-ci)/GN,n=Math.ceil(rad/GC);
+function gEarth(x,y,rad,s,source){pitContact('earth',x,y,rad,source);const c0=gCell(x,y);if(c0<0)return;const ci=c0%GN,cj=(c0-ci)/GN,n=Math.ceil(rad/GC);
  for(let j=Math.max(0,cj-n);j<=Math.min(GN-1,cj+n);j++)for(let i=Math.max(0,ci-n);i<=Math.min(GN-1,ci+n);i++){const c=j*GN+i;if(!gIn[c])continue;
-  const w=G.water[c];if(w>.05){const x2=Math.min(w,s);G.water[c]-=x2;G.mud[c]=Math.min(1.3,G.mud[c]+x2);gNote('mud',c,x2)}
+  const w=G.water[c];if(w>.05){const x2=Math.min(w,s);G.water[c]-=x2;gOwner.mud[c]=source;G.mud[c]=Math.min(1.3,G.mud[c]+x2);gNote('mud',c,x2)}
   if(G.fire[c]>.05){G.fire[c]=Math.max(0,G.fire[c]-s*1.5);gNote('smother',c,s)}}}
 // what a spell does to the floor where it ends (hit, wall, clash)
-function residue(ps,x,y,k=1){if(!gOn)return;[x,y]=inside(x,y,12);let air=0;
+function residue(ps,x,y,k=1,midair=false){
+ if(mode==='parkour'&&!midair){
+  for(const p of ps){
+   if(p.sp===S.fire)addField('magma',x,y,p.o);
+   if(p.sp===S.water)for(const z of fields)if(z.k==='magma'&&Math.hypot(z.x-x,z.y-y)<z.r+24)z.t=0
+  }
+ }
+ if(!gOn)return;[x,y]=inside(x,y,12);let air=0;
  for(const p of ps){const e=p.sp.ess,rad=(p.r*2+p.dmg*1.7)*(e?.rad||1),strong=!!e||p.dmg>=ESSMIN,amt=(.45+p.dmg/26)*k*(e?.hit??1);
   for(const el of new Set(p.els)){
    if(el==='air')air=Math.max(air,rad);
-   else if(el==='earth')gEarth(x,y,rad,.4+p.dmg/30);
-   else if(el==='lightning')gAdd('charge',x,y,rad*1.2,1.2);        // only sticks where there's water or mud
-   else if(strong)gAdd(el,x,y,rad,amt)}}                            // water and fire, from strong moves only
+   else if(el==='earth')gEarth(x,y,rad,.4+p.dmg/30,p.o);
+   else if(el==='lightning')gAdd('charge',x,y,rad*1.2,1.2,p.o);        // only sticks where there's water or mud
+   else if(strong&&p.sp!==S.fire&&p.sp!==S.water)gAdd(el,x,y,rad,amt,p.o);
+   // Basic impacts mark a small patch. Losing a midair clash (k=.8)
+   // does not drop fresh water or fire on the fighters below.
+   else if(!midair&&(p.sp===S.fire||p.sp===S.water))gAdd(el,x,y,24,el==='water'?.82:.32,p.o)}}
  if(air)gSweep(x,y,air*1.1,.9)}
 // along the way: lightning and air act on the floor they pass over; a flood move (ess.trail) pours water along its path
 function trail(p,dt){if(!gOn||p.locked)return;const e=p.sp.ess,s=Math.hypot(p.vx,p.vy)*dt;
  for(const el of new Set(p.els)){
   if(el==='air'){if(p.h<90)gSweep(p.x,p.y,p.r*2.4,s*.004);continue}
-  if(el==='lightning'){const c=gCell(p.x,p.y);if(c>=0&&G.water[c]+G.mud[c]>.15&&p.h<90){G.charge[c]=Math.min(1.3,G.charge[c]+.9);if(Math.random()<dt*14){v1.set(p.x*K,p.h*K,p.y*K);v2.set(p.x*K,.05,p.y*K);bolt(v1,v2,'#bfe2ff',.03,.12,.5,5)}}continue}
-  if(e?.trail&&GDEF[el])gAdd(el,p.x,p.y,p.r*3.2,e.trail*s)}}
+  if(el==='lightning'){const c=gCell(p.x,p.y);if(c>=0&&G.water[c]+G.mud[c]>.15&&p.h<90){gOwner.charge[c]=p.o;G.charge[c]=Math.min(1.3,G.charge[c]+.9);if(Math.random()<dt*14){v1.set(p.x*K,p.h*K,p.y*K);v2.set(p.x*K,.05,p.y*K);bolt(v1,v2,'#bfe2ff',.03,.12,.5,5)}}continue}
+  if(e?.trail&&GDEF[el])gAdd(el,p.x,p.y,p.r*3.2,e.trail*s,p.o)}}
 function gNote(k,c,amt){gEv[k]=(gEv[k]||0)+amt;if(!gEv[k+'@'])gEv[k+'@']=c}
 const GMSG={steam:['Steam!','#e8f4ff',.6],mud:['Mud','#c08a50',.5],smother:['Smothered','#d0b090',.4],ice:['Frozen!','#bfe8ff',.5],shock:['Flood electrified!','#9fd0ff',2.5],fan:['Fanned!','#ffd8a0',.8],melt:['Melted','#bfe8ff',.4]};
 let gMsgT={};
-const NB=[1,-1,GN,-GN];
+let NB=[1,-1,GN,-GN];
 function gStep(dt){
  const W=G.water,F=G.fire,C=G.charge,M=G.mud,I=G.ice;
  gTmp.fill(0);gAct.length=gFL.length=gCL.length=gWL.length=0;
@@ -1627,30 +1672,61 @@ function gStep(dt){
   if(f>.05&&ic>.02){const x=Math.min(ic,f*1.5*dt);ic-=x;w+=x;gNote('melt',c,x)}                         // fire melts ice
   if(f>.1&&m>.02)m-=Math.min(m,.15*dt);                                                                 // fire bakes mud dry
   const wet=w+m;
-  if(ch>.05&&wet>.15){for(let k=0,q;k<4;k++)if((q=c+NB[k],gIn[q])&&W[q]+M[q]>.15){const v=ch*.9;if(gTmp[q]<v){if(C[q]<.1)gNote('shock',q,.02);gTmp[q]=v}}} // lightning runs through connected water
+  if(ch>.05&&wet>.15){for(let k=0,q;k<4;k++)if((q=c+NB[k],gIn[q])&&W[q]+M[q]>.15){const v=ch*.9;if(gTmp[q]<v){if(C[q]<.1)gNote('shock',q,.02);gTmp[q]=v;gSpreadOwner[q]=gOwner.charge[c]}}} // lightning runs through connected water
   ch-=(wet>.15?GDEF.charge.wet:GDEF.charge.decay)*dt;
   if(w>.7)for(let k=0,q;k<4;k++)if((q=c+NB[k],gIn[q])&&W[q]<w-.25){const x=(w-W[q])*.5*dt;w-=x;W[q]+=x}  // a flood spreads out
   W[c]=Math.max(0,w-GDEF.water.decay*dt*(f>0?2:1));F[c]=Math.max(0,f-GDEF.fire.decay*dt);
   C[c]=Math.max(0,ch);M[c]=Math.max(0,m-GDEF.mud.decay*dt);I[c]=Math.max(0,ic-GDEF.ice.decay*dt)}
- for(let c=0;c<GSZ;c++)if(gTmp[c]>C[c])C[c]=gTmp[c];
+ for(let c=0;c<GSZ;c++)if(gTmp[c]>C[c]){C[c]=gTmp[c];gOwner.charge[c]=gSpreadOwner[c]}
  for(const c of gAct){if(F[c]>.1)gFL.push(c);if(C[c]>.15)gCL.push(c);if(W[c]>.5)gWL.push(c)}
  for(const k in GMSG){const v=gEv[k]||0,c=gEv[k+'@'];gMsgT[k]=(gMsgT[k]||0)-dt;
   if(v>GMSG[k][2]&&gMsgT[k]<=0&&c!==undefined){const i=c%GN,j=(c-i)/GN;txt((i+.5)*GC-GH,(j+.5)*GC-GH,30,GMSG[k][0],GMSG[k][1]);gMsgT[k]=3.5}}
  gLast=gEv;gEv={}}
 // what the floor does to someone standing on it (not while airborne)
-function gFeel(f,dt){const c=gOn?gCell(f.x,f.y):-1;if(c<0)return{sm:1,ice:false};let sm=1;
- for(const k of['water','mud']){const v=G[k][c];if(v>.08)sm=Math.min(sm,1-(1-GDEF[k].slow)*Math.min(1,v/.5))}
- if(G.water[c]>.2||G.mud[c]>.3){f.wet=2;if(f.burn>0){f.burn=0;puff({x:f.x*K,y:f.z*K+1,z:f.y*K,vy:.6,s0:.6,s1:1.6,life:.8,a:.5,c0:'#ffffff',drag:.6})}}
- const fi=G.fire[c],ch=G.charge[c];
- if(fi>.12){dmgF(f,GDEF.fire.dps*Math.min(1,fi)*dt,null,true);f.burn=Math.max(f.burn,.5)}
- if(ch>.15){dmgF(f,GDEF.charge.dps*Math.min(1,ch)*(f.wet>0?1.3:1)*dt,null,true);f.zap=(f.zap||0)+dt*Math.min(1,ch);
-  if(f.zap>.55){f.zap=0;f.stun=Math.max(f.stun,.2);interrupt(f);sparkW(f.x*K,f.z*K+1,f.y*K,['#cfe8ff','#ffffff'],10,260);if(f===P||Math.random()<.3)txt(f.x,f.y,f.z+BODY+26,'Shocked!','#9fd0ff')}}
- return {sm,ice:G.ice[c]>.25}}
+function gFeel(f,dt){
+ if(!gOn||gCell(f.x,f.y)<0||f.z>12)return {sm:1,ice:false};
+ const gx=(f.x+GH)/GC-.5,gy=(f.y+GH)/GC-.5,i=Math.floor(gx),j=Math.floor(gy);
+ const u=gx-i,v=gy-j;
+ let water=0,mud=0,ice=0,fire=0,charge=0,rawCharge=0,slow=0,burnScale=0;
+ for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
+  if(i+dx<0||i+dx>=GN||j+dy<0||j+dy>=GN)continue;
+  const c=(j+dy)*GN+i+dx,w=(dx?u:1-u)*(dy?v:1-v);
+  water+=G.water[c]*w;mud+=G.mud[c]*w;ice+=G.ice[c]*w;
+  slow+=G.mud[c]*w*(gOwner.mud[c]===f?.5:1);
+  const part=G.fire[c]*w;
+  fire+=part;burnScale+=part*(gOwner.fire[c]===f?.25:1);
+  rawCharge+=G.charge[c]*w;
+  charge+=Math.min(1,G.charge[c])*w*(gOwner.charge[c]===f?.5:1)
+ }
+ let sm=1;
+ if(water>.08)sm=Math.min(sm,1-(1-GDEF.water.slow)*Math.min(1,water/.5));
+ if(mud>.08)sm=Math.min(sm,1-(1-GDEF.mud.slow)*Math.min(1,mud/.5)*slow/mud);
+ if(water>.2||mud>.3){f.wet=2;if(f.burn>0||f.floorBurn>0){
+  f.burn=f.floorBurn=0;puff({x:f.x*K,y:f.z*K+1,z:f.y*K,vy:.6,s0:.6,s1:1.6,life:.8,a:.5,c0:'#ffffff',drag:.6})}}
+ const resist=f.boss?.5:1;
+ if(fire>.12){
+  const scale=resist*burnScale/fire;
+  dmgF(f,GDEF.fire.dps*Math.min(1,fire)*scale*dt,null,true);
+  f.floorBurn=.5;f.floorBurnScale=scale
+ }
+ if(rawCharge>.15){
+  const trapped=heavies.some(h=>h.k==='sink'&&h.erupt&&!h.dead&&Math.hypot(f.x-h.x,f.y-h.y)<=h.R+rad(f));
+  const factor=resist*(trapped?.5:1);
+  dmgF(f,GDEF.charge.dps*charge*factor*(f.wet>0?1.3:1)*dt,null,true);
+  f.zap=(f.zap||0)+dt*charge*factor;
+  if(f.zap>.55&&!(f.shockCd>0)){
+   f.zap=0;f.shockCd=f.boss?2:.55;f.stun=Math.max(f.stun,f.boss?.12:.2);interrupt(f);
+   sparkW(f.x*K,f.z*K+1,f.y*K,['#cfe8ff','#ffffff'],10,260);
+   if(f===P||Math.random()<.3)txt(f.x,f.y,f.z+BODY+26,'Shocked!','#9fd0ff')
+  }
+ }else f.zap=0;
+ return {sm,ice:ice>.25}
+}
 // hazard felt at a point, for the AI to steer around
 const gHaz=(x,y)=>gOn?gAt('fire',x,y)+gAt('charge',x,y)*1.5:0;
 // drawing: one soft colour map for stains, one glowing map for fire and charge
-const gCv=document.createElement('canvas');gCv.width=gCv.height=GN;const gCx=gCv.getContext('2d'),gImg=gCx.createImageData(GN,GN);
-const gCv2=document.createElement('canvas');gCv2.width=gCv2.height=GN;const gCx2=gCv2.getContext('2d'),gImg2=gCx2.createImageData(GN,GN);
+const gCv=document.createElement('canvas');gCv.width=gCv.height=GN;const gCx=gCv.getContext('2d');let gImg=gCx.createImageData(GN,GN);
+const gCv2=document.createElement('canvas');gCv2.width=gCv2.height=GN;const gCx2=gCv2.getContext('2d');let gImg2=gCx2.createImageData(GN,GN);
 const gBig=document.createElement('canvas');gBig.width=gBig.height=GN*6;const gBx=gBig.getContext('2d');
 const gBig2=document.createElement('canvas');gBig2.width=gBig2.height=GN*6;const gBx2=gBig2.getContext('2d');
 const gTex=new THREE.CanvasTexture(gBig),gTex2=new THREE.CanvasTexture(gBig2);
@@ -1687,6 +1763,7 @@ function gUpdate(dt,t){if(!gOn){gPlane.visible=gGlow.visible=false;return}if(!gD
 document.getElementById('ground').innerHTML=Object.values(GDEF).map(g=>`<div class="card"><h3>${g.n}</h3><p>${g.d}</p></div>`).join('');
 /* ================= game flow ================= */
 function clearWorld(){
+ sandSweeps.length=0;
  gClear();
  for(const p of proj)projDispose(p);clearHeavies();
  for(const q of puffs){q.s.visible=false;q.pool.push(q.s)}puffs=[];for(const d of debris)scene.remove(d.o);debris=[];for(const d of decals)disposeDecal(d);decals=[];for(const x of bolts){scene.remove(x.B.g);x.B.mo.dispose();x.B.mi.dispose()}bolts=[];
@@ -1703,7 +1780,7 @@ function reset(){
  for(const M of [models.P,models.A]){M.ft=M.sb=M.flow=null;M.stw=M.rush=M.soleLift=0}
  for(const k in keys)keys[k]=false;
 }
-function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';lockOn=true;
+function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
  if(!NET.on){P.y=training()?16:55;A.y=-P.y}
  P.face=-Math.PI/2;A.face=Math.PI/2;camInit=true;camHold=0;solids=[];course.visible=false;state='play';ov.hidden=true;introT=training()?0:1.15;netStarted()}
 
@@ -1838,7 +1915,7 @@ function bindMP(){const box=document.getElementById('mp');if(!box)return;box.par
  const lb=document.getElementById('mpleave');if(lb)lb.onclick=netLeave;
  // the guest doesn't pick modes
  const g=NET.rm&&!NET.host;for(const id of['go','hdgo','pkgo','bfgo']){const b=document.getElementById(id);if(b)b.disabled=g}}
-function showMenu(){reset();mode='arena';course.visible=false;solids=[];menuPose();state='menu';ovBody.innerHTML=menuHTML;ov.hidden=false;bindMenu()}
+function showMenu(){reset();mode='arena';groundForMode();course.visible=false;solids=[];menuPose();state='menu';ovBody.innerHTML=menuHTML;ov.hidden=false;bindMenu()}
 function bindMenu(){
  ovBody.querySelectorAll('[data-style]').forEach(b=>{
   b.classList.toggle('on',b.dataset.style===style);
@@ -1925,8 +2002,22 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 /* ================= effects ================= */
 function burst(x,y,h,cols,n,sp,up=.3,grav=1){for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*7,s=sp*(.3+Math.random());parts.push({x,y,h,vx:Math.cos(a)*s,vy:Math.sin(a)*s,vh:(Math.random()-up)*sp,t:.45+Math.random()*.45,m:.9,c:C3(cols[i%cols.length]),g:grav})}}
 function txt(x,y,h,s,c,bg){texts.push({x,y,h,s,c,t:bg?1.3:.85,m:bg?1.3:.85,big:bg})}
-function inside(x,y,m){const d=Math.hypot(x,y),lim=(mode==='boss'?BOUND.boss:AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
-function addField(k,x,y){[x,y]=inside(x,y,25);const F=FIELD[k],z={k,x,y,r:F.r,t:F.t,m:F.t};z.mesh=fieldMesh(z);fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
+function inside(x,y,m){if(mode==='parkour')return[x,y];const d=Math.hypot(x,y),lim=(mode==='boss'?BOUND.boss:AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
+// Use a single ground representation. Material zones retain their
+// timer-based implementation on maps without a terrain grid.
+const TILE_DEPOSITS={mud:['mud',.62],ice:['ice',.65],magma:['fire',.82]};
+function addField(k,x,y,source=null){
+ [x,y]=inside(x,y,25);const F=FIELD[k],tile=TILE_DEPOSITS[k];
+ if(gOn&&tile){gAdd(tile[0],x,y,F.r,tile[1],source);return}
+ const z={k,x,y,r:F.r,t:F.t,m:F.t};
+ z.o=source;
+ if(mode==='parkour'){
+  const floor=COURSE.filter(s=>!s.wallRef&&inFoot(s,x,y,0)).sort((a,b)=>b.top-a.top)[0];
+  if(!floor)return;
+  z.platform=floor;z.dx=x-floor.x;z.dy=y-floor.y;z.t=z.m=Math.min(2,F.t)
+ }
+ z.mesh=fieldMesh(z);if(z.platform)z.mesh.position.y=z.platform.top*K+.03;
+ fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
 function dmgF(f,d,src,quiet){if(!quiet)f.recharging=false;if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){f.hurt=.2;f.hitN=(f.hitN||0)+1;if(mode!=='arena'||!src||src.atk<0)txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
 function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt(f.x,f.y,f.z+BODY+40,'Interrupted!','#ffd27a',true);if(by)by.st.intr++}}
 function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,12);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
@@ -2270,7 +2361,7 @@ function startStrike(f,id,s,alt){const Q=STR[id];
 const atkU=f=>f.atk>=0&&f.atk<STR.length?f.atkT/STR[f.atk].dur:-1;
 const ducking=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].duck;return !!w&&u>=w[0]&&u<=w[1]};
 const hopping=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].hop;return !!w&&u>=w[0]&&u<=w[1]};
-// near an enemy: the dodge is a quick step instead of a roll, and walking slows to a guarded shuffle
+// Distance still selects the close evade, independently of the running pose.
 function foesNear(f,r){if(mode==='parkour')return false;if(mode==='arena'){const o=f===P?A:P;return Math.hypot(o.x-f.x,o.y-f.y)<r}
  for(const e of enemiesOf(f))if(e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR)<r)return true;return false}
 
@@ -2321,7 +2412,11 @@ function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefi
  if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*E3(t)}
  if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
-function stanceOn(f,spd){return striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
+// Lock-on still aims inputs and attacks. Only explicit combat actions
+// engage a player's fighting pose. AI retains its existing spacing.
+const playerFighter=f=>f===P||(f===A&&NET.on);
+const freeStride=f=>playerFighter(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
+function stanceOn(f,spd){return !freeStride(f)&&striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
  (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0&&(f.land<=.07||f.guard)))}
 let STEPV=130; // above this speed the walk/jog clips take over the legs
 const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
@@ -2344,7 +2439,10 @@ function strikePoseTime(f,Q){
 function stanceBody(M,f,dt,spd){
  M.pivot.position.x=M.pivot.position.z=0;
  const on=stanceOn(f,spd);
- M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*(on?20:14)));
+ // The former automatic guard preloaded the strike pose. Blend from
+ // relaxed travel during the wind-up so even a short elbow lands on time.
+ const rate=on?(playerFighter(f)&&f.atk>=0?54:20):14;
+ M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*rate));
  const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
  const b=M.bones,Q=STR[f.atk],u=Q?strikePoseTime(f,Q):0;
  // Gameplay commits the next stance on contact. Transfer weight visually
@@ -2542,11 +2640,11 @@ function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=
  }
  let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(ATK[s].spin||ATK[s].pz===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
-// Duel footwork blends continuously from guard range into an open run.
+// Only guarding, committed actions and the rival use the shorter close stride.
 // A soft stick still walks. Reversals bite harder than the initial takeoff.
 function duelMove(f,o,mx,my,m,ground,ice,sm,dt){
  const locked=f!==P||lockOn, gap=Math.hypot(f.x-o.x,f.y-o.y);
- const open=locked?E3((gap-32)/122):1;
+ const open=locked&&!freeStride(f)?E3((gap-32)/122):1;
  const stride=duelFootwork*1.18;
  const free=1.18+(f.runT>.6?.16:0);
  const pace=ground?stride+(free-stride)*open:1.12;
@@ -2583,14 +2681,20 @@ function upd(f,o,dt,free){
    f.face=Math.atan2(o.y-f.y,o.x-f.x)
   }
  }
- for(const k of['punchCd','pressureT','dashCd','dashT','stun','slow','burn','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
+ for(const k of['punchCd','pressureT','dashCd','dashT','stun','slow','burn','floorBurn','shockCd','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd'])f[k]=Math.max(0,(f[k]||0)-dt);
  recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,duel=mode==='arena';
- const close=duel&&ground&&(f!==P||lockOn)&&foesNear(f,300);
- if(f.burn>0){dmgF(f,5*dt,null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
+ const close=duel&&ground&&!playerFighter(f)&&foesNear(f,300);
+ if(f.burn>0||f.floorBurn>0){dmgF(f,5*dt*(f.burn>0?1:f.floorBurnScale),null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
  let sm=1,ice=false;
- if(ground&&!spellSafe(f))for(const z of fields){if(Math.hypot(f.x-z.x,f.y-z.y)<z.r){const F=FIELD[z.k];if(F.slow)sm=Math.min(sm,F.slow);if(F.dps)dmgF(f,F.dps*dt,null,true);if(F.ice)ice=true}}
+ if(ground&&!spellSafe(f))for(const z of fields){
+  if(z.t<=0||z.platform&&f.plat!==z.platform||Math.hypot(f.x-z.x,f.y-z.y)>=z.r)continue;
+  const F=FIELD[z.k];
+  if(F.slow)sm=Math.min(sm,z.k==='mud'&&z.o===f?(1+F.slow)/2:F.slow);
+  if(F.dps)dmgF(f,F.dps*dt*(z.o===f?.25:1),null,true);
+  if(F.ice)ice=true
+ }
  if(ground&&!spellSafe(f)){const g=gFeel(f,dt);sm=Math.min(sm,g.sm);if(g.ice)ice=true}
  const I=f.ctl;
  if(!free||f.hp<=0){I.mx=I.my=0;I.punch=I.alt=I.altHeld=I.cast=I.dash=I.jump=I.guard=false}
@@ -2634,7 +2738,7 @@ function upd(f,o,dt,free){
   if(f.dashT<=0&&!f.wall){
    if(duel)duelMove(f,o,mx,my,m,ground,ice,sm,dt);
    else{
-    const shuffle=striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
+    const shuffle=!freeStride(f)&&striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
     const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(shuffle?SHUF:1);
     const a=!ground?AIRC:ice?2.2:10.5;
     f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)
@@ -2839,7 +2943,7 @@ function wallReact(w,p,through){
  if((k==='water'&&e==='fire')||(k==='fire'&&e==='water')){wallSplash(w,p,{r:95,dmg:Math.max(5,D*.35),label:'Scalded!',col:'#ffffff'});addField('steam',p.x,p.y);return}
  if(k==='fire'&&e==='air'){wallSplash(w,p,{line:true,r:60,dmg:Math.max(5,D*.3),burn:1.4,label:'Flare-up!',col:'#ff7a2e'});
   for(let i=0;i<16&&parts.length<MAXP;i++)parts.push({x:w.x-w.ny*(Math.random()-.5)*WLEN,y:w.y+w.nx*(Math.random()-.5)*WLEN,h:w.base+Math.random()*w.h,vx:(Math.random()-.5)*400,vy:(Math.random()-.5)*400,vh:120,t:.5,m:.5,c:C3('#ff7a2e'),g:0});return}
- if(k==='air'&&e==='fire'){p.dmg*=2;p.pw*=2;p.sc=(p.sc||1)*1.3;txt(p.x,p.y,p.h+40,'Fanned!','#ff7a2e',true);return} // feeds the fire: it comes through stronger
+ if(k==='air'&&e==='fire'){fanFire(p);return} // feeds the fire: it comes through stronger
  if(k==='earth'&&e==='air'){wallSplash(w,p,{r:90,dmg:Math.max(5,D*.35),label:'Shrapnel!',col:'#c9a27e'});return}
  if(k==='lightning'&&e==='earth'){wallSplash(w,p,{line:true,r:55,dmg:Math.max(5,D*.3),stun:.3,label:'Discharge!',col:'#ffe03a'});return}
  // anything else that splashes against your wall: a little of it reaches whoever is pressed up close
@@ -2847,9 +2951,23 @@ function wallReact(w,p,through){
 }
 // a spell meets a wall: what happens depends on both elements. returns true if the spell is stopped
 function wallVsSpell(w,p){
+ if(p.blast){
+  if(w.el==='water'){
+   w.quiet=true;w.hp=0;w.t=w.life;w.gone=true;
+   addField('steam',p.x,p.y);
+   steamCloud(W3(p.x,p.y,p.h),1);txt(p.x,p.y,p.h+45,'Steam!','#edfaff',true);
+   return true
+  }
+  if(w.el==='air'){
+   wallDamage(w,Math.max(30,p.pw*2.2));
+   fanFire(p);return false
+  }
+  p.impactWall=w;
+  fireBlast(p);return true
+ }
  const e=p.els[0],c=EL[w.el].c;
  if(BEATS[e]===w.el){wallDamage(w,Math.max(30,p.pw*2.2));p.dmg*=.6;p.pw*=.6;
-  if(w.el==='water'){txt(w.x,w.y,w.base+w.h+20,'Conducted!','#ffe03a',true);gAdd('water',w.x,w.y,60,.6);gAdd('charge',w.x,w.y,90,1)}
+  if(w.el==='water'){txt(w.x,w.y,w.base+w.h+20,'Conducted!','#ffe03a',true);gAdd('water',w.x,w.y,60,.6);gAdd('charge',w.x,w.y,90,1,p.o)}
   if(w.el==='fire'){for(let i=0;i<10;i++)puff({x:p.x*K,y:p.h*K,z:p.y*K,vy:1.4,s0:.8,s1:2.6,life:1.3,a:.55,c0:'#ffffff',drag:.8})}
   wallReact(w,p,true);burst(p.x,p.y,p.h,[c,EL[e].c,'#ffffff'],24,260);return false}
  if(w.el==='air'){ // turned around at whoever cast it
@@ -2879,7 +2997,7 @@ function wallUpdate(dt){
   if(w.t>end&&!w.gone){w.gone=true;if(w.solid)solids.splice(solids.indexOf(w.solid),1);
    // strong elements leave their mark when the wall drops
    if(w.el==='water'&&!w.quiet)for(let i=-2;i<=2;i++)gAdd('water',w.x-w.ny*i*40,w.y+w.nx*i*40,55,.8);
-   if(w.el==='fire'&&!w.quiet)for(let i=-2;i<=2;i++)gAdd('fire',w.x-w.ny*i*40,w.y+w.nx*i*40,45,.7)}
+   if(w.el==='fire'&&!w.quiet)for(let i=-2;i<=2;i++)gAdd('fire',w.x-w.ny*i*40,w.y+w.nx*i*40,45,.7,w.o)}
   if(w.solid)w.solid.top=w.base+w.h*w.up;
   // look
   const ov=1-w.up*(w.up<1&&w.t<1?.0:0);w.inner.scale.set(1,Math.max(.01,w.up),1);
@@ -2893,7 +3011,8 @@ function wallUpdate(dt){
   if(w.gone)continue;
   // spells
   // walls take no sides: your own spells hit your own wall the same way
-  for(const p of proj){if(p.dead||p.locked||!wallTouch(w,p.x,p.y,p.h,p.r*.5))continue;if(p.wHit===w)continue;p.wHit=w;if(wallVsSpell(w,p)){p.dead=true;residue([p],p.x,p.y,.6)}}
+  for(const p of proj){if(p.dead||p.locked||!wallTouch(w,p.x,p.y,p.h,p.r*.5))continue;if(p.wHit===w)continue;p.wHit=w;if(wallVsSpell(w,p)){p.dead=true;if(!p.blast)residue([p],p.x,p.y,.6);if(w.quiet&&w.hp<=0)break}}
+  if(w.quiet&&w.hp<=0)continue;
   // bodies crossing a see-through wall
   if(w.el==='earth')continue;
   for(const f of FIGHTERS()){if(team(f)===team(w.o)||f.hp<=0)continue;const[lx,ly]=wLoc(w,f.x,f.y);
@@ -2980,7 +3099,7 @@ HK.magma=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
    if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,17);t.burn=Math.max(t.burn,2.5);
     if(!t.guard&&!t.boss){t.vx+=ca*380;t.vy+=sa*380;t.vz=Math.max(t.vz,300);t.onG=false}if(!t.guard){t.stun=Math.max(t.stun,.5);interrupt(t,f)}
     burst(t.x,t.y,t.z+20,['#ff6a1f','#ffd04a','#3a2218'],24,300);txt(t.x,t.y,t.z+BODY+40,'Scorched!','#ff7a2e',true);impact(.5)}}
-  if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;H.side=-(H.side||-1);const k=.3*H.side;addField('magma',H.x-ca*26-sa*k*H.wd,H.y-sa*26+ca*k*H.wd)}
+  if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;addField('magma',H.x-ca*26,H.y-sa*26,f)}
   for(const w of walls){if(w.gone||w.up<.5||w.o===f)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
    if(w.el==='water'){addField('steam',H.x,H.y);wallDamage(w,999);txt(H.x,H.y,90,'Hiss!','#eaf6ff',true)}else wallDamage(w,30);H.crash=0;break}}
   if(Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20&&mode!=='parkour'||H.d>=H.len)H.crash=0;
@@ -3016,10 +3135,10 @@ HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.at
  const R=48,fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):clamp(H.t/.2,0,1);H.tick-=dt;
  for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130||spellSafe(t))continue;
   if(!t.boss&&!t.guard){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;t.vz=Math.max(t.vz,90)}
-  if(H.tick<=0){cDmg(f,t,5);t.burn=Math.max(t.burn,1.5);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
+  if(H.tick<=0){cDmg(f,t,5*(1+(H.feed||0)*TORNADO_FEED_GAIN));t.burn=Math.max(t.burn,1.5);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
  if(H.tick<=0)H.tick=.24;
  for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&w.el==='water'&&wallTouch(w,H.x,H.y,30,R)){addField('steam',H.x,H.y);txt(H.x,H.y,90,'Snuffed!','#eaf6ff',true);H.t=H.life}
- H.m.position.copy(W3(H.x,H.y,H.z));H.rings.forEach((c,i)=>{c.rotation.y+=dt*(8+i*2.5)*(i%2?-1:1);c.position.x=Math.sin(H.t*6+i)*3*K*i;c.scale.setScalar(Math.max(.01,fade));c.material.opacity=.78*fade});
+ H.m.position.copy(W3(H.x,H.y,H.z));H.rings.forEach((c,i)=>{c.rotation.y+=dt*(8+i*2.5)*(i%2?-1:1);c.position.x=Math.sin(H.t*6+i)*3*K*i;c.scale.set(Math.max(.01,fade)*(1+(H.feed||0)*.08),Math.max(.01,fade),Math.max(.01,fade)*(1+(H.feed||0)*.08));c.material.opacity=.78*fade});
  if(Math.random()<.9)burst(H.x,H.y,H.z+10+Math.random()*100,['#ff6a1f','#ffd04a','#ffffff'],3,170,.9);if(H.t>=H.life)killH(H)};
 
 // FIRE+LIGHTNING, Plasma beam: a short charge, then a searing beam that pierces everyone in its line
@@ -3046,7 +3165,7 @@ HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
   if(H.d-H.lastC>20){H.lastC=H.d;for(let j=0;j<2;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(1,1,5),toon(j?'#e8f8ff':'#9fdcff',{transparent:true,opacity:.92}));const lat=(Math.random()-.5)*44,hgt=26+Math.random()*34;
    c.position.copy(W3(H.x-sa*lat,H.y+ca*lat,H.z));c.rotation.set((Math.random()-.5)*.7,Math.random()*3,(Math.random()-.5)*.7);c.userData={h:hgt,w:7+Math.random()*6,u:0};c.scale.set(.01,.01,.01);H.m.add(c);H.cr.push(c)}
    burst(H.x,H.y,H.z+8,['#e8f8ff','#9fdcff'],4,150,.6)}
-  if(H.d-H.lastF>80){H.lastF=H.d;addField('ice',H.x,H.y)}
+  if(H.d-H.lastF>80){H.lastF=H.d;addField('ice',H.x,H.y,f)}
   for(const t of enemiesOf(f)){if(H.hit.has(t))continue;if(Math.hypot(t.x-H.x,t.y-H.y)>34+rad(t)||t.z-H.z>70)continue;H.hit.add(t);if(dodged(t))continue;
    cDmg(f,t,12);t.stun=Math.max(t.stun,t.boss?.3:t.guard?.4:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
  else H.hold+=dt;
@@ -3064,41 +3183,93 @@ HK.cloud=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const dx=T.x-H.x,dy=
  if(!H.pend&&H.n<4&&H.t>=H.next){const px=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.x+T.vx*.2:H.x,py=T&&Math.hypot(T.x-H.x,T.y-H.y)<120?T.y+T.vy*.2:H.y;
   const ring=new THREE.Mesh(new THREE.RingGeometry(.6,1,28),glowM('#ffe83a',.0,true));ring.rotation.x=-Math.PI/2;ring.position.copy(W3(px,py,H.z+1.5));ring.scale.setScalar(44*K);scene.add(ring);H.pend={x:px,y:py,t:0,ring}}
  if(H.pend){const P2=H.pend;P2.t+=dt;P2.ring.material.opacity=Math.min(.9,P2.t*4);if(P2.t>=.3){scene.remove(P2.ring);disposeObj(P2.ring);H.pend=null;H.n++;H.next=H.t+.62;
+  electricContact(f,P2.x,P2.y,H.z,44,220);
   for(let i=0;i<3;i++)bolt(W3(P2.x+(Math.random()-.5)*30,P2.y+(Math.random()-.5)*30,ch),W3(P2.x,P2.y,H.z+2),i?'#ffe83a':'#ffffff',.07,.28,.9,12);
   for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?1.4:1;cDmg(f,t,8*wet);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
   shock(P2.x,P2.y,3,'#ffe83a',2.2,true,.3);impact(.45)}}
  if(H.t>=H.life&&!H.pend)killH(H)};
 
 // WATER+EARTH, Quicksand: a mud pit opens under the target and drags everything toward its middle
+function pitContact(k,x,y,r,source,allow){
+ for(const h of heavies){
+  if(h.k!=='sink'||h.dead||!h.erupt||Math.hypot(x-h.x,y-h.y)>r+h.R||allow&&!allow(h.x,h.y))continue;
+  if(k==='water'){
+   if(h.life<4.6)txt(h.x,h.y,h.z+55,'Deepened','#7ecaff');
+   h.drying=false;h.life=Math.min(4.6,h.life+.6);continue
+  }
+  if(k==='fire'){if(!h.drying)txt(h.x,h.y,h.z+55,'Drying','#ffb776');h.drying=true;continue}
+  if(k!=='earth'&&k!=='ice')continue;
+  killH(h);
+  clearPitMud(h);
+  if(k==='ice')gAdd('ice',h.x,h.y,h.R,.9,source);
+  txt(h.x,h.y,h.z+50,k==='ice'?'Frozen!':'Hardened!',k==='ice'?'#acf1ff':'#e6cc95')
+ }
+}
+function clearPitMud(h){
+  for(let c=0;c<GSZ;c++){
+   const dx=(c%GN+.5)*GC-GH-h.x,dy=(Math.floor(c/GN)+.5)*GC-GH-h.y;
+   if(dx*dx+dy*dy<=h.R*h.R){G.mud[c]=0;G.charge[c]=0}
+  }
+}
 HEAVY.sink=(f,o,sp)=>{const [x,y]=aimPoint(f,o,280,.3),t=tgtOf(f,o),z=t&&t.onG?t.z:gzOf(f),m=new THREE.Group();
  const disc=new THREE.Mesh(new THREE.CircleGeometry(1,36),new THREE.MeshToonMaterial({color:'#5a3c22',gradientMap:gm,transparent:true,opacity:.95}));disc.rotation.x=-Math.PI/2;m.add(disc);
  const sw=new THREE.Mesh(new THREE.RingGeometry(.35,.5,36,1,0,4.4),glowM('#8a6440',.9));sw.rotation.x=-Math.PI/2;sw.position.y=.02;m.add(sw);
  const sw2=sw.clone();sw2.material=sw.material.clone();sw2.scale.setScalar(1.6);m.add(sw2);
  m.position.copy(W3(x,y,z+1.2));addH({k:'sink',o:f,x,y,z,t:0,life:3.4,R:90,m,disc,sw,sw2});castFX(f,'#8a6440')};
-HK.sink=(H,f,dt)=>{const grow=clamp(H.t/.18,0,1),fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):1,R=H.R*grow;H.disc.scale.setScalar(Math.max(.01,R*K*fade));H.sw.scale.setScalar(Math.max(.01,R*K*fade));H.sw2.scale.setScalar(Math.max(.01,R*K*.6*fade));H.sw.rotation.z+=dt*2.2;H.sw2.rotation.z-=dt*3.1;
- if(!H.erupt&&H.t>=.18){H.erupt=true;for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,8);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
+HK.sink=(H,f,dt)=>{
+ if(H.drying)H.life=Math.max(H.t,H.life-dt);
+ const grow=clamp(H.t/.18,0,1),fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):1,R=H.R*grow;H.disc.material.opacity=gAt('charge',H.x,H.y)>.15?.45:.95;
+ H.disc.scale.setScalar(Math.max(.01,R*K*fade));H.sw.scale.setScalar(Math.max(.01,R*K*fade));H.sw2.scale.setScalar(Math.max(.01,R*K*.6*fade));H.sw.rotation.z+=dt*2.2;H.sw2.rotation.z-=dt*3.1;
+ if(!H.erupt&&H.t>=.18){H.erupt=true;
+  gAdd('mud',H.x,H.y,H.R,.72,f);
+  if(gAt('fire',H.x,H.y)>.1)H.drying=true;
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,8);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
  if(H.erupt)for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>24||spellSafe(t))continue;t.slow=Math.max(t.slow||0,.4);
   if(!t.boss){const k=(t.guard?.4:1)*(.35+.65*d/R);t.vx+=dx/(d||1)*520*k*dt;t.vy+=dy/(d||1)*520*k*dt;t.vx*=Math.exp(-2.5*dt);t.vy*=Math.exp(-2.5*dt)}
   dmgF(t,4*dt*(f.foe?.5:1),f,true);if(Math.random()<.2)burst(t.x,t.y,4,['#5a3c22'],2,80,.8)}
- if(H.t>=H.life){addField('mud',H.x,H.y);killH(H)}};
+ if(H.t>=H.life){
+  if(H.drying)clearPitMud(H);else addField('mud',H.x,H.y,f);
+  killH(H)
+ }};
 
 // AIR+LIGHTNING, Chain lightning: a bolt that leaps from enemy to enemy, up to four of them
 HEAVY.chain=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const first=pickIn(f,o,a,380,.9);
  const hx=f.x+Math.cos(a)*28,hy=f.y+Math.sin(a)*28,hh=f.z+PH;castFX(f,'#bff3ff');
- if(!first){for(let i=0;i<2;i++)bolt(W3(hx,hy,hh),W3(f.x+Math.cos(a)*240,f.y+Math.sin(a)*240,hh-20+Math.random()*40),'#bff3ff',.05,.25,.9,10);return}
+ if(!first){
+  chainContact(f,{x:hx,y:hy,z:hh},{x:f.x+Math.cos(a)*240,y:f.y+Math.sin(a)*240,z:hh});
+  for(let i=0;i<2;i++)bolt(W3(hx,hy,hh),W3(f.x+Math.cos(a)*240,f.y+Math.sin(a)*240,hh-20+Math.random()*40),'#bff3ff',.05,.25,.9,10);return}
  addH({k:'chain',o:f,t:0,i:0,next:first,prev:{x:hx,y:hy,z:hh},hit:new Set()})};
 HK.chain=(H,f,dt)=>{if(H.t<H.i*.09)return;const T=H.next;if(!T||T.hp<=0||H.i>=4){H.dead=true;return}
+ chainContact(f,H.prev,{x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6});
+ if(T.onG)gAdd('charge',T.x,T.y,32,1.2,f);
  const tp=W3(T.x,T.y,T.z+(T.tall||BODY)*.6),pp=W3(H.prev.x,H.prev.y,H.prev.z);for(let i=0;i<3;i++)bolt(pp,tp,i?'#7fdcff':'#ffffff',.06,.3,.9,11);
  H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?1.3:1;cDmg(f,T,13*Math.pow(.8,H.i)*wet);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
  H.prev={x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6};H.i++;let best=null,bd=230;for(const e of enemiesOf(f)){if(H.hit.has(e))continue;const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;best=e}}H.next=best;if(!best)H.dead=true};
 
 // AIR+EARTH, Sandstorm: a wide blast of sand at close range that hurls enemies back and scours away their spells
+const sandSweeps=[];
+function resolveSand({f,x,y,a,R,half}){
+ for(const t of enemiesOf(f)){const dx=t.x-x,dy=t.y-y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
+  cDmg(f,t,11);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
+}
+function sweepShot(p){
+ if(p.dead||p.locked)return;
+ for(const {f,x,y,a,R,half} of sandSweeps){
+  if(team(p.o)===team(f))continue;
+  const dx=p.x-x,dy=p.y-y;
+  if(Math.hypot(dx,dy)>=R||Math.abs(angDiff(Math.atan2(dy,dx),a))>=half+.1)continue;
+  if(p.blast){
+   if(p.sanded)continue;
+   p.sanded=true;p.dmg*=.6;p.pw*=.6;p.sc*=.8;
+   txt(p.x,p.y,p.h+32,'Weakened','#ffdb90')
+  }else p.dead=true;
+  burst(p.x,p.y,p.h,['#e0c088'],10,160);break
+ }
+}
 HEAVY.sand=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const R=215,half=.72,m=new THREE.Group(),g=new THREE.Group();
  const fan=new THREE.Mesh(new THREE.CircleGeometry(1,28,-half,2*half),glowM('#e0c088',.55));fan.rotation.x=-Math.PI/2;g.add(fan);g.rotation.y=-a;m.add(g);m.position.copy(W3(f.x,f.y,f.z+14));
  for(let i=0;i<80&&parts.length<MAXP;i++){const aa=a+(Math.random()*2-1)*half,s=320+Math.random()*460;parts.push({x:f.x+Math.cos(aa)*20,y:f.y+Math.sin(aa)*20,h:f.z+8+Math.random()*55,vx:Math.cos(aa)*s,vy:Math.sin(aa)*s,vh:(Math.random()-.3)*140,t:.45,m:.45,c:C3(Math.random()<.5?'#e0c088':'#b88a50'),g:0})}
- for(const t of enemiesOf(f)){const dx=t.x-f.x,dy=t.y-f.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
-  cDmg(f,t,11);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
- for(const p of proj)if(!p.dead&&team(p.o)!==team(f)){const dx=p.x-f.x,dy=p.y-f.y;if(Math.hypot(dx,dy)<R&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.1){p.dead=true;burst(p.x,p.y,p.h,['#e0c088'],10,160)}}
+ sandSweeps.push({f,x:f.x,y:f.y,a,R,half});
  if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts){const dx=b.x-f.x,dy=b.y-f.y;if(!b.dead&&Math.hypot(dx,dy)<R&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.1)b.dead=true}
  for(const w of walls)if(!w.gone&&w.o!==f){const dx=w.x-f.x,dy=w.y-f.y;if(Math.hypot(dx,dy)<R+40&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.2)wallDamage(w,22)}
  addH({k:'sandfan',o:f,t:0,m,fan,R});impact(.6);castFX(f,'#e0c088')};
@@ -3114,21 +3285,113 @@ HK.magnet=(H,f,dt)=>{const T=H.T;if(!T||T.hp<=0||f.hp<=0){H.dead=true;return}con
  if(H.caught&&!T.boss&&!T.guard&&H.t<.5){const tx=f.x+Math.cos(f.face)*62,ty=f.y+Math.sin(f.face)*62,dx=tx-T.x,dy=ty-T.y,d=Math.hypot(dx,dy);if(d>8){const s=Math.min(d/.05,950);T.vx=dx/d*s;T.vy=dy/d*s;T.vz=Math.max(T.vz,60)}else{T.vx*=.3;T.vy*=.3}}
  if(H.t>=.55){burst(T.x,T.y,T.z+30,['#9fb4ff','#ffffff'],10,180);H.dead=true}};
 
+// An earth wall clips the blast and its ground footprint. Use the incoming
+// direction at impact so a shot stepping into the wall still has a front side.
+function earthCover(p,x,y,z){
+ for(const w of walls){
+  if(w.el!=='earth'||w.gone||w.up<.5)continue;
+  const [a,u]=wLoc(w,p.x,p.y),[b,v]=wLoc(w,x,y);
+  const from=w===p.impactWall?-Math.sign(p.vx*w.nx+p.vy*w.ny)*Math.max(WTH/2,Math.abs(a)):a;
+  if(from*b>0||from===b)continue;
+  const t=from/(from-b),h=p.h+t*(z-p.h);
+  if(Math.abs(u+t*(v-u))<=WLEN/2&&h>=w.base-1&&h<=w.base+w.h*w.up)return true
+ }
+ return false
+}
 function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Math.max(p.h,10);
- for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR||p.passed.has(t)||dodged(t))continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
-  if(!t._hitBy||t._hitBy!==p){dmgF(t,p.dmg*k*(t.guard?.6:1),f);t.burn=Math.max(t.burn,2.5);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}}
- for(const w of walls)if(!w.gone&&Math.hypot(w.x-p.x,w.y-p.y)<R+WLEN/2)wallDamage(w,14);
- if(gOn)for(let i=0;i<5;i++)gAdd('fire',p.x+(Math.random()-.5)*90,p.y+(Math.random()-.5)*90,48,.8);
+ for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR||p.passed.has(t)||earthCover(p,t.x,t.y,t.z+BODY/2)||dodged(t))continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
+  dmgF(t,p.dmg*k*(t.guard?.6:1),f);t.burn=Math.max(t.burn,2.5);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
+ for(const w of walls)if(!w.gone){
+  const [normal,along]=wLoc(w,p.x,p.y);
+  if(Math.hypot(normal,Math.max(0,Math.abs(along)-WLEN/2))<=R)wallDamage(w,14)
+ }
+ if(gOn)gAdd('fire',p.x,p.y,82,1,p.o,(x,y)=>!earthCover(p,x,y,p.gz));
+ else if(mode==='parkour')addField('magma',p.x,p.y,p.o);
  const w3=W3(p.x,p.y,h);E.flame(w3,2.6);E.flame(w3,1.6);shock(p.x,p.y,h,'#ff7a2e',3.2,false,.45);shock(p.x,p.y,2,'#ffb03a',5,true,.6);
  burst(p.x,p.y,h,['#ff6a1f','#ffd04a','#ffffff'],70,520);txt(p.x,p.y,h+70,'Meteor!','#ff7a2e',true);impact(1.1)}
+// Resolve contact with moving spells before testing fighter hits. No team
+// filter here: the owner of a cast does not change the elemental reaction.
+const TORNADO_FEED_LIMIT=3,TORNADO_FEED_GAIN=.15;
+function waveOverlap(w,x,y,z,r,h){
+ const dx=x-w.x,dy=y-w.y,c=Math.cos(w.a),s=Math.sin(w.a);
+ const high=w.z+30+60*clamp(w.d/120,0,1);
+ return z+h>=w.z&&z<=high&&Math.abs(-dx*s+dy*c)<w.wd/2+r&&Math.abs(dx*c+dy*s)<16+r
+}
+function chargeWave(h){
+ if(h.charged)return;
+ h.charged=true;h.foam.material.color.set('#fff394');
+ txt(h.x,h.y,h.z+100,'Charged wave!','#ffe03a',true);
+ E.zap(W3(h.x,h.y,h.z+30),1.1)
+}
+// Wave volume and conductive floor are separate. A bolt can touch either.
+function electricContact(f,x,y,z,r,height=0){
+ if(z<=12&&z+height>=-12)gAdd('charge',x,y,r,1.2,f);
+ for(const h of heavies)if(!h.dead&&h.k==='wave'&&h.crash<0&&waveOverlap(h,x,y,z,r,height))chargeWave(h)
+}
+function chainContact(f,a,b){
+ const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/12));
+ for(let i=0;i<=n;i++){
+  const u=i/n;
+  electricContact(f,a.x+u*(b.x-a.x),a.y+u*(b.y-a.y),a.z+u*(b.z-a.z),7)
+ }
+ if(b.z<=12)gAdd('charge',b.x,b.y,32,1.2,f)
+}
+function movingSpellContacts(dt){
+ if(!heavies.length)return;
+ // A cancellation consumes both once, even when several spells overlap.
+ for(const w of heavies){
+  if(w.k!=='wave'||w.dead||w.crash>=0)continue;
+  for(const h of heavies){
+   if(h.k!=='tornado'||h.dead||!waveOverlap(w,h.x,h.y,h.z,48,120))continue;
+   const x=h.x,y=h.y,z=Math.max(w.z,h.z);
+   killH(h);killH(w);
+   addField('steam',x,y);steamCloud(W3(x,y,z+30),1);
+   txt(x,y,z+90,'Steam!','#edfaff',true);impact(.45);break
+  }
+ }
+ for(const p of proj){
+  if(p.dead||p.locked)continue;
+  const feeds=p.sp===AIRB||p.sp===S.air||p.sp===S.fire,lightning=p.sp===S.lightning;
+  if(!feeds&&!lightning&&!p.blast)continue;
+  // Sample the swept path, earliest contact first. Fast shots must not
+  // skip through a wave between updates on a slow display.
+  const steps=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/10));
+  for(let n=steps;n>=0&&!p.dead;n--){
+   const x=p.x-p.vx*dt*n/steps,y=p.y-p.vy*dt*n/steps;
+   for(const h of heavies){
+    if(h.dead)continue;
+    if(p.blast&&h.k==='wave'&&h.crash<0&&waveOverlap(h,x,y,p.h-p.r,p.r,p.r*2)){
+     p.dead=true;h.weakened=true;h.body.material.opacity=.5;
+     addField('steam',x,y);steamCloud(W3(x,y,p.h),1);
+     txt(x,y,p.h+55,'Wave weakened','#edfaff',true);break
+    }
+    if(feeds&&h.k==='tornado'){
+     if(p.h+p.r<h.z||p.h-p.r>h.z+120||Math.hypot(h.x-x,h.y-y)>48+p.r)continue;
+     p.dead=true;
+     const feed=h.feed||0;
+     h.feed=Math.min(TORNADO_FEED_LIMIT,feed+1);
+     if(h.feed>feed)txt(h.x,h.y,h.z+118,'Fanned ×'+h.feed,'#ffda80',true);
+     burst(x,y,p.h,['#ffdf85','#ff6426'],18,195);
+     shock(h.x,h.y,h.z+14,'#ffbd54',2.6,true,.24);break
+    }
+    if(lightning&&h.k==='wave'&&h.crash<0&&waveOverlap(h,x,y,p.h-p.r,p.r,p.r*2)){
+     p.dead=true;
+     chargeWave(h);break
+    }
+   }
+  }
+ }
+}
 function heavyUpdate(dt){
- for(const H of heavies){const f=H.o;H.t+=dt;
+ for(const H of heavies){if(H.dead)continue;
+  const f=H.o;H.t+=dt;
   if(HK[H.k]){if(!H.dead)HK[H.k](H,f,dt);continue}
   if(H.k==='burst'){
-   if(f.hp<=0||f.stun>0){H.dead=true;continue}
+   // First bullet is part of the completed cast. Stun stops later bullets.
+   if(f.hp<=0||(H.n<3&&f.stun>0)){H.dead=true;continue}
    if(H.t>=.16*(3-H.n)){const a=aimAt(f,H.tg);f.face=a;
     const p={x:f.x+Math.cos(a)*28,y:f.y+Math.sin(a)*28,h:f.z+PH,h0:mode==='boss'&&H.tg&&H.tg!==dummyT&&H.tg.hp>0?H.tg.z+PH:f.z+PH,vx:Math.cos(a)*AIRB.spd*SPD,vy:Math.sin(a)*AIRB.spd*SPD,o:f,tg:null,sp:AIRB,els:AIRB.els,dmg:AIRB.dmg*(f.foe?.5:1),pw:AIRB.dmg,r:AIRB.r,life:1.6,passed:new Set(),sc:.8};
-    p.vis=projVis(p);p.mesh=p.vis.g;proj.push(p);shockBill(p.x,p.y,p.h,'#e8fffa',.9,.18);txt(f.x,f.y,f.z+BODY+30,String(4-H.n),'#e8fffa');
+    p.vis=projVis(p);p.mesh=p.vis.g;proj.push(p);sweepShot(p);shockBill(p.x,p.y,p.h,'#e8fffa',.9,.18);txt(f.x,f.y,f.z+BODY+30,String(4-H.n),'#e8fffa');
     if(--H.n<=0)H.dead=true}}
   else if(H.k==='nova'){
    // lightning floods out of the body: a short charge, then ~0.6s of jagged arcs streaming out in every direction
@@ -3136,6 +3399,9 @@ function heavyUpdate(dt){
    if(H.t<.15){if(rnd()<.8)bolt(body(),body(),'#fff6b0',.03,.08,.9,5)}
    else if(H.t<.8){
     if(!H.started){H.started=true;H.hit=new Set();shock(f.x,f.y,bz+3,'#ffe83a',7,true,.5);impact(.7);E.zap(W3(f.x,f.y,bz+PH),1.2)}
+    if(H.t>=(H.nextPulse||0)){
+     H.nextPulse=H.t+.1;electricContact(f,f.x,f.y,bz,H.R,110)
+    }
     // crackle hugging the body
     for(let i=0;i<3;i++)bolt(body(),body(),i?'#ffe83a':'#ffffff',.035,.07,1,6);
     // streams pouring outward, many along the ground, some up and out
@@ -3146,7 +3412,7 @@ function heavyUpdate(dt){
     for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const d=Math.hypot(t.x-f.x,t.y-f.y);if(d>H.R+FR||Math.abs(t.z-f.z)>110)continue;H.hit.add(t);if(dodged(t))continue;const wet=t.wet>0?1.3:1;
      dmgF(t,15*wet*(t.guard?.6:1)*(f.foe?.5:1),f);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f)}t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200;
      for(let i=0;i<3;i++)bolt(body(),W3(t.x,t.y,t.z+BODY*(.3+rnd()*.5)),'#ffffff',.07,.3,.6,9);burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);if(wet>1)txt(t.x,t.y,t.z+BODY+52,'Soaked: conducted!','#9fd0ff')}
-    for(const p of proj)if(!p.dead&&!p.locked&&team(p.o)!==team(f)&&Math.hypot(p.x-f.x,p.y-f.y)<H.R){p.dead=true;bolt(body(),W3(p.x,p.y,p.h),'#ffe83a',.05,.25,.6,7);impactFX(p,p.x,p.y,p.h,.6)}
+    for(const p of proj)if(!p.dead&&!p.locked&&team(p.o)!==team(f)&&Math.hypot(p.x-f.x,p.y-f.y)<H.R){p.dead=true;if(p.blast)fireBlast(p);bolt(body(),W3(p.x,p.y,p.h),'#ffe83a',.05,.25,.6,7);impactFX(p,p.x,p.y,p.h,.6)}
     if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts)if(!b.dead&&Math.hypot(b.x-f.x,b.y-f.y)<H.R){b.dead=true;bolt(body(),W3(b.x,b.y,b.h),'#ffe83a',.05,.25,.6,7)}
     if(!H.wallsHit){H.wallsHit=true;for(const w of walls)if(!w.gone&&w.o!==f&&Math.hypot(w.x-f.x,w.y-f.y)<H.R+WLEN/2)wallDamage(w,w.el==='earth'?20:10)}}
    else H.dead=true}
@@ -3179,11 +3445,11 @@ function heavyUpdate(dt){
      if(Math.abs(lat)<H.wd/2+FR&&fw>-40&&fw<FR+14&&t.z-H.z<hh){
       if(H.evaded.has(t))continue;
       if(dodged(t)){H.evaded.add(t);continue}
-      if(!H.hit.has(t)){H.hit.add(t);dmgF(t,7*(f.foe?.5:1),f);interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,'Swept!','#6fb8ff',true)}
+      if(!H.hit.has(t)){H.hit.add(t);dmgF(t,7*(H.weakened?.5:1)*(f.foe?.5:1),f);interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,'Swept!','#6fb8ff',true)}
       t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;t.stun=Math.max(t.stun,.25)}}}
     // walls: a water wall joins it, lightning charges it, anything else breaks it early
     for(const w of walls){if(w.gone||w.up<.5)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
-     if(w.el==='water')continue;if(w.el==='lightning'){if(!H.charged){H.charged=true;txt(H.x,H.y,90,'Charged wave!','#ffe03a',true)}continue}
+     if(w.el==='water')continue;if(w.el==='lightning'){chargeWave(H);continue}
      if(w.el==='fire'){addField('steam',H.x,H.y);wallDamage(w,999)}else wallDamage(w,25);H.crash=0;break}}
     if(Math.hypot(H.x,H.y)>BOUND[mode]-20||H.d>=H.len)H.crash=0;
     H.body.scale.set(hh*K*1.1,hh*K,H.wd*K);H.m.position.copy(W3(H.x,H.y,H.z));H.m.rotation.y=-H.a+Math.PI/2;
@@ -3192,8 +3458,8 @@ function heavyUpdate(dt){
    else{H.crash+=dt;const u=clamp(H.crash/.3,0,1);H.m.scale.set(1,1-u*.95,1);H.m.position.copy(W3(H.x+ca*u*40,H.y+sa*u*40,H.z));
     if(!H.crashed){H.crashed=true;const cx=H.x+ca*40,cy=H.y+sa*40;
      for(const t of enemiesOf(f)){const rx=t.x-cx,ry=t.y-cy,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;if(Math.abs(lat)<H.wd/2+FR&&Math.abs(fw)<70&&t.z<120&&!H.evaded.has(t)&&!dodged(t)){
-      dmgF(t,(12+(H.charged?8:0))*(t.guard?.6:1)*(f.foe?.5:1),f);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
-     if(gOn)for(let i=-2;i<=2;i++)for(const k of[-.6,0,.6])gAdd('water',cx-sa*i*H.wd/4+ca*k*60,cy+ca*i*H.wd/4+sa*k*60,58,1);
+      dmgF(t,(12+(H.charged?8:0))*(H.weakened?.5:1)*(t.guard?.6:1)*(f.foe?.5:1),f);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
+     if(gOn)for(let i=-2;i<=2;i++)for(const k of[-.6,0,.6])gAdd('water',cx-sa*i*H.wd/4+ca*k*60,cy+ca*i*H.wd/4+sa*k*60,58,1,f);
      for(let i=-2;i<=2;i++)E.splash(W3(cx-sa*i*H.wd/4,cy+ca*i*H.wd/4,20),2);shock(cx,cy,3,'#6fb8ff',H.wd*K*1.4,true,.55);impact(.8);txt(cx,cy,120,H.charged?'Charged crash!':'Crash!','#6fb8ff',true);
      if(H.charged)for(let i=0;i<6;i++)bolt(W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,60),W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,2),'#ffe03a',.05,.3,.7,8)}
     if(H.crash>.4){scene.remove(H.m);disposeObj(H.m);H.dead=true}}}
@@ -3232,15 +3498,25 @@ function clashOutcome(a,b,bal,mx,my,mh){
  let msg,w=null;
  if(Math.abs(bal)<.15){a.dead=b.dead=true;msg=(R?R.n+'! ':'')+'Cancelled'}
  else{w=bal>0?a:b;const l=bal>0?b:a;l.dead=true;w.dmg=Math.max(3,w.dmg*(.7+.5*Math.min(1,Math.abs(bal))));
-  if(R&&R.n==='Flare'&&w.els.includes('fire')){w.dmg*=1.35;w.r*=1.3;w.sc*=1.3}
+  if(R&&R.n==='Flare'&&w.els.includes('fire'))fanFire(w);
   w.pw=w.dmg;w.vx*=1.25;w.vy*=1.25;w.spd=(w.spd||w.sp.spd)*1.25;w.o.st.won++;msg=(R?R.n+'! ':'')+w.sp.n+' breaks through'}
- residue([a,b].filter(q=>q.dead),mx,my,.8);
+ // Midair Meteor cancellation (including steam) never spills burning ground.
+ residue([a,b].filter(q=>q.dead&&!q.blast),mx,my,.8,true);
  a.o.st.clash++;b.o.st.clash++;
  txt(mx,my,mh+40,msg,R?EL[R.a].c:'#f3e9d8',true);
  shockBill(mx,my,mh,'#ffffff',2.4,.25);
  return w;
 }
+function fanFire(p){
+ if(p.fanned)return;
+ p.fanned=true;p.dmg*=1.35;p.pw=p.dmg;p.r*=1.3;p.sc*=1.3;
+ txt(p.x,p.y,p.h+40,'Fanned!','#ff7a2e',true)
+}
 function quickClash(a,b){
+ const fire=a.els.includes('fire')?a:b,air=fire===a?b:a;
+ if(fire.fanned&&air.sp===AIRB){
+  air.dead=true;burst(air.x,air.y,air.h,['#ffdf85','#ff6426'],10,140);return
+ }
  let adv=0;for(const x of a.els)for(const y of b.els){if(BEATS[x]===y)adv++;else if(BEATS[y]===x)adv--}
  const pa=a.pw*(adv>0?1.6:adv<0?.6:1),pb=b.pw*(adv<0?1.6:adv>0?.6:1);
  clashOutcome(a,b,(pa-pb)/Math.max(pa,pb)*1.2,(a.x+b.x)/2,(a.y+b.y)/2,(a.h+b.h)/2);impact(.5);hitstop=.08;
@@ -3407,15 +3683,25 @@ function update(dt){
  if(mode==='arena'){upd(A,P,dt,free);resolveDuel()}else if(mode==='parkour')pkUpdate(dt);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
  for(const f of[P,A])f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
  netPost(dt);
+ // Sandstorm must see both completed releases, even at point blank.
+ for(const sweep of sandSweeps)resolveSand(sweep);
+ if(sandSweeps.length)for(const p of proj)sweepShot(p);
  if(mode==='arena'){const dx=A.x-P.x,dy=A.y-P.y,d=Math.hypot(dx,dy)||1;if(d<23&&Math.abs(A.z-P.z)<BODY){const o=(23-d)/2;P.x-=dx/d*o;P.y-=dy/d*o;A.x+=dx/d*o;A.y+=dy/d*o}}
  for(const p of proj){
-  if(p.locked)continue;
+  if(p.dead||p.locked)continue;
   if(p.sp.home&&p.tg&&mode!=='parkour'){const t=Math.atan2(p.tg.y-p.y,p.tg.x-p.x),c=Math.atan2(p.vy,p.vx);let d=t-c;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const na=c+clamp(d,-1,1)*p.sp.home*dt,s=Math.hypot(p.vx,p.vy);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s}
-  if(p.sink){p.h0-=p.sink*dt;if(p.h<=p.gz+p.r*.6){p.dead=true;continue}}
+  if(p.sink&&p.life>dt){p.h0-=p.sink*dt;if(p.h<=p.gz+p.r*.6){p.dead=true;fireBlast(p);continue}}
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=(p.h0-p.h)*Math.min(1,2.5*dt);p.life-=dt;trail(p,dt);
-  if(p.life<=0||Math.hypot(p.x,p.y)>BOUND[mode]||solids.some(s=>!s.wallRef&&p.h<s.top&&p.h>s.bot&&inFoot(s,p.x,p.y,p.r*.5))){p.dead=true;if(p.sp.field)addField(p.sp.field,p.x,p.y);residue([p],p.x,p.y,.9);impactFX(p,p.x,p.y,p.h,.8)}
+  const expired=p.life<=0||Math.hypot(p.x,p.y)>BOUND[mode];
+  if(expired||solids.some(s=>!s.wallRef&&p.h<s.top&&p.h>s.bot&&inFoot(s,p.x,p.y,p.r*.5))){
+   p.dead=true;
+   if(p.blast){if(!expired)fireBlast(p);continue}
+   if(p.sp.field)addField(p.sp.field,p.x,p.y);
+   residue([p],p.x,p.y,.9);impactFX(p,p.x,p.y,p.h,.8)
+  }
  }
  wallUpdate(dt);
+ movingSpellContacts(dt);
  // opposing spells that pass close are drawn together (magic attracts magic)
  for(let i=0;i<proj.length;i++)for(let j=i+1;j<proj.length;j++){const a=proj[i],b=proj[j];if(team(a.o)===team(b.o)||a.locked||b.locked||a.dead||b.dead)continue;
   const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>120||d<1||(b.vx-a.vx)*dx+(b.vy-a.vy)*dy>=0)continue;
@@ -3436,14 +3722,14 @@ function update(dt){
     continue
    }
    if(dodged(f)){p.passed.add(f);continue}
-   if(!p.sp.blast)hitF(f,p);
+   if(p.blast)fireBlast(p);else hitF(f,p);
    p.dead=true;break
   }}}
- for(const p of proj)if(p.dead){if(p.sp.blast)fireBlast(p);projDispose(p)}
+ for(const p of proj)if(p.dead)projDispose(p);
  proj=proj.filter(p=>!p.dead);
- heavyUpdate(dt);
+ heavyUpdate(dt);sandSweeps.length=0;
  for(const z of fields){z.t-=dt;fieldTick(z,dt);if(z.t<=0)disposeObj(z.mesh)}
- gOn=mode!=='parkour'&&mode!=='boss';gUpdate(dt,clock);
+ gUpdate(dt,clock);
  fields=fields.filter(z=>z.t>0);
  if(training())for(const f of[P,A]){
   if(f.hp<=0||f.tkT<=0&&f.stun<=0)f.hp=f.hpLag=100;
@@ -3469,6 +3755,9 @@ const mix=(o,key,v,w)=>{o[key]=o[key]*(1-w)+v*w};
 function basePose(f,t,fwd,side,spd){
  const b=Math.sin(t*4.2+(f.foe?f.id||0:0))*.022,br=Math.sin(t*2.1)*.03; // light fighter's bounce and breathing
  Object.assign(T,{lean:.08+br*.5,roll:0,hipY:.89+Math.abs(b)*.9,twist:-.35,tp:.05+b,hp:-.05,sx0:-.65,sz0:.3,e0:-2.05,sx1:-1.05,sz1:-.12,e1:-1.55,tx0:.42,tz0:-.12,k0:.5,tx1:-.38,tz1:.08,k1:.42});
+ // Match the relaxed rig while the GLB loads or when only the fallback is available.
+ if(freeStride(f)&&f.onG)Object.assign(T,{lean:br*.3,hipY:.94,twist:0,tp:b,hp:0,
+  sx0:0,sz0:.14,e0:-.18,sx1:0,sz1:-.14,e1:-.18,tx0:.05,k0:.1,tx1:.05,k1:.1});
  const m=Math.min(1,spd/220);
  if(m>.05&&f.onG){
   const ph=f.walk,sn=Math.sin(ph),cs=Math.cos(ph),fr=fwd/Math.max(spd,1),sr=side/Math.max(spd,1);
@@ -3601,13 +3890,12 @@ function syncModel(M,f,o,t,dt){
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // Turn toward travel in a run and square up to act.
  const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
- const square=mode==='arena'&&f.onG&&(f!==P||lockOn)&&foesNear(f,300);
- // Cross-step at arm's length. At speed, turn into the run and keep
- // looking over the inside shoulder until the next combat action.
+ const square=mode==='arena'&&!playerFighter(f)&&f.onG&&foesNear(f,300);
+ // The rival cross-steps at low speed. A player turns into travel at any range.
  const run=mode==='arena'&&f.onG&&!busy&&hv>165;
  const bearing=Math.atan2(f.vx,f.vy),facing=Math.PI/2-f.face;
  const turn=run&&square?E3((hv-165)/65):0;
- const yT=M.rig&&!square&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?bearing:
+ const yT=(M.rig||playerFighter(f))&&!square&&!busy&&(hv>(playerFighter(f)?35:45)&&(f.onG||hv>120)||f.rollT>0)?bearing:
   turn>0?lerpAng(facing,bearing,turn):facing;
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
@@ -3620,7 +3908,8 @@ function syncModel(M,f,o,t,dt){
  const cs=Math.cos(f.face),sn=Math.sin(f.face),fwd=f.vx*cs+f.vy*sn,side=-f.vx*sn+f.vy*cs,spd=Math.hypot(f.vx,f.vy);
  f.walk+=spd*dt*(.028+f.spk*.006)+(spd>20?dt*2.2:0);
  if(M.rig){f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.07,-.35,.35)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9)}
- const tp=M.rig?null:basePose(f,t,fwd,side,spd),cur=M.cur,vel=M.vel||(M.vel={});
+ const fallbackRun=!M.rig&&freeStride(f)&&f.onG&&spd>35;
+ const tp=M.rig?null:basePose(f,t,fallbackRun?spd:fwd,fallbackRun?0:side,spd),cur=M.cur,vel=M.vel||(M.vel={});
  // springs instead of plain easing: poses snap in with a touch of overshoot, then settle
  const fast=f.atk>=0||f.dashT>0||f.relT>0||f.cast>0||f.hurt>0||f.skid>0||f.hero>0||SG,w=fast?34:17,z=fast?.72:.8,n=Math.max(1,Math.ceil(w*dt/.25)),h=dt/n;
  if(!M.rig)for(const key of POSE_KEYS){if(cur[key]===undefined){cur[key]=tp[key];vel[key]=0}
@@ -3912,7 +4201,7 @@ function drawHUD(){
   ['jump','Jump height (m)',2,8,.1,()=>jumpM(),v=>setJump(v,gMul),v=>v.toFixed(1)],
   ['grav','Gravity (floaty → snappy)',.5,2,.05,()=>gMul,v=>{const m=jumpM();gMul=v;setJump(m,v)},v=>'×'+v.toFixed(2)],
   ['air','Air control',.5,8,.1,()=>AIRC,v=>AIRC=v,v=>v.toFixed(1)],
-  ['footwork','Duel circling speed',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
+  ['footwork','Guard and rival footwork',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
   ['step','Duel step speed',190,450,5,()=>duelStepSpeed,v=>duelStepSpeed=v,v=>Math.round(v)],
   ['dash','Dash speed',300,1000,10,()=>DASHV,v=>DASHV=v,v=>Math.round(v)],
   ['dashcd','Dash cooldown (s)',.2,2,.05,()=>DASHCD,v=>DASHCD=v,v=>v.toFixed(2)],
