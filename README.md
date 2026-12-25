@@ -27,11 +27,13 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
+The third stance uses a reverse backfist between the snap kick and the side kick. The fourth stance’s heavy is a turning heel kick. Both use a short pivot so you can keep sight of the target. Their timing, reach, damage and stamina costs are unchanged.
+
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
 Hold U or Triangle to charge your stance’s heavy attack. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
-On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out. The palm thrust has a gold trail, the low sweep teal, the flying knee orange and the spinning heel violet.
+On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out. The palm thrust has a gold trail, the low sweep teal, the flying knee orange and the turning heel violet.
 
 After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
@@ -62,7 +64,7 @@ npx playwright install chromium
 node tests/combat.cjs
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. Controller hardware and online match latency need separate playtests.
+Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
 
 ## Playing together
 

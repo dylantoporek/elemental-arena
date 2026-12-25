@@ -677,6 +677,95 @@ function exercise() {
   padKey('KeyU',false);
   check(Math.abs(origin-P.y-132)<.01, 'untargeted heavy still has a bounded forward rush');
 
+  // Run the skinned fighter through every strike and fast link. Measure
+  // in metres relative to the moving fighter, excluding deliberate travel.
+  const joints=models.P.bones;
+  const position=(name,side)=>joints['DEF-'+name+side].getWorldPosition(new THREE.Vector3())
+    .sub(models.P.root.position);
+  const bend=(a,b,c)=>a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI;
+  for (const hz of [30,60,120]) {
+    for (const [stance,chain] of CHAIN.entries()) {
+      for (const heavy of [false,true]) {
+        fresh(heavy?144:52);
+        P.stance=stance;
+        const frame=()=>{
+          // Simulate at the game's physics cadence. Skip the cosmetic
+          // impact pause here so a frozen frame cannot conceal a snap.
+          const steps=Math.ceil(90/hz);
+          tick(steps,1/(hz*steps));
+          hitstop=0;
+          syncModel(models.P,P,A,clock,1/hz);
+        };
+        for (let i=0;i<hz*.33;i++) frame();
+        if (heavy) padKey('KeyU',true);
+        else tap('KeyJ');
+        const seen=new Set(),feet={},msg=stance+' at '+hz+' Hz '+(heavy?'heavy':'lights');
+        let maxFootSpeed=0,minBend=180,maxBend=0,lowest=0;
+        for (let i=0;i<hz*2;i++) {
+          if (!heavy && P.contact && !P.buffer && P.atk>=0 && P.cmbStep<3) tap('KeyJ');
+          frame();
+          if (P.atk<0) break;
+          seen.add(P.atk);
+          for (const side of ['L','R']) {
+            const [hand,elbow,shoulder,foot,knee,hip]=['hand','forearm','upper_arm','foot','shin','thigh']
+              .map(name=>position(name,side));
+            const arm=bend(hand,elbow,shoulder),leg=bend(foot,knee,hip);
+            minBend=Math.min(minBend,arm,leg);
+            maxBend=Math.max(maxBend,arm,leg);
+            if (feet[side]) maxFootSpeed=Math.max(maxFootSpeed,foot.distanceTo(feet[side])*hz);
+            feet[side]=foot;
+            lowest=Math.min(lowest,foot.y,position('toe',side).y);
+          }
+        }
+        if (heavy) padKey('KeyU',false);
+        check((heavy?[ALT[stance]]:chain).every(id=>seen.has(id)), 'all poses sampled '+msg);
+        check(minBend>29 && maxBend<178, 'joint range '+msg+' '+minBend+' to '+maxBend);
+        check(maxFootSpeed<23, 'no foot teleport '+msg+' '+maxFootSpeed);
+        check(lowest>-.045, 'feet stay above floor '+msg+' '+lowest);
+      }
+    }
+  }
+
+  // Hit-stop should hold a contact pose, not freeze the previous frame's
+  // half-extended limb. Compare the live hit to its settled pose.
+  for (const hz of [24,30,60,120]) {
+    for (const [name,bone,side] of [['Short elbow','hand','L'], ['Round kick','foot','R']]) {
+      fresh(32);
+      const M=models.P;
+      for (let i=0;i<25;i++) syncModel(M,P,A,i/hz,1/hz);
+      startStrike(P,SID[name],0,false);
+      const steps=Math.ceil(90/hz);
+      for (let i=0;i<hz && !P.hit;i++) {
+        for (let k=0;k<steps && !P.hit;k++) tick(1,1/(hz*steps));
+        syncModel(M,P,A,i/hz,1/hz);
+      }
+      const contact=position(bone,side);
+      check(P.contact && hitstop>0, name+' hit pause at '+hz+' Hz');
+      hitstop=0;
+      for (let i=0;i<6;i++) syncModel(M,P,A,clock,1/hz);
+      check(contact.distanceTo(position(bone,side))<.09, name+' reaches contact before freeze at '+hz+' Hz');
+    }
+  }
+
+  // Blend from a run into jump, landing, guard, charge and casting.
+  fresh(260);
+  let groundMin=0,poses=new Set();
+  for (let i=0;i<210;i++) {
+    keys.KeyW=i<25;
+    keys.KeyK=i>=85 && i<102;
+    if (i===18) tap('Space');
+    if (i===108) padKey('KeyC',true);
+    if (i===146) { padKey('KeyC',false);queue(P,'fire');tap('KeyL'); }
+    tick(2);
+    syncModel(models.P,P,A,i/60,1/60);
+    poses.add(models.P.key);
+    if (P.onG) for (const side of ['L','R']) {
+      groundMin=Math.min(groundMin,position('foot',side).y,position('toe',side).y);
+    }
+  }
+  check(['loco:s','recharge','cast','shoot'].every(key=>poses.has(key)), 'run to spell transitions '+[...poses]);
+  check(groundMin>-.045, 'grounded feet through landing and cast '+groundMin);
+
   // Reproduce an aerial dash back into close combat. Run the real camera
   // and animation code without drawing the whole scene for every test frame.
   fresh(170);

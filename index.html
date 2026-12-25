@@ -283,17 +283,17 @@ const spellOf=q=>q.length?S[q.length===1?q[0]:pk(q[0],q[1])]:null;
 const STANCE_N=['Square, left lead','Square, right lead','Side-on, left lead','Side-on, right lead'];
 const STR=[
  {n:'Snap jab',dur:.3,h:.37,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',to:[0,-1],mana:6,hs:.075,pz:0,
-  hand:'lead',hw:[.16,1.4,.1],hi:[.03,1.47,.9],yw:[-.08,-.28],tw:[0,-.22],ln:[0,.1],dp:[.01,.04]},
+  hand:'lead',hw:[.21,1.34,.27],hi:[.03,1.47,.9],yw:[-.08,-.28],tw:[0,-.22],ln:[0,.1],dp:[.01,.04]},
  {n:'Rear straight',dur:.38,h:.42,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',to:[1,-1],mana:8,hs:.095,pz:1,
-  hand:'rear',hw:[-.2,1.37,-.02],hi:[0,1.47,.95],yw:[.1,.55],tw:[.05,.36],ln:[0,.18],dp:[.02,.07]},
+  hand:'rear',hw:[-.22,1.3,.1],hi:[0,1.47,.95],yw:[.1,.55],tw:[.05,.36],ln:[0,.18],dp:[.02,.07]},
  {n:'Lead hook',dur:.4,h:.45,dmg:9,sta:12,kb:90,stun:.38,range:64,arc:.1,lunge:100,ht:'h',to:[0,1],mana:8,hs:.1,pz:0,
-  hand:'lead',hw:[.45,1.36,.08],hi:[-.12,1.42,.5],hp:[.9,1.7,.3],yw:[-.25,.45],tw:[-.2,.42],ln:[.04,.1],dp:[.05,.09]},
+  hand:'lead',hw:[.51,1.31,.3],hi:[-.1,1.4,.61],hp:[.67,1.36,.26],yw:[.21,-.38],tw:[.11,-.25],ln:[.04,.1],dp:[.05,.09]},
  {n:'Rear uppercut',dur:.42,h:.45,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.5,lunge:110,ht:'m',to:[0,0],mana:9,hs:.11,pz:1,
   hand:'rear',hw:[-.17,.98,.14],hi:[-.02,1.58,.42],hp:[-.4,.5,.4],yw:[.18,.42],tw:[.1,.3],ln:[.18,-.14],dp:[.15,-.05]},
  {n:'Short elbow',dur:.32,h:.38,dmg:8,sta:9,kb:70,stun:.33,range:58,arc:.3,lunge:140,ht:'h',to:[1,-1],mana:7,hs:.09,pz:0,
-  hand:'lead',hw:[.36,1.42,-.02],hi:[-.14,1.42,.14],hp:[.6,1.55,1.1],yw:[-.2,.55],tw:[-.1,.4],ln:[0,.15],dp:[.03,.07]},
+  hand:'lead',hw:[.35,1.34,.27],hi:[-.12,1.47,.29],hp:[.6,1.55,1.1],yw:[-.2,.55],tw:[-.1,.4],ln:[0,.15],dp:[.03,.07]},
  {n:'Palm thrust',dur:.46,h:.46,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',to:[0,1],mana:9,hs:.12,pz:1,
-  hand:'rear',hw:[-.33,.94,-.24],hi:[0,1.27,1.14],oh:'lead',ow:[.13,1.46,.59],oi:[.42,1.1,-.38],
+  hand:'rear',hw:[-.34,1.02,.13],hi:[0,1.27,1.04],oh:'lead',ow:[.13,1.46,.59],oi:[.39,1.04,.04],
   yw:[-.54,.64],tw:[-.48,.38],ln:[-.12,.4],dp:[.18,.12]},
  {n:'Rising knee',dur:.44,h:.45,dmg:11,sta:13,kb:100,launch:180,stun:.44,range:58,arc:.45,lunge:150,ht:'m',to:[1,0],mana:9,hs:.11,pz:2,
   foot:'rear',fw:[-.1,.32,-.1],fi:[-.02,.62,.2],fp:[0,1.1,1.3],hand:'lead',hw:[.18,1.4,.4],hi:[.1,1.25,.55],oh:'rear',ow:[-.18,1.4,.4],oi:[-.1,1.25,.55],
@@ -301,30 +301,31 @@ const STR=[
  {n:'Snap kick',dur:.46,h:.48,dmg:10,sta:14,kb:140,stun:.4,range:84,arc:.5,lunge:120,ht:'m',to:[0,-1],mana:9,hs:.1,pz:2,
   foot:'lead',fw:[.1,.55,.25],fi:[.04,.98,.98],fp:[.1,1.1,1.2],yw:[-.05,-.1],ln:[-.08,-.28],dp:[0,.03]},
  {n:'Side kick',dur:.62,h:.5,dmg:13,sta:18,kb:580,stun:.52,range:90,arc:.5,lunge:200,ht:'m',to:[1,1],mana:11,hs:.15,pz:2,spin:1,
-  foot:'rear',fw:[0,.78,.18],fi:[0,.98,1.1],fp:[-.9,1.4,.4,'b'],yw:[1.2,1.52],ln:[-.15,-.45],dp:[.02,.06]},
+  foot:'rear',fw:[-.24,.54,.18],fi:[0,.98,1.1],fp:[-.9,1.4,.4,'b'],yw:[.39,1.12],ln:[-.1,-.36],dp:[.02,.06]},
  {n:'Round kick',dur:.58,h:.5,dmg:14,sta:18,kb:380,stun:.56,range:82,arc:0,lunge:130,ht:'h',to:[1,1],mana:11,hs:.15,pz:2,spin:1,
   foot:'rear',fw:[-.55,.85,.15],fi:[.06,1.38,.82],fp:[-.9,1.6,.6],yw:[.6,1.3],ln:[-.18,-.42],rl:[-.12,-.38],dp:[.02,.04]},
  {n:'Low sweep',dur:.54,h:.48,dmg:9,sta:14,kb:200,stun:.95,knock:1,range:80,arc:.3,lunge:110,ht:'l',to:[0,1],mana:9,hs:.12,pz:2,spin:1,
   foot:'lead',fw:[.62,.18,-.22],fi:[-.14,.16,1.05],fp:[.55,.43,.98],
   hand:'lead',hw:[.32,1.17,.52],hi:[.52,.28,.24],oh:'rear',ow:[-.38,1.17,-.22],oi:[-.72,1.1,-.35],
-  yw:[-.63,1.24],tw:[-.26,.49],ln:[.18,.54],rl:[-.12,.35],dp:[.23,.36]},
- {n:'Spinning backfist',dur:.54,h:.55,dmg:12,sta:15,kb:120,stun:.46,range:76,arc:.3,lunge:160,ht:'h',to:[1,-1],mana:10,hs:.13,pz:1,spin:1,
-  hand:'rear',hw:[-.35,1.4,.05,'b'],hi:[-.1,1.47,.8],hp:[-.9,1.4,0],yw:[-1.7,-5.85,-6.283],tw:[-.2,.3],ln:[.05,.08]},
- {n:'Spinning heel',dur:.66,h:.55,dmg:17,sta:22,kb:620,launch:300,stun:.72,range:92,arc:.4,lunge:180,ht:'m',to:[1,1],mana:12,hs:.17,pz:2,spin:1,
-  foot:'rear',fw:[-.25,.76,-.42,'b'],fi:[0,1.29,1.03],fp:[-.9,1.45,.09],
-  hand:'lead',hw:[.48,1.48,.25],hi:[.64,1.05,-.37],oh:'rear',ow:[-.21,1.06,.46],oi:[-.65,1.27,.04],
-  yw:[.68,-4.71,-6.283],tw:[.32,-.48,0],ln:[.15,-.32],rl:[-.19,.49],dp:[.16,.05]},
+  yw:[-.63,1.24],tw:[-.14,.32],ln:[.18,.4],rl:[-.12,.35],dp:[.23,.36]},
+ {n:'Reverse backfist',dur:.54,h:.55,dmg:12,sta:15,kb:120,stun:.46,range:76,arc:.3,lunge:160,ht:'h',to:[1,-1],mana:10,hs:.13,pz:1,spin:1,
+  hand:'rear',hw:[.08,1.27,.37],hi:[-.17,1.42,.89],hp:[-.68,1.21,.43],
+  yw:[-.41,.81],tw:[-.32,.34],ln:[.07,.18],dp:[.08,.06]},
+ {n:'Turning heel',dur:.66,h:.55,dmg:17,sta:22,kb:620,launch:300,stun:.72,range:92,arc:.4,lunge:180,ht:'m',to:[1,1],mana:12,hs:.17,pz:2,spin:1,
+  foot:'rear',fw:[-.32,.6,.14],fi:[.1,1.28,1.04],fp:[-.65,1.24,.62],
+  hand:'lead',hw:[.37,1.44,.42],hi:[.46,1.18,-.08],oh:'rear',ow:[-.2,1.22,.32],oi:[-.42,1.22,.34],
+  yw:[-.28,1.15],tw:[-.16,-.32],ln:[.08,-.35],rl:[-.07,.28],dp:[.12,.04]},
  {n:'Slip hook',dur:.48,h:.52,dmg:10,sta:13,kb:80,stun:.42,range:62,arc:.2,lunge:120,ht:'m',to:[0,0],mana:9,hs:.1,pz:0,duck:[.06,.46],
-  hand:'lead',hw:[.3,1.05,.05],hi:[-.1,1.12,.5],hp:[.8,1.2,.2],yw:[.2,-.45],tw:[.1,-.35],ln:[.42,.3],rl:[.25,-.1],dp:[.28,.16]},
+  hand:'lead',hw:[.42,1.12,.24],hi:[-.1,1.2,.61],hp:[.8,1.2,.2],yw:[.2,-.45],tw:[.1,-.35],ln:[.42,.3],rl:[.25,-.1],dp:[.28,.16]},
  {n:'Flying knee',dur:.56,h:.52,dmg:13,sta:16,kb:330,launch:260,stun:.52,range:60,arc:.45,lunge:260,ht:'m',to:[1,0],mana:10,hs:.14,pz:2,hop:[.12,.6],
-  foot:'rear',fw:[-.24,.18,-.48],fi:[-.05,1.02,.21],fp:[.04,1.6,1.24],
-  hand:'lead',hw:[.33,1.14,-.36],hi:[.33,1.78,.33],oh:'rear',ow:[-.39,1.24,-.27],oi:[-.45,1.24,-.35],
+  foot:'rear',fw:[-.24,.18,-.38],fi:[-.13,.86,.08],fp:[.04,1.6,1.24],
+  hand:'lead',hw:[.32,1.18,.18],hi:[.29,1.7,.46],oh:'rear',ow:[-.36,1.22,.05],oi:[-.45,1.26,-.1],
   yw:[-.39,.54],tw:[-.35,.28],ln:[.42,-.19],dp:[.24,-.27]}];
 for(const Q of STR){Q.hitAt=Q.dur*Q.h;Q.wu=Q.h*.55;Q.ho=Q.h+(1-Q.h)*.22;Q.stun=Math.max(Q.stun,Q.dur-Q.hitAt+.26)}
 const SID=Object.fromEntries(STR.map((Q,i)=>[Q.n,i]));
 // the fixed combos: three light strikes from each stance (J), and one alternate strike (U, hold to charge it)
-const CHAIN=[['Snap jab','Rear straight','Rear uppercut'],['Lead hook','Rising knee','Snap kick'],['Snap kick','Spinning backfist','Side kick'],['Short elbow','Slip hook','Round kick']].map(c=>c.map(n=>SID[n]));
-const ALT=['Palm thrust','Low sweep','Flying knee','Spinning heel'].map(n=>SID[n]);
+const CHAIN=[['Snap jab','Rear straight','Rear uppercut'],['Lead hook','Rising knee','Snap kick'],['Snap kick','Reverse backfist','Side kick'],['Short elbow','Slip hook','Round kick']].map(c=>c.map(n=>SID[n]));
+const ALT=['Palm thrust','Low sweep','Flying knee','Turning heel'].map(n=>SID[n]);
 for(const [i,tint] of ['#ffbc47','#55ffdd','#ff6440','#bb86ff'].entries())STR[ALT[i]].tint=tint;
 const ATK=[...STR];
 
@@ -959,7 +960,7 @@ function runningPose(M,f,dt,spd){
   ik2(shoulder,b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,elbow,w)
  }
 }
-function rigAnimate(M,f,dt,spd){
+function rigAnimate(M,f,dt,spd,frameTime){
  const [n,ts,loop,fade,key,at]=rigPick(f,spd);
  if(key!==M.key){const nx=M.acts[n],pv=M.curA,cl=RIG.clips[n];
   const sync=pv&&LOCO.has(pv.getClip().name)&&LOCO.has(n)?pv.time/pv.getClip().duration:null; // keep the stride in step when changing gait
@@ -973,32 +974,79 @@ function rigAnimate(M,f,dt,spd){
  for(const [b,q] of M.baseRot)b.quaternion.copy(q);
  M.curA.setEffectiveTimeScale(ts);M.mixer.update(dt);
  for(const [b,q] of M.baseRot)q.copy(b.quaternion);
- // stance, strikes, guard and stepping feet are layered over the guard clip by hand
  rigShape(M);
  stanceBody(M,f,dt,spd);
- if(mode==='arena'||multi()&&striker(f)){
-  if(mode==='arena')runningPose(M,f,dt,spd);
-  // A quick link or feint can interrupt a returning limb. Crossfade from
-  // the last displayed pose, keeping the planted legs under IK control.
-  const key=f.atk<0?'rest':f.atkN;
-  if(!M.flow||M.flow.owner!==f){
-   const joints=Object.entries(M.bones)
-    .filter(([name])=>/^DEF-(upper_arm|forearm|spine|neck|head)/.test(name))
-    .map(([,b])=>[b,b.quaternion.clone(),b.quaternion.clone()]);
-   M.flow={owner:f,joints,key,time:1};
-  }
-  const flow=M.flow;
-  if(flow.key!==key){
-   flow.key=key;flow.time=0;
-   for(const [,previous,start] of flow.joints)start.copy(previous);
-  }
-  flow.time+=dt;
-  const weight=E3(flow.time/.062);
-  for(const [joint,previous,start] of flow.joints){
-   if(weight<1)joint.quaternion.slerp(start,1-weight);
-   previous.copy(joint.quaternion);
+ if(mode==='arena')runningPose(M,f,dt,spd);
+ // The mixer slows for hit-stop. The striking limb must still finish
+ // this frame's travel before the contact pose is held.
+ const impact=f.atk>=0&&f.hit&&M.flow?.contact!==f.atkN;
+ blendPose(M,f,impact ? frameTime : dt,key);
+ if(impact)M.flow.contact=f.atkN;
+ groundPose(M,f,dt)
+}
+// Correct shallow floor penetration from clip blending. Ease the ankles
+// toward a flat landing and release the small hip correction gradually.
+function groundPose(M,f,dt){
+ if(f.hp<=0||f.rollT>0||f.wall||f.flip>=0){M.soleLift=0;return}
+ const floor=M.root.position.y-(f.onG?0:f.z*K);
+ let lift=0;
+ if(f.onG||f.vz<0&&f.z*K<.32){
+  for(const side of ['L','R']){
+   const foot=M.bones['DEF-foot'+side],toe=M.bones['DEF-toe'+side];
+   foot.getWorldPosition(_A);toe.getWorldPosition(_B);
+   if(_B.y<floor+.025){
+    _F.subVectors(_B,_A);
+    const pitch=Math.atan2(_F.y,Math.hypot(_F.x,_F.z));
+    if(pitch<-.35){
+     const a=Math.atan2(_F.x,_F.z);
+     rotW(foot,_G.set(Math.cos(a),0,-Math.sin(a)),Math.max(pitch+.35,-.65));
+     toe.getWorldPosition(_B)
+    }
+   }
+   lift=Math.max(lift,floor+.018-_B.y,floor+.058-_A.y)
   }
  }
+ M.soleLift=Math.min(.15,Math.max(lift,(M.soleLift||0)-dt*1.55));
+ M.pivot.position.y+=M.soleLift
+}
+// Keep a clean mixer pose and a separate displayed pose. A link can
+// interrupt a kick before the foot has returned, even on the same clip.
+function blendPose(M,f,dt,clip){
+ const key=f.atk>=0?f.atkN:f.evd>0?'step':f.guard?'block':clip;
+ if(!M.flow||M.flow.owner!==f){
+  const joints=[];
+  for(const [name,bone] of Object.entries(M.bones)){
+   if(!/^DEF-(upper_arm|forearm|hand|spine|neck|head|thigh|shin|foot)/.test(name))continue;
+   const leg=/thigh|shin|foot/.test(name);
+   const speed=leg?27:/arm|hand/.test(name)?36:13;
+   joints.push({bone,leg,speed,last:bone.quaternion.clone(),from:bone.quaternion.clone()})
+  }
+  M.flow={owner:f,joints,key,time:1,offset:M.pivot.position.clone(),yaw:M.root.rotation.y-f.yaw};
+  return
+ }
+ const flow=M.flow;
+ if(flow.key!==key){
+  flow.key=key;flow.time=0;
+  for(const j of flow.joints)j.from.copy(j.last)
+ }
+ flow.time+=dt;
+ const attack=f.atk>=0&&STR[f.atk],fast=attack&&!f.hit;
+ const arms=E3(flow.time/(fast ? .052 : .087));
+ const legs=E3(flow.time/(f.evd>0 ? .06 : .092));
+ for(const j of flow.joints){
+  const q=j.bone.quaternion,weight=j.leg?legs:arms;
+  if(weight<1)q.slerp(j.from,1-weight);
+  // Limit single-frame pole flips, but leave ordinary motion untouched.
+  const angle=j.last.angleTo(q),limit=dt*j.speed;
+  if(angle>limit)q.slerp(j.last,1-limit/angle);
+  j.last.copy(q)
+ }
+ const delta=M.root.rotation.y-f.yaw-flow.yaw;
+ flow.yaw+=clamp(delta,-dt*16,dt*16);
+ M.root.rotation.y=f.yaw+flow.yaw;
+ const distance=flow.offset.distanceTo(M.pivot.position);
+ if(distance>dt*6.8)M.pivot.position.lerp(flow.offset,1-dt*6.8/distance);
+ flow.offset.copy(M.pivot.position)
 }
 const KZ=new THREE.Vector3(0,0,1);let SK={piv:1.45,abd:1.7,flex:-.9,knee:-2.1,foot:.45,lean:-.5,hip:.12};
 let WLEAN=.72;const KX=new THREE.Vector3(1,0,0),rQ=new THREE.Quaternion();let KTH=-1.65,KSH=-1.9,KSP=-.22,KFT=.4;
@@ -1652,7 +1700,7 @@ function reset(){
  P=mk('You','#1fae9f',0,190);A=mk(NET.on?'P2':'Rival','#c9314f',0,-190);P.yaw=Math.PI;A.yaw=0;
  clearWalls();proj=[];fields=[];parts=[];texts=[];shocks=[];ghosts=[];shake=hitstop=koT=clock=flashT=linesT=fovKick=sgCool=0;big=null;Object.assign(ai,{t:.8,mode:'move',modeT:0,guardT:0,seen:-1,parryAt:null,stepAt:null,hold:0,remaining:0,reaction:null});
  impacts.length=0;
- for(const M of [models.P,models.A]){M.ft=null;M.sb=null;M.stw=M.rush=0}
+ for(const M of [models.P,models.A]){M.ft=M.sb=M.flow=null;M.stw=M.rush=M.soleLift=0}
  for(const k in keys)keys[k]=false;
 }
 function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';lockOn=true;
@@ -1904,8 +1952,8 @@ const reach={
  'Snap jab':[31,33], 'Rear straight':[34,37], 'Lead hook':[28,32],
  'Rear uppercut':[28,31], 'Short elbow':[27,29], 'Palm thrust':[35,32],
  'Rising knee':[26,24], 'Snap kick':[40,21], 'Side kick':[43,32],
- 'Round kick':[39,24], 'Low sweep':[35,21], 'Spinning backfist':[33,34],
- 'Spinning heel':[38,32], 'Slip hook':[29,33], 'Flying knee':[29,40]
+ 'Round kick':[39,24], 'Low sweep':[35,21], 'Reverse backfist':[33,34],
+ 'Turning heel':[38,32], 'Slip hook':[29,33], 'Flying knee':[29,40]
 };
 const CHARGE_TIME=.45,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=8;
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
@@ -2236,13 +2284,30 @@ function rotW(b,axis,a){if(!b||!a)return;b.parent.getWorldQuaternion(_pq);_iq.co
 function ik2(b1,b2,b3,T,Pl,w){if(w<=.002||!b1||!b2||!b3)return;
  b1.getWorldPosition(_A);b2.getWorldPosition(_B);b3.getWorldPosition(_C);
  _D.copy(_C).lerp(T,w);const a=_A.distanceTo(_B),b=_B.distanceTo(_C);
- _U.subVectors(_D,_A);let d=_U.length();if(d<1e-5)return;_U.divideScalar(d);d=clamp(d,Math.abs(a-b)+1e-3,(a+b)*.998);
+ _U.subVectors(_D,_A);let d=_U.length();if(d<1e-5)return;_U.divideScalar(d);// Keep the elbow or knee slightly bent, even when the target goes
+ // through the shoulder or passes outside the limb's natural reach.
+ const reach=a+b;
+ d=clamp(d,Math.max(Math.abs(a-b)+.001,reach*.34),reach*.993);
  const al=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-al*al));
  _G.copy(_B).lerp(Pl,w);_Wv.subVectors(_G,_A);_Wv.addScaledVector(_U,-_Wv.dot(_U));
  if(_Wv.lengthSq()<1e-8){_Wv.subVectors(_B,_A);_Wv.addScaledVector(_U,-_Wv.dot(_U))}_Wv.normalize();
  _E.copy(_A).addScaledVector(_U,al).addScaledVector(_Wv,h);
- aimBone(b1,_F.subVectors(_B,_A),_E.sub(_A));
- b2.getWorldPosition(_B);b3.getWorldPosition(_C);_D.copy(_A).addScaledVector(_U,d);
+ // Twist the upper segment to put the elbow or knee in the bend
+ // plane before flexion. Aiming both bones independently can invert
+ // the joint during a blend between the running and fighting clips.
+ _E.sub(_A);
+ aimBone(b1,_F.subVectors(_B,_A),_E);
+ b2.getWorldPosition(_B);b3.getWorldPosition(_C);
+ _D.copy(_A).addScaledVector(_U,d);
+ _E.subVectors(_B,_A).normalize();
+ _G.crossVectors(_E,_F.subVectors(_C,_B));
+ _Wv.crossVectors(_E,_F.subVectors(_D,_B));
+ const alignment=E3(_G.length()/(b*.25));
+ if(alignment>0&&_Wv.lengthSq()>1e-8){
+  const twist=Math.atan2(_E.dot(_F.crossVectors(_G,_Wv)),_G.dot(_Wv));
+  rotW(b1,_E,twist*alignment);
+  b3.getWorldPosition(_C)
+ }
  aimBone(b2,_F.subVectors(_C,_B),_E.subVectors(_D,_B))}
 // stance shapes: hip and shoulder turn (radians, + = to the fighter's left), feet (x,z, toe turn) for a left lead
 const STB=[{H:-.22,S:-.39},{H:.22,S:.39},{H:-.72,S:-.94},{H:.72,S:.94}];
@@ -2253,52 +2318,66 @@ const E3=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 // a channel through the strike: rest, wind-up, hit, hold, rest (or an end value: a spin finishes a full turn)
 function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefined?ve:c[2]!==undefined?c[2]:v0;
  if(u<Q.wu)return v0+(vw-v0)*E3(u/Q.wu);
- if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*(1-Math.pow(1-t,2.2))}
+ if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*E3(t)}
  if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
 function stanceOn(f,spd){return striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
- (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0))}
+ (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0&&(f.land<=.07||f.guard)))}
 let STEPV=130; // above this speed the walk/jog clips take over the legs
 const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
 // Let the weight arrive ahead of the fist. On a long entry the fighter
 // keeps the loaded pose through the first part of the burst.
 function strikePoseTime(f,Q){
  const t=clamp(f.atkT/Q.dur,0,1);
- if(t<=Q.wu||t>=Q.h||!f.chg)return t;
+ if(t>=Q.h)return t;
+ // Give quick light strikes a shorter chamber and a longer extension.
+ if(!f.chgOk){
+  const wind=Q.h*(Q.n==='Round kick' ? .35 : .4);
+  return t<=wind?Q.wu*t/wind:Q.wu+(Q.h-Q.wu)*(t-wind)/(Q.h-wind)
+ }
+ if(t<=Q.wu||!f.chg)return t;
  if(f.chargeAt==null)return Q.wu;
  const r=clamp((f.atkT-f.chargeAt)/(Q.hitAt-f.chargeAt),0,1);
- const hold=chargeFraction(f)*(Q.spin ? .14 : .35);
+ const hold=chargeFraction(f)*(Q.spin ? .04 : .19);
  return Q.wu+(Q.h-Q.wu)*clamp((r-hold)/(1-hold),0,1)
 }
 function stanceBody(M,f,dt,spd){
  M.pivot.position.x=M.pivot.position.z=0;
- const on=stanceOn(f,spd);M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*Math.min(1,dt*(on?14:9));const w=M.stw;if(w<.01){M.ft=null;M.drop=0;return}
- const b=M.bones,s=f.stance|0,ld=s&1,bl=s>>1;
+ const on=stanceOn(f,spd);
+ M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*(on?20:14)));
+ const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
+ const b=M.bones,Q=STR[f.atk],u=Q?strikePoseTime(f,Q):0;
+ // Gameplay commits the next stance on contact. Transfer weight visually
+ // during the return, without switching the planted foot on the hit frame.
+ const s=Q?f.sFrom:f.stance,ld=s&1;
+ const settle=Q?E3((u-Q.h)/(1-Q.h)):0;
+ const end=Q?f.sTo:s;
+ const m=ld,sg=m?-1:1;
  // ease the stance shape so changing stance flows
- const sb=M.sb||(M.sb={H:STB[s].H,S:STB[s].S}),k=Math.min(1,dt*11);sb.H+=(STB[s].H-sb.H)*k;sb.S+=(STB[s].S-sb.S)*k;
- const Q=f.atk>=0&&f.atk<STR.length?STR[f.atk]:null,u=Q?strikePoseTime(f,Q):0,m=Q?f.sLead:ld,sg=m?-1:1;
+ const sb=M.sb||(M.sb={...STB[s]}),k=1-Math.exp(-16*dt);
+ for(const a of ['H','S'])sb[a]+=(THREE.MathUtils.lerp(STB[s][a],STB[end][a],settle)-sb[a])*k;
  let yw=Q?chan(Q,u,Q.yw)*sg:0,tw=Q?chan(Q,u,Q.tw)*sg:0,ln=Q?chan(Q,u,Q.ln):0,rl=Q?chan(Q,u,Q.rl)*sg:0,dp=.03+(Q?chan(Q,u,Q.dp):0);
  // Coil the shoulders against the hips, then carry the torso across
  // the planted leg. A hook and an uppercut take different curved paths.
  const load=Q?chan(Q,u,[1,0]):0,extend=Q?chan(Q,u,[0,1]):0;
- const sweep=Q&&u>Q.wu&&u<Q.h?Math.sin(Math.PI*(u-Q.wu)/(Q.h-Q.wu)):0;
+ const sweep=Q&&u>Q.wu&&u<Q.h?Math.sin(Math.PI*E3((u-Q.wu)/(Q.h-Q.wu))):0;
  const rear=Q&&(Q.foot||Q.hand)==='rear'?1:-1;
  const entry=Q&&f.chargeAt!=null&&!f.hit?Math.sin(Math.PI*clamp((f.atkT-f.chargeAt)/(Q.hitAt-f.chargeAt),0,1)):0;
  let shift=0,drive=0;
  if(Q){
   const finish=f.cmbStep===3;
   const weight=Q.tint?1+chargeFraction(f)*.35:finish?1.15:.84;
-  shift=sg*rear*(load*.095-extend*.065)*weight;
-  drive=(-.10*load+.12*extend+.15*entry)*weight;
+  shift=sg*rear*(load*.06-extend*.045)*weight;
+  drive=(-.065*load+.095*extend+.095*entry)*weight;
   if(!Q.tint){
-   if(!Q.spin)yw*=1.28;
+   if(!Q.spin)yw*=1.09;
    tw=tw*1.22+sg*rear*(.1*extend-.11*load);
    ln+=.14*load+(Q.foot?-.06:.12)*extend;
-   dp+=load*(finish?.14:.08);
-   if(Q.n==='Rear uppercut'){dp+=.115*load-.08*extend;ln-=.11*extend}
+   dp+=load*(finish?.075:.045);
+   if(Q.n==='Rear uppercut'){dp+=.07*load-.04*extend;ln-=.11*extend}
    if(Q.n==='Slip hook')rl+=sg*(.29*load-.14*extend)
   }
-  ln+=entry*.28;
+  ln+=entry*.17;
   dp+=entry*.075
  }
  // Both feet travel with the pelvis during a dodge. Never extrapolate
@@ -2332,11 +2411,15 @@ function stanceBody(M,f,dt,spd){
  const fa=f.yaw,L=_T1.set(Math.cos(fa),0,-Math.sin(fa)),Fw=_T2.set(Math.sin(fa),0,Math.cos(fa));
  const twT=((sb.S-sb.H+.17)+tw)*w;rotW(b['DEF-spine001'],UPV,twT*.4);rotW(b['DEF-spine003'],UPV,twT*.6);
  rotW(b['DEF-spine001'],L,ln*.6*w);rotW(b['DEF-spine003'],L,ln*.4*w);rotW(b['DEF-spine001'],Fw,rl*.6*w);rotW(b['DEF-spine003'],Fw,rl*.4*w);
- const turn=(sb.S+.39)+yw+tw;rotW(b['DEF-neck'],UPV,-clamp(turn,-1.2,1.2)*.8*w);
+ const turn=(sb.S+.39)+yw+tw;
+ rotW(b['DEF-neck'],UPV,-clamp(turn,-1.06,1.06)*.76*w);
+ rotW(b['DEF-neck'],L,-ln*.48*w);
  // arms: guard (or block) held in the shoulders' frame, strikes reach for points around the opponent
  const shY=sb.S+yw+tw,G=f.guard?BLOCK:GUARD;
  for(const side of[0,1]){const isL=side===0,isLead=isL===!m,nm=isL?'L':'R',xs=isL?1:-1;
-  const g=G[isLead?0:1],gv=[g[0]*(isLead?1:1),g[1],g[2]];const base=fr2w(M,f,m?[-gv[0],gv[1],gv[2]]:gv,shY,_T3).clone();
+  const guard=lead=>mir(G[isL===!lead?0:1],lead);
+  const gv=guard(ld),next=guard(end&1);
+  const base=fr2w(M,f,gv.map((v,i)=>v+(next[i]-v)*settle),shY,_T3).clone();
   if(evade&&!f.guard){
    const reach=tuck*(isLead?.12:.43);
    base.x-=f.stepDirX*reach;base.z-=f.stepDirY*reach;base.y-=reach*.57
@@ -2348,24 +2431,38 @@ function stanceBody(M,f,dt,spd){
   if(Q){
    if(Q.hand===role){
     if(Q.n==='Rear uppercut')T.y-=.28*sweep;
-    if(Q.n==='Lead hook'||Q.n==='Slip hook')T.addScaledVector(L,xs*.36*sweep);
+    if(Q.n==='Lead hook'||Q.n==='Slip hook')T.addScaledVector(L,xs*.23*sweep);
+    if(Q.n==='Reverse backfist')T.addScaledVector(L,xs*.24*sweep);
     if(Q.n==='Palm thrust')T.y+=.08*sweep
    }else if(!Q.oh){
-    T.addScaledVector(Fw,-.3*extend).addScaledVector(L,xs*.16*extend);
+    T.addScaledVector(Fw,-.14*extend).addScaledVector(L,xs*.11*extend);
     T.y-=.16*extend
    }
   }
   const sh=b['DEF-upper_arm'+nm].getWorldPosition(new THREE.Vector3());
-  const hp=Q&&Q.hand===role&&Q.hp?fr2w(M,f,mir(Q.hp,m),Q.hp[3]==='b'?shY:0,new THREE.Vector3()):fr2w(M,f,[xs*.42,-.55,-.15],shY,new THREE.Vector3()).add(sh).sub(M.root.position);
+  // Blend out of the guard pole only while the elbow is driving.
+  const hp=fr2w(M,f,[xs*.4,-.62,-.14],shY,new THREE.Vector3()).add(sh).sub(M.root.position);
+  if(Q&&Q.hand===role&&Q.hp)hp.lerp(fr2w(M,f,mir(Q.hp,m),0,_T3),extend*.84);
   ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],T,hp,w)}
  // legs: feet stay planted and step to keep up with the stance; a kick takes one foot through its own path
  const legW=w*(Q||f.evd>0?1:clamp((STEPV+(mode==='arena'?50:25)-spd)/40,0,1));
- const home=(isL,out)=>{const F=FEET[bl][isL===!ld?0:1],v=[F[0],.1,F[1]];return fr2w(M,f,ld?[-v[0],v[1],v[2]]:v,Q&&Q.spin?yw:0,out)};
+ const footPose=(left,stance)=>{
+  const mirror=stance&1,base=FEET[stance>>1][left===!mirror?0:1];
+  return [mirror?-base[0]:base[0],base[1],mirror?-base[2]:base[2]]
+ };
+ const home=(left,F)=>{
+  const from=footPose(left,s),to=footPose(left,end);
+  const [x,z,toe]=from.map((v,i)=>v+(to[i]-v)*settle);
+  const pivot=Q?.spin ? yw : 0;
+  F.toe=toe+sb.H*.4+pivot*.64;
+  const lift=ld!==(end&1) ? .075*Math.sin(Math.PI*settle) : 0;
+  return fr2w(M,f,[x,.10+lift,z],pivot*.22,new THREE.Vector3())
+ };
  const ft=M.ft||(M.ft={L:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},R:{p:new THREE.Vector3(),st:-1,fr:new THREE.Vector3()},init:false});
  const vx=f.vx*K,vz=f.vy*K;
  const movingFeet=Q&&(f.stepTaken>0||Q.spin||entry>0||Q.n==='Flying knee');
  for(const nm of['L','R']){
-  const F=ft[nm],hm=F.home=home(nm==='L',new THREE.Vector3());
+  const F=ft[nm],hm=F.home=home(nm==='L',F);
   if(evade){
    const side=nm==='L'?1:-1;
    const front=Math.abs(f.evS)>.4?side*f.evS>0:(side===sg)===(f.evF<0);
@@ -2379,11 +2476,12 @@ function stanceBody(M,f,dt,spd){
   if(movingFeet){
    // The support leg travels under the hips, then lands before contact.
    const trail=(nm==='L')!==!m;
-   const step=Math.sin(Math.PI*clamp(f.atkT/Q.hitAt,0,1));
+   const phase=f.chgOk?clamp((u-Q.wu)/(Q.h-Q.wu),0,1):clamp(u/Q.h,0,1);
+   const step=Math.sin(Math.PI*phase);
    hm.addScaledVector(Fw,trail?-.13*step:.07*step);
-   hm.y+=step*(trail?.1:.055);
+   hm.y+=step*(trail?.085:.035);
    if(Q.n==='Flying knee'&&!trail){
-    hm.addScaledVector(Fw,-.74*extend);hm.y+=.48*extend
+    hm.addScaledVector(Fw,-.65*extend);hm.y+=.48*extend
    }
    F.p.copy(hm);F.st=-1;continue
   }
@@ -2407,23 +2505,25 @@ function stanceBody(M,f,dt,spd){
    T=new THREE.Vector3(chan(Q,u,[W.x,I.x],F.p.x,hm.x),chan(Q,u,[W.y,I.y],F.p.y,hm.y),chan(Q,u,[W.z,I.z],F.p.z,hm.z));if(u>.97)F.p.copy(hm);
    if(Q.n==='Low sweep'){
     T.addScaledVector(L,sg*.58*sweep);T.y=M.root.position.y+.15+.045*sweep
-   }else if(Q.n==='Spinning heel'){
-    T.addScaledVector(L,-sg*.61*sweep);T.y+=.28*sweep
+   }else if(Q.n==='Turning heel'){
+    T.addScaledVector(L,-sg*.43*sweep);T.y+=.21*sweep
    }else if(Q.n==='Round kick'||Q.n==='Side kick'){
-    T.addScaledVector(L,-sg*.37*sweep);T.y+=.18*sweep
+    T.addScaledVector(L,-sg*.23*sweep);T.y+=.13*sweep
    }
    pole=fr2w(M,f,mir(Q.fp,m),Q.fp[3]==='b'?yw:0,new THREE.Vector3())}
   const lw=Q&&Q.foot===role?w:legW;if(lw<.01)continue;
-  const nowLead=(nm==='L')===!ld,toe=FEET[bl][nowLead?0:1][2]*(ld?-1:1)+sb.H*.4+(Q&&Q.spin?yw:0);
-  if(!pole){const a=f.yaw+toe;pole=new THREE.Vector3(T.x+Math.sin(a)*.8,M.root.position.y+.9,T.z+Math.cos(a)*.8)}
+  const toe=F.toe,kneeDir=f.yaw+toe*.63;
+  const neutral=new THREE.Vector3(T.x+Math.sin(kneeDir)*.8,M.root.position.y+.9,T.z+Math.cos(kneeDir)*.8);
+  pole=pole?neutral.lerp(pole,Math.min(1,load*.68+extend)):neutral;
   ik2(b['DEF-thigh'+nm],b['DEF-shin'+nm],b['DEF-foot'+nm],T,pole,lw);
   // turn the foot to point its toes the stance's way
-  if(!(Q&&Q.foot===role)){const fb=b['DEF-foot'+nm],tb=b['DEF-toe'+nm];fb.getWorldPosition(_A);tb.getWorldPosition(_B);_F.subVectors(_B,_A);_F.y=0;const a=f.yaw+toe;_G.set(Math.sin(a),0,Math.cos(a));
+  const plant=Q&&Q.foot===role?1-Math.min(1,load*.85+extend):1;
+  if(plant>.005){const fb=b['DEF-foot'+nm],tb=b['DEF-toe'+nm];fb.getWorldPosition(_A);tb.getWorldPosition(_B);_F.subVectors(_B,_A);_F.y=0;const a=f.yaw+toe;_G.set(Math.sin(a),0,Math.cos(a));
    if(_F.lengthSq()>1e-6){
-    const angle=angDiff(a,Math.atan2(_F.x,_F.z));rotW(fb,UPV,angle*lw);
+    const angle=angDiff(a,Math.atan2(_F.x,_F.z));rotW(fb,UPV,angle*lw*plant);
     fb.getWorldPosition(_A);tb.getWorldPosition(_B);_F.subVectors(_B,_A);
     const pitch=Math.atan2(_F.y,Math.hypot(_F.x,_F.z));
-    rotW(fb,_G.set(Math.cos(a),0,-Math.sin(a)),(pitch+.38)*lw)
+    rotW(fb,_G.set(Math.cos(a),0,-Math.sin(a)),(pitch+.38)*lw*plant)
    }}}
 }
 function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=s;f.step=s;f.atkT=0;f.hit=false;f.buffer=false;
@@ -3495,6 +3595,7 @@ function strikeFX(M,f,dt){
 }
 function syncModel(M,f,o,t,dt){
  // on contact everyone freezes mid-pose for the hit-stop, the one who got hit recoils a little
+ const frameTime=dt;
  if(hitstop>0)dt*=.04;
  let fx=0,fy=0;if(f.flinch>0){f.flinch=Math.max(0,f.flinch-(hitstop>0?0:dt));const u=f.flinch/.16,a=Math.sin(u*Math.PI)*(hitstop>0?.6:1)*(mode==='arena'?2:7);fx=f.flX*a;fy=f.flY*a}
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
@@ -3510,12 +3611,15 @@ function syncModel(M,f,o,t,dt){
   turn>0?lerpAng(facing,bearing,turn):facing;
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
- const py=f.yaw;f.yaw=lerpAng(f.yaw,yT,1-Math.exp(-(whip?60:mode==='arena'?(busy?27:18):M.rig?(busy?20:11):14)*dt));M.root.rotation.y=f.yaw;
+ const py=f.yaw,turnRate=whip?48:mode==='arena'?(busy?27:18):M.rig?(busy?20:11):14;
+ const turnLimit=dt*(whip?26:15);
+ f.yaw+=clamp(angDiff(yT,f.yaw)*(1-Math.exp(-turnRate*dt)),-turnLimit,turnLimit);
+ M.root.rotation.y=f.yaw;
  let dy=f.yaw-py;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
  const spT=(f.runT>.6||(!f.onG&&(M.spk||0)>.5))&&f.dashT<=0?1:0;M.spk=(M.spk||0)+(spT-(M.spk||0))*Math.min(1,dt*7);f.spk=M.spk;
  const cs=Math.cos(f.face),sn=Math.sin(f.face),fwd=f.vx*cs+f.vy*sn,side=-f.vx*sn+f.vy*cs,spd=Math.hypot(f.vx,f.vy);
  f.walk+=spd*dt*(.028+f.spk*.006)+(spd>20?dt*2.2:0);
- if(M.rig){rigAnimate(M,f,dt,spd);f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.07,-.35,.35)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9)}
+ if(M.rig){f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.07,-.35,.35)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9)}
  const tp=M.rig?null:basePose(f,t,fwd,side,spd),cur=M.cur,vel=M.vel||(M.vel={});
  // springs instead of plain easing: poses snap in with a touch of overshoot, then settle
  const fast=f.atk>=0||f.dashT>0||f.relT>0||f.cast>0||f.hurt>0||f.skid>0||f.hero>0||SG,w=fast?34:17,z=fast?.72:.8,n=Math.max(1,Math.ceil(w*dt/.25)),h=dt/n;
@@ -3525,14 +3629,14 @@ function syncModel(M,f,o,t,dt){
  if(!M.rig)f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.09,-.5,.5)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9);
  // a sprinting jump turns into a forward flip
  let flipX=0;if(f.flip>=0){if(f.onG||f.stun>0){f.flip=-1}else{f.flip=Math.min(1,f.flip+dt/.62);const u=clamp((f.flip-.08)/.84,0,1);flipX=u*u*(3-2*u)*Math.PI*2;if(f.flip>=1)f.flip=-1}}
- const spin=f.atk>=0&&ATK[f.atk].spin&&!M.rig?(1-Math.pow(1-clamp(f.atkT/ATK[f.atk].dur,0,1),2))*Math.PI*2:0;
- if(M.rig){const sk=f.skid>0?-.32*f.skid/.24:0;let wl=0;if(f.wall){const w=f.wall;wl=WLEAN*Math.sign(Math.cos(f.face)*w.ny-Math.sin(f.face)*w.nx)}M.wlean=(M.wlean||0)+(wl-(M.wlean||0))*Math.min(1,dt*12);M.pivot.rotation.set(flipX+sk,0,f.bank+M.wlean);M.pivot.position.y=.95+(M.lift||0)-((M.stw||0)>.01?M.drop||0:(f.guard?.06:0))}
+ const spin=!M.rig&&ATK[f.atk]?.spin?chan(STR[f.atk],atkU(f),STR[f.atk].yw)*(f.sLead?-1:1):0;
+ if(M.rig){const sk=f.skid>0?-.19*Math.sin(Math.PI*f.skid/.24):0;let wl=0;if(f.wall){const w=f.wall;wl=WLEAN*Math.sign(Math.cos(f.face)*w.ny-Math.sin(f.face)*w.nx)}M.wlean=(M.wlean||0)+(wl-(M.wlean||0))*Math.min(1,dt*12);M.pivot.rotation.set(flipX+sk,0,f.bank+M.wlean);M.body.scale.setScalar(1);rigAnimate(M,f,dt,spd,frameTime)}
  else{M.body.rotation.set(cur.lean+flipX,spin,cur.roll+f.bank);
  M.hips.position.y=cur.hipY;M.torso.rotation.set(cur.tp,cur.twist,0);M.head.rotation.x=cur.hp;
  for(let i=0;i<2;i++){M.sh[i].rotation.set(cur['sx'+i],0,cur['sz'+i]);M.el[i].rotation.x=cur['e'+i];M.th[i].rotation.set(cur['tx'+i],0,cur['tz'+i]);M.kn[i].rotation.x=cur['k'+i]}}
  // squash on landing, stretch on take-off and along a dash
  const sq=f.land>0?Math.sin(f.land/.16*Math.PI)*.14:0,st=f.take>0?Math.sin(f.take/.14*Math.PI)*.16:0,ds=f.dashT>0&&f.evd<=0?.22*f.dashT/.17:0;
- M.body.scale.set(1+sq*.6-st*.4-ds*.3,1-sq+st,1+sq*.6-st*.4+ds);
+ if(!M.rig)M.body.scale.set(1+sq*.6-st*.4-ds*.3,1-sq+st,1+sq*.6-st*.4+ds);
  // headband tails stream out behind with speed and flutter faster
  const rs=Math.min(1,(spd+Math.abs(f.vz)*.6)/420);M.rib=(M.rib||0)+(rs-(M.rib||0))*Math.min(1,dt*5);
  M.ribbons.forEach((r,i)=>{r.rotation.x=-1.1+M.rib*1.05+Math.sin(t*(5+M.rib*18)+i*1.3)*(.1+M.rib*.08)+(f.vz>0?-.2:f.vz<-300?.25:0);r.rotation.y=Math.sin(t*(6+M.rib*10)+i)*.22-f.bank*.6});
