@@ -9,15 +9,28 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 - **Sparring** starts a close-range duel. Your rival uses hand-to-hand strikes. You can still cast spells.
 - **Elemental** gives the rival access to magic as well.
 - **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges.
+- **Battle Royale** is a 16-fighter free-for-all. Play solo or invite up to 15 friends. Empty slots use the Elemental duel AI on Easy, Normal or Hard.
 - **Survival** pits you against waves of grunts. Co-op online.
 - **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
 - **Boss fight**: you and two AI allies against a giant in a forest with climbable trees. Co-op online.
+
+## Battle Royale and climbing
+
+Choose **Battle Royale** and set the AI difficulty. Choose **Play solo** or **Create room**. Friends open **Battle Royale**, enter the six-character code and select **Join room**. The host starts the match when the human count looks right. Once the round begins, new players cannot join. A bot takes over any vacated guest slot.
+
+The forest, desert and basalt heights surround a central crossroads. Use the minimap to follow brief red ripples from recent hits. Solid cover breaks lock-on. Climb to extend your sightline, then lock on to aim basic shots downhill. After 45 seconds the gold circle starts shrinking. Leaving it costs health. The last survivor wins.
+
+In **Boss fight** and **Battle Royale**, keep running into a trunk or wall to climb. This costs 22 magic per second. Hold forward to climb onto the top, release to drop or jump to kick away. Hold C or L2 on the ground to recharge.
+
+When eliminated, use Q/E or flick the right stick to follow another fighter. In a room, press pause twice to leave. The host runs the simulation and needs to keep the tab active. Leaving as host closes the room.
 
 ## Duel movement
 
 With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Attacks, dodges and manual guard still use your combat stance. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
 Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+
+Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
 ## Magic charge
 
@@ -77,11 +90,13 @@ Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the a
 
 Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises all 20 spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
+Run `node tests/royale.cjs` to check the terrain, AI, ring, results, rematches and room behavior. The default test uses a local transport across browser pages. On a networked machine, `WEBRTC=1 node tests/royale.cjs` uses the bundled PeerJS client with test signaling and local ICE candidates. Test public matchmaking separately.
+
 ## Playing together
 
-In the menu, under **Play together**, one player presses **Create a room** and shares the 4-letter code; the other types it and presses **Join**. The host picks the mode and both games start it.
+For two-player modes, open **Play together**. One player presses **Create a room** and shares the four-letter code. The other types it and presses **Join**. The host picks the mode and both games start it.
 
-The two browsers connect directly (WebRTC, through [PeerJS](https://peerjs.com/)). The free public PeerJS server only introduces them. Some strict work or school networks block direct connections.
+Each guest connects directly to the host (WebRTC, through [PeerJS](https://peerjs.com/)). The free public PeerJS server only introduces them. Some strict work or school networks block direct connections.
 
 ## Third-party files
 

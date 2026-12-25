@@ -380,6 +380,49 @@ function exercise() {
   tick(4);
   check(A.st.dmg === S.earth.dmg, 'new spell can hit after protection expires');
 
+  // Attack edges can fall on the same frame as the dodge or anywhere in it.
+  for (const hz of [30,60,120]) {
+    for (const kind of ['duel','long','boss','survival']) {
+      for (const key of ['KeyJ','KeyU']) {
+        for (const delay of [0,.075,.135]) {
+          fresh(kind==='long'?420:62);
+          if (kind==='boss') startBoss();
+          if (kind==='survival') startHorde();
+          const frame=()=>tick(1,1/hz);
+          tap('ShiftLeft');
+          for(let n=0;n<Math.floor(delay*hz);n++)frame();
+          tap(key);
+          frame();
+          const label=kind+' '+key+' '+delay+'s at '+hz+'Hz';
+          check(P.dashN===1 && P.atk<0, 'no early strike '+label);
+          for(let n=0;n<hz&&P.dashT>0;n++)frame();
+          check(P.atk===(key==='KeyU'?ALT[0]:CHAIN[0][0]),'first free frame '+label);
+          tick(Math.ceil(hz*.56),1/hz);
+          check(P.nAtk===1,'no duplicate '+label)
+        }
+      }
+    }
+  }
+  fresh();
+  tap('ShiftLeft');tick(3);tap('KeyJ');tick(2);tap('KeyU');tick(18);
+  check(P.atk===ALT[0]&&P.nAtk===1,'latest dodge follow-up wins');
+  fresh();
+  tap('ShiftLeft');tick(2);tap('KeyJ');tick(3);keys.KeyK=true;tick(24);
+  keys.KeyK=false;tick(18);
+  check(!P.nAtk,'guard cancels the pending follow-up');
+  fresh();
+  tap('ShiftLeft');tick(2);tap('KeyJ');tick(2);P.stun=.1;tick(40);
+  check(!P.nAtk,'stun does not leak an old attack');
+  fresh();
+  tap('ShiftLeft');tick(2);tap('KeyJ');tick(2);pause(true);pause(false);tick(40);
+  check(!P.nAtk,'pause clears queued attack');
+  fresh();
+  tap('KeyJ');tick(14);tap('ShiftLeft');tick(1);tap('KeyJ');tick(35);
+  check(P.dashN===1&&P.nAtk===2,'attack follows a dodge buffered in recovery');
+  fresh();
+  tap('ShiftLeft');tick(2);padKey('KeyU',true);tick(55);
+  check(P.atk===ALT[0]&&P.chg>0,'hold heavy during dodge to charge on recovery');
+  padKey('KeyU',false);
   fresh();
   keys.KeyK = true;
   tick(5);
@@ -485,6 +528,19 @@ function exercise() {
   padPoll(1/60);
   tick(24);
   check(P.x > 50 && P.stance === 3, 'controller sidestep and buffered vertical flick');
+  fresh(150);
+  pad.axes.fill(0);
+  pad.buttons[1].pressed=true;
+  padPoll(1/60); tick(2);
+  pad.buttons[1].pressed=false;
+  pad.buttons[2].pressed=true;
+  padPoll(1/60); tick(2);
+  pad.buttons[2].pressed=false;
+  padPoll(1/60); tick(19);
+  check(P.nAtk===1 && P.atk===CHAIN[0][0], 'controller tap survives dodge');
+  fresh(150);
+  tap('ShiftLeft');tap('KeyJ');tap('KeyU');tick(24);
+  check(P.nAtk===1 && P.atk===ALT[0], 'latest input between two frames');
   fresh(150);
   pad.axes.fill(0);
   pad.buttons[3].pressed = true;
