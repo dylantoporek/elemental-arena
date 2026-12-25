@@ -25,6 +25,15 @@ Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recov
 
 A quick tap still clears the spell queue. Holding preserves your queued elements.
 
+## Elemental interactions
+
+- Fire Tornado consumes Fire, Air and individual Air Bullets. Each contact boosts subsequent direct ticks by 15%, up to 45%. Tidal Wave cancels the tornado in a single slowing steam cloud.
+- A moving Tidal Wave takes one charge from Lightning, a Lightning wall, Discharge, Thunderhead or Chain Lightning. Either side can supply it. A charged crash deals eight extra damage. A wave that extinguishes Meteor deals half damage on remaining hits.
+- Ordinary Fire gains one Flare against an Air Bullets volley. The other bullets are consumed without multiplying damage, size or speed again. Sandstorm clears shots in its cone after both fighters release their casts. Meteor keeps traveling with 60% of its damage.
+- Meteor explodes once on a physical hit or Discharge interception. An Earth wall takes 14 damage and shields its far side from the blast and its fire. Water walls disappear with the Meteor in steam. Air walls fan it through. Fire and Lightning walls trigger a normal explosion. A canceled or expired Meteor leaves no fire.
+- Basic Fire and Water affect a 0.8 m patch. Glacier, Magma Wave and Quicksand share the regular ice, fire and mud rules. An active pit conducts at half shock damage. Fire dries it early, Water extends its life to at most 4.6 seconds, Earth hardens it and Glacier freezes it.
+- Casters take a quarter of their own floor fire damage, half their own electrical floor damage and half the slowdown from their own mud. Ice and steam affect everyone equally. The Colossus takes half terrain damage and has a two-second cooldown between ground shocks. Race uses temporary patches on individual platforms for up to two seconds.
+
 ## Duel strikes
 
 The third stance uses a reverse backfist between the snap kick and the side kick. The fourth stance’s heavy is a turning heel kick. Both use a short pivot so you can keep sight of the target. Their timing, reach, damage and stamina costs are unchanged.
@@ -65,6 +74,8 @@ node tests/combat.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
+
+Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises all 20 spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
 ## Playing together
 

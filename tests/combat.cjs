@@ -829,6 +829,209 @@ function exercise() {
     check(P.recharging, expected + ' supports charging');
     padKey('KeyC', false);
   }
+  // Spell contacts. The left/right assignment and the update cadence
+  // must not decide whether a physically overlapping spell reacts.
+  function exchange(a,b,hz,d=240) {
+    fresh(d);gOn=true;sgCool=1.6;
+    for (const [f,k] of [[P,a],[A,b]]) {
+      f.mana=100;
+      f.q=S[k].els.slice();
+      f.ctl.cast=true;
+    }
+    let feed=0,steam=0,wet=false,charged=false;
+    for (let i=0;i<hz*3.5;i++) {
+      tick(1,1/hz);
+      for (const h of heavies) {
+        feed=Math.max(feed,h.feed||0);
+        charged ||= !!h.charged;
+      }
+      steam=Math.max(steam,fields.filter(z=>z.k==='steam').length);
+      wet ||= G.water.some(v=>v>.1);
+    }
+    return {feed,steam,wet,charged};
+  }
+  for (const hz of [24,30,60,120]) for (const swap of [false,true]) {
+    const run=(a,b)=>exchange(swap?b:a,swap?a:b,hz);
+    const left=()=>swap?A:P, right=()=>swap?P:A;
+    let report=run('air+fire','air+air');
+    check(report.feed===3&&right().st.dmg===0,'air bullets feed instead of passing '+hz+' '+swap);
+    check(left().st.dmg>10,'boost increases direct damage '+hz+' '+swap);
+    report=run('air+fire','water+water');
+    check(report.steam===1&&!report.wet,'tornado and wave turn into one steam field '+hz+' '+swap);
+    check(P.st.dmg+A.st.dmg===0,'cancelled wave cannot hit or crash');
+    report=run('water+water','lightning');
+    check(report.charged&&report.wet,'bolt charges a moving wave '+hz+' '+swap);
+    check(left().st.dmg===27&&right().st.dmg===0,'charged crash adds eight exactly once');
+  }
+  fresh(240);gOn=true;
+  castSpell(P,A,S['water+water']);
+  const movingWave=heavies[0];
+  castSpell(P,A,S.lightning);
+  movingSpellContacts(1/60);
+  check(movingWave.charged&&proj[0].dead,'same owner can charge a wave');
+  fresh(240);gOn=true;
+  castSpell(P,A,S['air+fire']);
+  const funnel=heavies[0];
+  for(let n=0;n<5;n++){
+    castSpell(A,P,S['air+air']);heavyUpdate(1/60);
+    const shot=proj.at(-1);
+    shot.x=funnel.x;shot.y=funnel.y;shot.h=250;
+    movingSpellContacts(1/60);
+    check(!shot.dead,'a high shot passes above the tornado');
+    shot.h=30;movingSpellContacts(1/60);movingSpellContacts(1/60);
+    check(shot.dead&&funnel.feed===Math.min(3,n+1),'each bullet consumed once, even at the cap');
+  }
+  for (const [zone,tile] of [['mud','mud'],['ice','ice'],['magma','fire']]){
+    fresh();gOn=true;
+    addField(zone,0,0);
+    check(fields.length===0&&gAt(tile,0,0)>.3,'one ground representation for '+zone);
+    if(zone==='mud') {
+      gAdd('charge',0,0,20,1);
+      check(gAt('charge',0,0)>.5,'mud from quicksand conducts');
+    }
+    if(zone==='ice'||zone==='magma'){
+      const sp=zone==='ice'?S.fire:S.water,base=gAt(tile,0,0);
+      residue([{sp,els:sp.els,dmg:sp.dmg,r:sp.r}],0,0);
+      for(let step=0;step<5;step++)gStep(1/30);
+      check(gAt(tile,0,0)<base-.05,'basic hit reacts with '+zone);
+    }
+    gClear();gOn=false;addField(zone,0,0);
+    check(fields.length===1&&fields[0].k===zone,'retain fallback outside the grid '+zone);
+  }
+  for (const sp of [S.fire,S.water]) {
+    fresh();gOn=true;
+    residue([{sp,els:sp.els,dmg:sp.dmg,r:sp.r}],0,0);
+    check(gAt(sp.key,0,0)>0&&gAt(sp.key,45,0)===0,'basic impact is localized '+sp.key);
+  }
+  // Verify the entire shot-to-wall path with normal movement and cleanup.
+  function singleWall(el,swap=false,hz=60) {
+    fresh(240);
+    const [caster,guard]=swap?[A,P]:[P,A];
+    guard.q=[el];guard.mana=100;raiseWall(guard);
+    const wall=walls[0];
+    tick(Math.ceil(.25*hz),1/hz);
+    castSpell(caster,guard,S['fire+fire']);
+    const meteor=proj[0];
+    tick(Math.ceil(1.3*hz),1/hz);
+    check(!proj.includes(meteor),'Meteor removed against '+el);
+    return {caster,guard,wall,meteor};
+  }
+  for(const hz of [24,60,120]) for(const swap of [false,true]){
+    let {caster,guard,wall,meteor}=singleWall('water',swap,hz);
+    check(wall.gone&&wall.quiet&&!meteor.blasted&&fields.filter(z=>z.k==='steam').length===1,'Water cancels Meteor exactly once');
+    check(!G.fire.some(Boolean)&&!G.water.some(Boolean)&&caster.st.dmg===0,'no fire, wall residue or scald damage');
+    ({caster,guard,wall,meteor}=singleWall('earth',swap,hz));
+    check(meteor.blasted&&wall.hp===WALL.earth.hp-14&&wall.hp>0,'stone absorbs one blast');
+    check(caster.st.dmg===0&&!guard.burn&&!guard.floorBurn&&!guard.stun,'Earth shields defender');
+    check(G.fire.some(Boolean)&&!G.fire.some((v,i)=>v>0&&wLoc(wall,(i%GN+.5)*GC-GH,(Math.floor(i/GN)+.5)*GC-GH)[0]<0),'stone clips burning ground');
+    for(const el of ['lightning','fire']){
+      ({caster,guard,wall,meteor}=singleWall(el,swap,hz));
+      check(meteor.blasted&&caster.st.dmg>0&&caster.st.dmg<=20&&wall.hp===WALL[el].hp-14,'one radial impact through '+el);
+      check(G.fire.some(Boolean),'explosion creates fire against '+el);
+    }
+    ({caster,guard,wall,meteor}=singleWall('air',swap,hz));
+    check(meteor.fanned&&meteor.blasted&&meteor.dmg===27&&caster.st.dmg>0,'air feeds and passes Meteor');
+  }
+  fresh(240);
+  A.q=['earth'];A.mana=100;raiseWall(A);tick(30);
+  const stone=walls[0];
+  castSpell(P,A,S['fire+fire']);
+  const incoming=proj[0];
+  incoming.x=stone.x;incoming.y=stone.y+16;
+  A.x=stone.x;A.y=stone.y+52;
+  wallVsSpell(stone,incoming);
+  const damage=P.st.dmg;
+  fireBlast(incoming);
+  check(damage>0&&P.st.dmg===damage,'Earth still exposes the incoming side and blast is idempotent');
+  fresh(240);
+  castSpell(P,A,S['fire+fire']);const expired=proj[0];expired.life=.001;tick(2);
+  check(!expired.blasted&&!G.fire.some(Boolean),'expired Meteor dissipates');
+  fresh(240);
+  castSpell(P,A,S['fire+fire']);const sinking=proj[0];sinking.h=3;tick(2);
+  check(sinking.blasted&&G.fire.some(Boolean),'Meteor detonates at ground contact');
+  for(const swap of [false,true]){
+    const cast=(a,b,d)=>exchange(swap?b:a,swap?a:b,60,d);
+    const left=()=>swap?A:P,right=()=>swap?P:A;
+    for(const d of [130,240,360]){
+      cast('fire','air+air',d);
+      check(Math.abs(left().st.dmg-20.689)<.01&&right().st.dmg===0,'one Fire amplification per volley');
+    }
+    for(const key of ['fire','air']){
+      const r=cast('air+fire',key,240);
+      check(r.feed===1&&right().st.dmg===0,'ordinary shot feeds tornado '+key);
+    }
+    for(const key of ['fire','water','air','lightning','earth']){
+      cast('air+earth',key,240);
+      check(right().st.dmg===0,'Sandstorm neutralizes '+key+' in either order');
+    }
+    for(const d of [130,240]){
+      cast('fire+fire','air+earth',d);
+      check(left().st.dmg>0&&left().st.dmg<=12,'Sandstorm weakens a released Meteor');
+    }
+    cast('fire+fire','water',240);
+    check(!G.fire.some(Boolean)&&left().st.dmg===0,'Meteor and Water cancellation leaves no fire');
+    cast('water+water','fire+fire',240);
+    check(left().st.dmg===9.5&&right().st.dmg===0&&!G.fire.some(Boolean),'wave loses half its damage extinguishing Meteor');
+  }
+  fresh(140);
+  castSpell(P,A,S['fire+fire']);const intercepted=proj[0];
+  castSpell(A,P,S['lightning+lightning']);tick(35);
+  check(intercepted.blasted&&intercepted.dead,'Discharge detonates Meteor');
+  function pit(){
+    fresh(180);
+    castSpell(P,A,S['earth+water']);const h=heavies[0];tick(30);
+    check(h.erupt&&gAt('mud',h.x,h.y)>.3,'active pit has conductive mud');
+    return h;
+  }
+  let pitZone=pit();
+  for(let i=0;i<5;i++)gAdd('water',pitZone.x,pitZone.y,24,.8,A);
+  check(pitZone.life===4.6,'pit extension capped');
+  gAdd('fire',pitZone.x,pitZone.y,24,.32,A);tick(290);
+  check(pitZone.dead&&gAt('mud',pitZone.x,pitZone.y)===0,'heat dries the active pit early');
+  pitZone=pit();
+  gEarth(pitZone.x,pitZone.y,30,1,A);
+  check(pitZone.dead&&!G.mud.some(Boolean),'Earth hardens pit');
+  pitZone=pit();
+  addField('ice',pitZone.x,pitZone.y,A);
+  check(pitZone.dead&&!G.mud.some(Boolean)&&G.ice.some(Boolean),'Glacier freezes pit');
+  pitZone=pit();
+  gAdd('charge',A.x,A.y,60,1.3,P);
+  let hp=A.hp;gFeel(A,.1);const activeLoss=hp-A.hp;
+  killH(pitZone);hp=A.hp;gFeel(A,.1);
+  check(activeLoss>0&&Math.abs(hp-A.hp-activeLoss*2)<.001,'half shock while pulled');
+  function exposure(kind,own,big=false){
+    fresh(160);
+    A.x=A.y=0;A.boss=big;
+    if(kind==='charge')gAdd('water',0,0,60,1,P);
+    gAdd(kind,0,0,60,1,own?A:P);
+    const sm=gFeel(A,.1).sm;
+    return kind==='mud'?1-sm:100-A.hp;
+  }
+  for(const [k,factor] of [['fire',.25],['charge',.5],['mud',.5]]){
+    const other=exposure(k,false);
+    check(other>0&&Math.abs(exposure(k,true)-other*factor)<.001,'caster terrain scaling '+k);
+    if(k!=='mud')check(Math.abs(exposure(k,false,true)-other*.5)<.001,'reduced boss exposure '+k);
+  }
+  for(const key of ['lightning+lightning','air+lightning','lightning+water']){
+    fresh(120);gAdd('water',0,0,150,.7,P);
+    castSpell(P,A,S[key]);
+    castSpell(A,P,S['water+water']);const w=heavies.find(h=>h.k==='wave');
+    w.spd=0;w.d=120;w.x=A.x;w.y=A.y;
+    tick(120);
+    check(w.charged&&G.charge.some(Boolean),'wet ground and moving wave conduct '+key);
+  }
+  fresh(180);castSpell(P,A,S['water+water']);
+  const dryWave=heavies[0];
+  electricContact(A,dryWave.x,dryWave.y,200,8,10);
+  check(!dryWave.charged&&!G.charge.some(Boolean),'high bolt misses wave and dry ground');
+  startBoss();
+  gAdd('mud',550,0,64,1,P);gAdd('charge',550,0,30,1,A);
+  check(gOn&&gAt('charge',550,0)>.1&&gPlane.position.y>.05,'full grove has visible terrain');
+  startParkour();
+  for(const k of ['magma','mud','ice'])addField(k,P.x,P.y,P);
+  check(!gOn&&fields.length===3&&fields.every(z=>z.platform===P.plat&&z.t<=2),'temporary Race hazards use platform coordinates');
+  tick(255);check(!fields.length,'Race hazards expire');
+  fresh();check(gOn&&!G.fire.some(Boolean)&&gCell(550,0)<0,'normal arena restored after mode changes');
   return passed;
 }
 
