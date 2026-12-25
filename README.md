@@ -24,13 +24,34 @@ In **Boss fight** and **Battle Royale**, keep running into a trunk or wall to cl
 
 When eliminated, use Q/E or flick the right stick to follow another fighter. In a room, press pause twice to leave. The host runs the simulation and needs to keep the tab active. Leaving as host closes the room.
 
-## Duel movement
+## Movement in combat
+
+Proximity alone never triggers a fighting pose or cuts running speed. This applies to the local fighter, guests and AI in every mode.
 
 With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Attacks, dodges and manual guard still use your combat stance. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
 Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
+
+## Spells and timed defense
+
+Queue up to three elements with **1–5** or the D-pad and L1. Press **L / R2** to cast. The HUD shows the selected spell and cost. A fourth element replaces the oldest one. Guard plus cast still raises a wall of the first element.
+
+| Recipe | Spells | Magic | Example |
+| --- | ---: | ---: | --- |
+| Single | 5 | 20 | Air |
+| Matching pair | 5 | 35 | Air Bullets |
+| Mixed pair | 10 | 40 | Fire + Water → Geyser |
+| Three matching | 5 | 50 | Earth Dragon |
+| Two matching, one different | 20 | 60 | Fire + Fire + Water → Boiler Burst |
+| Three different | 10 | 60 | Fire + Air + Water → Whiteout |
+
+Queue order is interchangeable. The first element shown on a triple’s card determines its clashes and wall matchups. Two Fire plus Water burns and leaves steam. Two Water plus Fire shoves and soaks. A dragon winds up for 730 ms and a mixed triple for 640 ms at the default settings. Aim commits for the last 240 ms.
+
+**Tap K or R1 / RB as a spell lands** while grounded. Aim with WASD or the left stick. A successful parry moves you up to 4 m and protects against spells for 240 ms. Without input it tries a side step. A blocked route shortens or redirects the move. In tight quarters the evasion still works in place. The guard window defaults to 120 ms in a duel and 170 ms in group fights, with a half-second cooldown. Holding guard normally reduces direct spell damage by 40%. Later pulses and lingering hazards can still connect.
+
+Use the spell book filters to compare damage. The two numbers on each card are unguarded and guarded damage against one fighter. A full volley assumes every hit lands. Thunderhead includes its own rain bonus. Terrain, burns and elemental interactions can change the final health loss. Try Geyser into Lightning, or trap an opponent with Winter Prison. A bind stops running, jumping and dodging while leaving guard and attacks available after hit stun.
 
 ## Magic charge
 
@@ -70,7 +91,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
 6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
 
-Open **Feel tuning** below the game to adjust guard footwork, rival footwork and step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
+Open **Feel tuning** below the game to adjust guard and attack footwork, step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
 ## Run locally
 
@@ -88,7 +109,9 @@ node tests/combat.cjs
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
 
-Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises all 20 spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
+Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises the 20 single and double spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
+
+Run `node tests/spells.cjs` for every recipe, guard values, directional evasion, multi-hit caps, setup effects, 175 triple-versus-wall matchups, 630 triple clashes and group damage. An optional output path records each spell’s direct damage and total health loss in a fixed practice scenario, first unguarded and then guarded.
 
 Run `node tests/royale.cjs` to check the terrain, AI, ring, results, rematches and room behavior. The default test uses a local transport across browser pages. On a networked machine, `WEBRTC=1 node tests/royale.cjs` uses the bundled PeerJS client with test signaling and local ICE candidates. Test public matchmaking separately.
 

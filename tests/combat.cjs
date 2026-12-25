@@ -25,6 +25,11 @@ function exercise() {
     P.y = distance/2;
     A.y = -P.y;
   }
+  fresh(42);
+  check(!stanceOn(A) && rigPick(A,0)[0] === 'Idle_Loop', 'duel opponent relaxes in reach');
+  A.ctl.mx = 1;
+  for (let n=0; n<18; n++) upd(A,P,1/60,true);
+  check(A.vx > MOVE && !stanceOn(A) && rigPick(A,A.vx)[0] === 'Sprint_Loop', 'duel opponent runs in reach');
   for (const [i, move] of STR.entries()) {
     fresh(31);
     startStrike(P, i, 0, false);
@@ -179,7 +184,7 @@ function exercise() {
     ai.strafe = 1;
     tap('KeyJ');
     tick(26);
-    check(P.st.dmg > 0, 'step accounts for retreat from stance ' + stance);
+    check(P.st.dmg > 0, 'opening step catches a circling opponent from stance ' + stance);
   }
 
   // Test both orders inside one simulation tick, plus an exact trade.

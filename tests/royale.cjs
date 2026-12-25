@@ -68,6 +68,18 @@ function exercise(){
  check(inRoyale()&&BR.players.length===16&&foes.every(f=>f.brBot),'solo roster');
  check(new Set(FIGHTERS().map(team)).size===16&&enemiesOf(P).length===15,'free for all');
  check(BR.players.every(f=>!solids.some(s=>inFoot(s,f.x,f.y,FR))),'clear starts');
+ foes[1].brBot=false;
+ foes[1].pup=true;
+ for(const [i,f] of [P,foes[0],foes[1]].entries()){
+  const target=BR.players[4];
+  Object.assign(f,{x:0,y:0,face:Math.PI,brTarget:target});
+  Object.assign(target,{x:0,y:42});
+  check(!stanceOn(f)&&rigPick(f,0)[0]==='Idle_Loop','relaxed idle in reach '+i);
+  f.ctl.mx=1;
+  for(let n=0;n<18;n++)upd(f,target,1/60,true);
+  check(f.vx>MOVE*.9&&!stanceOn(f)&&rigPick(f,f.vx)[0]==='Sprint_Loop','free stride in reach '+i+' '+f.vx)
+ }
+ startRoyale();
  for(const region of ['Cedar forest','Sunstone desert','Basalt heights']){
   const s=solids.find(s=>s.k==='cyl'&&brRegion(s.x,s.y)===region);
   climb(s,region)
@@ -155,11 +167,11 @@ async function main(){
   await h.click('[data-level="easy"]');await h.click('#brstart');
   await g.waitForFunction(()=>game().state==='play');
   assert.deepEqual(await g.evaluate(()=>[game().P.slot,game().diff,game().BR.players.filter(f=>f.brBot).length]),[1,'easy',14]);
-  await g.evaluate(()=>{const {P,keys,update}=game();keys.KeyW=true;P.q=['fire'];P.ctl.cast=true;update(.04)});
+  await g.evaluate(()=>{const {P,keys,update}=game();keys.KeyW=true;P.q=['fire','water','fire'];P.ctl.cast=true;update(.04)});
   await h.waitForFunction(()=>game().BR.players[1].ctl.cast);
   await h.evaluate(()=>{for(let i=0;i<15;i++)game().update(1/30)});
   await g.waitForFunction(()=>game().BR.snapshot?.time>.4);
-  assert.equal(await g.evaluate(()=>{const {P,update}=game();update(.04);return P.mana<90&&Math.hypot(P.x,P.y)<1920}),true);
+  assert.equal(await g.evaluate(()=>{const {P,update}=game();update(.04);return P.mana<45&&Math.hypot(P.x,P.y)<1920}),true);
   await h.evaluate(()=>{const {BR,update}=game();for(const f of BR.players.slice(1))f.hp=0;update(.02)});
   await g.waitForFunction(()=>game().state==='over');
   await h.click('#again');await g.waitForFunction(()=>game().state==='play');
