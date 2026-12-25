@@ -15,9 +15,9 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 ## Duel movement
 
-With lock-on active, moving away from striking range blends the close guard into a low sprint. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Attacks, dodges and manual guard still use your combat stance. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
-Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into guard. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 ## Magic charge
 
@@ -57,7 +57,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
 6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
 
-Open **Feel tuning** below the game to adjust duel circling and step speeds, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
+Open **Feel tuning** below the game to adjust guard footwork, rival footwork and step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
 ## Run locally
 

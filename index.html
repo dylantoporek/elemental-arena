@@ -926,7 +926,7 @@ function rigPick(f,spd){
  if(f.stun>0&&f.atk<0&&f.dashT<=0){if(mode!=='arena'&&(!f.onG||f.stun>.5))return['Death01',1.8,0,.06,'down'+f.hitN];return[f.hitN%2?'Hit_Head':'Hit_Chest',1.15,0,.05,'hit'+f.hitN]}
  if(f.atk===GA||f.atk===BA)return['Sword_Attack',f.atk===BA?.75:1,0,.08,'atk'+f.atkN,.1];
  if(f.recharging)return['Spell_Simple_Idle_Loop',.8,1,.1,'recharge'];
- if(stanceOn(f,spd))return['Punch_Enter',1,0,.15,'stance',.45];
+ if(stanceOn(f,spd))return['Punch_Enter',1,0,playerFighter(f)&&f.atk>=0?.055:.15,'stance',.45];
  if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
  if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/CAST,0,.08,'cast'];
  if(f.relT>0)return['Spell_Simple_Shoot',1.3,0,.05,'shoot'];
@@ -938,7 +938,7 @@ function rigPick(f,spd){
  if(f.land>0)return['Jump_Land',2.4,0,.06,'land'+f.landN,.25];
  if(f.guard)return['Punch_Enter',1.4,0,.08,'guard',.4];
  if(spd>35){if(spd<75)return['Walk_Loop',clamp(spd/45,.6,1.7),1,.2,'loco:w'];if(spd<150)return['Jog_Fwd_Loop',clamp(spd/105,.8,1.6),1,.2,'loco:j'];return['Sprint_Loop',clamp(spd/205,.8,1.45),1,.2,'loco:s']}
- return mode==='parkour'?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
+ return mode==='parkour'||playerFighter(f)?['Idle_Loop',1,1,.25,'idle']:['Punch_Enter',1,0,.25,'stance',.45];
 }
 // Keep the authored running stride under a low, wind-swept upper body.
 function runningPose(M,f,dt,spd){
@@ -2361,7 +2361,7 @@ function startStrike(f,id,s,alt){const Q=STR[id];
 const atkU=f=>f.atk>=0&&f.atk<STR.length?f.atkT/STR[f.atk].dur:-1;
 const ducking=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].duck;return !!w&&u>=w[0]&&u<=w[1]};
 const hopping=f=>{const u=atkU(f),w=u>=0&&STR[f.atk].hop;return !!w&&u>=w[0]&&u<=w[1]};
-// near an enemy: the dodge is a quick step instead of a roll, and walking slows to a guarded shuffle
+// Distance still selects the close evade, independently of the running pose.
 function foesNear(f,r){if(mode==='parkour')return false;if(mode==='arena'){const o=f===P?A:P;return Math.hypot(o.x-f.x,o.y-f.y)<r}
  for(const e of enemiesOf(f))if(e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR)<r)return true;return false}
 
@@ -2412,7 +2412,11 @@ function chan(Q,u,c,v0=0,ve){if(!c)return v0;const vw=c[0],vi=c[1],e=ve!==undefi
  if(u<Q.h){const t=(u-Q.wu)/(Q.h-Q.wu);return vw+(vi-vw)*E3(t)}
  if(u<Q.ho)return vi;return vi+(e-vi)*E3((u-Q.ho)/(1-Q.ho))}
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
-function stanceOn(f,spd){return striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
+// Lock-on still aims inputs and attacks. Only explicit combat actions
+// engage a player's fighting pose. AI retains its existing spacing.
+const playerFighter=f=>f===P||(f===A&&NET.on);
+const freeStride=f=>playerFighter(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
+function stanceOn(f,spd){return !freeStride(f)&&striker(f)&&!f.recharging&&mode!=='parkour'&&f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))&&
  (f.atk>=0||f.evd>0||(spd<165&&f.runT<.6&&f.rollT<=0&&f.dashT<=0&&f.hero<=0&&(f.land<=.07||f.guard)))}
 let STEPV=130; // above this speed the walk/jog clips take over the legs
 const _T1=new THREE.Vector3(),_T2=new THREE.Vector3(),_T3=new THREE.Vector3(),_P1=new THREE.Vector3();
@@ -2435,7 +2439,10 @@ function strikePoseTime(f,Q){
 function stanceBody(M,f,dt,spd){
  M.pivot.position.x=M.pivot.position.z=0;
  const on=stanceOn(f,spd);
- M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*(on?20:14)));
+ // The former automatic guard preloaded the strike pose. Blend from
+ // relaxed travel during the wind-up so even a short elbow lands on time.
+ const rate=on?(playerFighter(f)&&f.atk>=0?54:20):14;
+ M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*rate));
  const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
  const b=M.bones,Q=STR[f.atk],u=Q?strikePoseTime(f,Q):0;
  // Gameplay commits the next stance on contact. Transfer weight visually
@@ -2633,11 +2640,11 @@ function startAtk(f,s){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.atkN||0)+1;f.atk=
  }
  let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;if(ATK[s].spin||ATK[s].pz===2)burst(f.x,f.y,4,['#d9b48c'],10,140)}
-// Duel footwork blends continuously from guard range into an open run.
+// Only guarding, committed actions and the rival use the shorter close stride.
 // A soft stick still walks. Reversals bite harder than the initial takeoff.
 function duelMove(f,o,mx,my,m,ground,ice,sm,dt){
  const locked=f!==P||lockOn, gap=Math.hypot(f.x-o.x,f.y-o.y);
- const open=locked?E3((gap-32)/122):1;
+ const open=locked&&!freeStride(f)?E3((gap-32)/122):1;
  const stride=duelFootwork*1.18;
  const free=1.18+(f.runT>.6?.16:0);
  const pace=ground?stride+(free-stride)*open:1.12;
@@ -2678,7 +2685,7 @@ function upd(f,o,dt,free){
  recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,duel=mode==='arena';
- const close=duel&&ground&&(f!==P||lockOn)&&foesNear(f,300);
+ const close=duel&&ground&&!playerFighter(f)&&foesNear(f,300);
  if(f.burn>0||f.floorBurn>0){dmgF(f,5*dt*(f.burn>0?1:f.floorBurnScale),null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
  let sm=1,ice=false;
  if(ground&&!spellSafe(f))for(const z of fields){
@@ -2731,7 +2738,7 @@ function upd(f,o,dt,free){
   if(f.dashT<=0&&!f.wall){
    if(duel)duelMove(f,o,mx,my,m,ground,ice,sm,dt);
    else{
-    const shuffle=striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
+    const shuffle=!freeStride(f)&&striker(f)&&ground&&(f!==P||pLocked())&&foesNear(f,300);
     const sp=MOVE*(f.foe?FOESPD:1)*(f.runT>.6||!ground&&f.spk>.5?1.16:1)*(f.guard?.35:1)*(f.hero>0?.3:1)*(f.slow>0?.55:1)*sm*(f.cast>0?.4:1)*(f.atk>=0?.25:1)*(shuffle?SHUF:1);
     const a=!ground?AIRC:ice?2.2:10.5;
     f.vx+=(mx*sp-f.vx)*Math.min(1,a*dt);f.vy+=(my*sp-f.vy)*Math.min(1,a*dt)
@@ -3748,6 +3755,9 @@ const mix=(o,key,v,w)=>{o[key]=o[key]*(1-w)+v*w};
 function basePose(f,t,fwd,side,spd){
  const b=Math.sin(t*4.2+(f.foe?f.id||0:0))*.022,br=Math.sin(t*2.1)*.03; // light fighter's bounce and breathing
  Object.assign(T,{lean:.08+br*.5,roll:0,hipY:.89+Math.abs(b)*.9,twist:-.35,tp:.05+b,hp:-.05,sx0:-.65,sz0:.3,e0:-2.05,sx1:-1.05,sz1:-.12,e1:-1.55,tx0:.42,tz0:-.12,k0:.5,tx1:-.38,tz1:.08,k1:.42});
+ // Match the relaxed rig while the GLB loads or when only the fallback is available.
+ if(freeStride(f)&&f.onG)Object.assign(T,{lean:br*.3,hipY:.94,twist:0,tp:b,hp:0,
+  sx0:0,sz0:.14,e0:-.18,sx1:0,sz1:-.14,e1:-.18,tx0:.05,k0:.1,tx1:.05,k1:.1});
  const m=Math.min(1,spd/220);
  if(m>.05&&f.onG){
   const ph=f.walk,sn=Math.sin(ph),cs=Math.cos(ph),fr=fwd/Math.max(spd,1),sr=side/Math.max(spd,1);
@@ -3880,13 +3890,12 @@ function syncModel(M,f,o,t,dt){
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // Turn toward travel in a run and square up to act.
  const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
- const square=mode==='arena'&&f.onG&&(f!==P||lockOn)&&foesNear(f,300);
- // Cross-step at arm's length. At speed, turn into the run and keep
- // looking over the inside shoulder until the next combat action.
+ const square=mode==='arena'&&!playerFighter(f)&&f.onG&&foesNear(f,300);
+ // The rival cross-steps at low speed. A player turns into travel at any range.
  const run=mode==='arena'&&f.onG&&!busy&&hv>165;
  const bearing=Math.atan2(f.vx,f.vy),facing=Math.PI/2-f.face;
  const turn=run&&square?E3((hv-165)/65):0;
- const yT=M.rig&&!square&&!busy&&(hv>45&&(f.onG||hv>120)||f.rollT>0)?bearing:
+ const yT=(M.rig||playerFighter(f))&&!square&&!busy&&(hv>(playerFighter(f)?35:45)&&(f.onG||hv>120)||f.rollT>0)?bearing:
   turn>0?lerpAng(facing,bearing,turn):facing;
  // a swing whips the body round to face where it's going before the fist lands
  const whip=f.atk>=0&&f.atkT<ATK[f.atk].hitAt;
@@ -3899,7 +3908,8 @@ function syncModel(M,f,o,t,dt){
  const cs=Math.cos(f.face),sn=Math.sin(f.face),fwd=f.vx*cs+f.vy*sn,side=-f.vx*sn+f.vy*cs,spd=Math.hypot(f.vx,f.vy);
  f.walk+=spd*dt*(.028+f.spk*.006)+(spd>20?dt*2.2:0);
  if(M.rig){f.bank+=(clamp(-dy/Math.max(dt,1e-3)*.07,-.35,.35)*Math.min(1,spd/160)*(f.onG?1:.4)-f.bank)*Math.min(1,dt*9)}
- const tp=M.rig?null:basePose(f,t,fwd,side,spd),cur=M.cur,vel=M.vel||(M.vel={});
+ const fallbackRun=!M.rig&&freeStride(f)&&f.onG&&spd>35;
+ const tp=M.rig?null:basePose(f,t,fallbackRun?spd:fwd,fallbackRun?0:side,spd),cur=M.cur,vel=M.vel||(M.vel={});
  // springs instead of plain easing: poses snap in with a touch of overshoot, then settle
  const fast=f.atk>=0||f.dashT>0||f.relT>0||f.cast>0||f.hurt>0||f.skid>0||f.hero>0||SG,w=fast?34:17,z=fast?.72:.8,n=Math.max(1,Math.ceil(w*dt/.25)),h=dt/n;
  if(!M.rig)for(const key of POSE_KEYS){if(cur[key]===undefined){cur[key]=tp[key];vel[key]=0}
@@ -4191,7 +4201,7 @@ function drawHUD(){
   ['jump','Jump height (m)',2,8,.1,()=>jumpM(),v=>setJump(v,gMul),v=>v.toFixed(1)],
   ['grav','Gravity (floaty → snappy)',.5,2,.05,()=>gMul,v=>{const m=jumpM();gMul=v;setJump(m,v)},v=>'×'+v.toFixed(2)],
   ['air','Air control',.5,8,.1,()=>AIRC,v=>AIRC=v,v=>v.toFixed(1)],
-  ['footwork','Duel circling speed',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
+  ['footwork','Guard and rival footwork',.35,.75,.01,()=>duelFootwork,v=>duelFootwork=v,v=>Math.round(v*100)+'%'],
   ['step','Duel step speed',190,450,5,()=>duelStepSpeed,v=>duelStepSpeed=v,v=>Math.round(v)],
   ['dash','Dash speed',300,1000,10,()=>DASHV,v=>DASHV=v,v=>Math.round(v)],
   ['dashcd','Dash cooldown (s)',.2,2,.05,()=>DASHCD,v=>DASHCD=v,v=>v.toFixed(2)],

@@ -391,7 +391,9 @@ function exercise() {
   fresh();
   keys.KeyD = true;
   tick(60);
-  check(Math.hypot(P.vx, P.vy) > 120 && !P.runT, 'faster locked strafe without sprint');
+  check(Math.hypot(P.vx,P.vy)>MOVE&&P.runT>0,'close circling builds sprint speed');
+  tick(45);
+  check(P.runT>.6&&Math.hypot(P.vx,P.vy)>MOVE*1.25,'sprint stays active while circling a close target');
   fresh();
   tap('KeyJ');
   tick(14);
@@ -799,11 +801,38 @@ function exercise() {
   fresh();
   for (let i = 0; i < 180; i++) syncModel(models.P, P, A, i/60, 1/60);
   const height = models.P.bones['DEF-head'].getWorldPosition(new THREE.Vector3()).y;
-  check(height > 1.28 && height < 1.6, 'guard pose stays upright');
+  check(height>1.28&&height<1.75&&models.P.key==='idle'&&models.P.stw<.01,'relaxed idle at point blank '+height);
+  check(Math.abs(basePose(P,0,0,0,0).e0)<.3,'fallback also rests with hands down');
+  keys.KeyK=true;
+  tick(2);
+  for(let n=0;n<18;n++)syncModel(models.P,P,A,n/60,1/60);
+  check(P.guard&&models.P.stw>.9,'explicit guard still uses the stance');
+  keys.KeyK=false;
+  tick(2);
   keys.KeyD = true;
   tick(16);
   syncModel(models.P, P, A, 3.15, .016);
-  check(P.x > 0 && Math.cos(P.yaw - Math.PI) > .85, 'strafe facing');
+  check(P.x>0&&models.P.key==='loco:s','running animation while locked up close');
+  for(let n=0;n<30;n++)syncModel(models.P,P,A,n/60,1/60);
+  check(Math.cos(P.yaw-Math.atan2(P.vx,P.vy))>.98&&models.P.stw<.01,'face travel without a stance lock');
+  for(const amount of [.2,.45,1]){
+    const speeds=[];
+    for(const gap of [32,100,260]){
+      fresh(gap);
+      padMove=[0,-amount];
+      tick(22);
+      padMove=null;
+      speeds.push(P.vy);
+      check(!stanceOn(P,Math.abs(P.vy))&&lockOn,'free movement retains targeting');
+    }
+    check(Math.max(...speeds)-Math.min(...speeds)<.01,'equal run speed independent of distance '+amount);
+  }
+  startHorde();
+  spawnWave();
+  const nearby=foes[0];nearby.x=P.x;nearby.y=P.y-55;tgt=nearby;lockOn=true;
+  P.ctl.mx=1;
+  for(let n=0;n<25;n++)upd(P,nearby,1/120,true);
+  check(P.vx>MOVE*.85&&!stanceOn(P,P.vx),'group lock allows a full stride');
   fresh(110);
   queue(P, 'fire');
   P.ctl.cast = true;
