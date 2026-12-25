@@ -113,7 +113,62 @@ function exercise(){
  padPoll(1/60);castSpell(A,P,S.earth);frame();
  check(P.blinks===1&&P.y<-95&&P.hp===100,'guard button and left stick');
  pad.buttons[5]={pressed:false,value:0};pad.axes[0]=0;padPoll(1/60);
- for(const s of TRIPLES)for(const el of ORDER){
+ // Exercise the real rig through wind-up and release, including the
+ // procedural gestures. A bad IK target can poison future animations.
+ for(const s of TRIPLES){
+  fresh(false,320);P.q=s.els.slice();P.ctl.cast=true;
+  for(let i=0;i<56;i++){
+   frame();syncModel(models.P,P,A,i/60,1/60);
+   if(i===20||i===45){
+    const gesture=formGesture(P);
+    check(gesture===(s.dragon?null:s.bind?'press':s.els[0]),s.n+' cast gesture');
+    for(const side of ['L','R']){
+     const b=models.P.bones,arm=b['DEF-upper_arm'+side],hand=b['DEF-hand'+side];
+     const reach=arm.getWorldPosition(new THREE.Vector3()).distanceTo(hand.getWorldPosition(new THREE.Vector3()));
+     check(reach>.1&&reach<.95,s.n+' finite arm reach '+reach)
+    }
+   }
+  }
+ }
+ const flying=TRIPLES.filter(s=>!s.bind),seals=TRIPLES.filter(s=>s.bind);
+ check(flying.length===27&&seals.length===8,'all triple casts accounted for');
+ check(new Set(TRIPLES.filter(s=>!s.dragon).map(s=>s.form)).size===30,'distinct forms');
+ for(const s of seals){
+  for(const hz of [30,60,120]){
+   for(const escape of ['stay','jump','dodge','run','late dodge']){
+    fresh(false,155);
+    castSpell(A,P,s);
+    const mark=heavies[0],x=P.x,y=P.y;
+    check(!proj.length&&mark.k==='seal'&&near(mark.x,x)&&near(mark.y,y)&&mark.m.parent===scene,s.n+' mark');
+    for(let i=0;i<Math.ceil(SEAL_DELAY*hz)+2;i++){
+     if(escape==='jump'&&i===3)P.ctl.jump=true;
+     if((escape==='dodge'&&i===0)||(escape==='late dodge'&&i===Math.floor(.38*hz)))P.ctl.dash=true;
+     if(escape==='run')keys.KeyD=true;
+     hitstop=0;update(1/hz);fx(1/hz);
+     if((i+1)/hz<SEAL_DELAY-1e-6)check(P.hp===100&&!P.boundT,s.n+' early trigger')
+    }
+    check(mark.erupt&&mark.x===x&&mark.y===y,s.n+' fixed position');
+    check(escape==='stay'?near(P.hp,100-s.dmg)&&P.boundT>0:P.hp===100&&!P.boundT,
+     s.n+' '+escape+' at '+hz+'Hz '+[P.hp,P.x,P.y,P.z,P.boundT]);
+    const loss=P.hp;keys.KeyD=false;
+    for(let i=0;i<110;i++)frame();
+    check(P.hp===loss&&!P.boundT&&!heavies.length&&!mark.m.parent,s.n+' one pulse and cleanup')
+   }
+  }
+  fresh();castSpell(P,A,s);A.x+=SEAL_RADIUS+1;heavyUpdate(.46);
+  check(A.hp===100&&!A.boundT,s.n+' outside warning');
+  fresh();castSpell(P,A,s);A.z=120;heavyUpdate(.46);
+  check(A.hp===100&&!A.boundT,s.n+' another floor');
+  fresh(true);for(let i=0;i<14;i++)frame();castSpell(P,A,s);heavyUpdate(.46);
+  check(near(A.hp,100-s.dmg*.6)&&!A.boundT,s.n+' guard prevents root');
+  fresh();A.q=['air'];raiseWall(A);castSpell(P,A,s);heavyUpdate(.46);
+  check(!proj.length&&walls[0].hp===WALL.air.hp&&A.boundT>0,s.n+' no projectile reflection');
+  fresh(false,460);castSpell(P,A,s);heavyUpdate(.46);
+  check(near(heavies[0].x-P.x,360)&&!A.boundT,s.n+' max range');
+  fresh();lockOn=false;P.face=Math.PI/2;castSpell(P,A,s);
+  check(near(heavies[0].x,P.x)&&heavies[0].y>P.y&&!proj.length,s.n+' free aim')
+ }
+ for(const s of flying)for(const el of ORDER){
   fresh(false,240);A.q=[el];raiseWall(A);castSpell(P,A,s);
   const shot=proj[0],wall=walls[0],lead=s.els[0];
   const stop=wallVsSpell(wall,shot);
@@ -124,7 +179,7 @@ function exercise(){
  }
  // Resolve every unordered triple matchup through the same instant
  // clash path as Battle Royale. Matching spells should cancel cleanly.
- for(const [i,left] of TRIPLES.entries())for(const right of TRIPLES.slice(i)){
+ for(const [i,left] of flying.entries())for(const right of flying.slice(i)){
   fresh(false,280);
   castSpell(P,A,left);castSpell(A,P,right);
   const [a,b]=proj;
@@ -139,15 +194,23 @@ function exercise(){
  const [one,two,three]=foes;
  Object.assign(one,{x:0,y:0});
  Object.assign(two,{x:0,y:46});
- Object.assign(three,{x:0,y:-70,guard:true});
+ Object.assign(three,{x:0,y:-55,guard:true});
  const freeze=spellOf(['earth','air','water']);
- castSpell(P,one,freeze);hitF(one,proj[0]);
+ P.brTarget=tgt=one;lockOn=true;
+ castSpell(P,one,freeze);heavyUpdate(.46);
  check(one.hp===82&&two.hp===91&&near(three.hp,94.6),'area hit and guarded splash');
  check(one.boundT===1&&two.boundT===.5&&!three.boundT,'splash bind and guard immunity');
  for(let n=0;n<12;n++)upd(two,one,1/60,true);
  two.ctl.guard=true;two.ctl.mx=1;upd(two,one,1/60,true);
- castSpell(P,one,spellOf(['lightning','fire','lightning']));hitF(one,proj[1]);
+ castSpell(P,one,spellOf(['lightning','fire','lightning']));hitF(one,proj[0]);
  check(one.hp===53&&two.blinks===1&&two.hp===91&&near(three.hp,94.6),'arc vanish '+[one.hp,two.hp,three.hp,two.blinks,two.stun,two.guard,two.pWin]);
+ // A replay of the cast must show the original mark, even if the target
+ // has moved by the time the next snapshot arrives.
+ fresh();P.nCast=7;castSpell(P,A,freeze);const snapshot=rec(P);
+ clearHeavies();P.x+=114;A.pup=true;
+ castSpell(A,P,freeze);receiveSeal(A,snapshot);receiveSeal(A,snapshot);
+ check(!proj.length&&heavies.length===1&&near(heavies[0].x,snapshot.seal.x),'one synchronized mark');
+ start();check(!heavies.length,'restart during warning');
  return {checks,report}
 }
 async function main(){

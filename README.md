@@ -47,7 +47,11 @@ Queue up to three elements with **1–5** or the D-pad and L1. Press **L / R2** 
 | Two matching, one different | 20 | 60 | Fire + Fire + Water → Boiler Burst |
 | Three different | 10 | 60 | Fire + Air + Water → Whiteout |
 
-Queue order is interchangeable. The first element shown on a triple’s card determines its clashes and wall matchups. Two Fire plus Water burns and leaves steam. Two Water plus Fire shoves and soaks. A dragon winds up for 730 ms and a mixed triple for 640 ms at the default settings. Aim commits for the last 240 ms.
+Queue order is interchangeable. For traveling triples, the first element on the card determines clashes and wall matchups. Two Fire plus Water burns and leaves steam. Two Water plus Fire shoves and soaks. A dragon winds up for 730 ms and a mixed triple for 640 ms at the default settings. Traveling shots commit their aim for the last 240 ms.
+
+**Ground binds** use a two-handed downward press. Winter Prison, Drowning Mire, Lodestone, Clay Coffin, Kiln Seal, Static Frost, Permafrost and Storm Cage mark the target’s position at release, up to 12 m away. With lock off the mark lands 9 m straight ahead. The warning circle stays put for 450 ms and pulses once. Its radius is 2 m. These spells bypass projectile walls and cannot clash in flight.
+
+Jump, dodge or leave the circle before it fills. Guarding prevents the bind and reduces the hit. A timed guard can still trigger a vanish. The nearest grounded enemy caught on the marked surface takes full damage and bind duration. Other enemies caught take half of each. A marked patch can still leave terrain effects even if nobody is caught.
 
 **Tap K or R1 / RB as a spell lands** while grounded. Aim with WASD or the left stick. A successful parry moves you up to 4 m and protects against spells for 240 ms. Without input it tries a side step. A blocked route shortens or redirects the move. In tight quarters the evasion still works in place. The guard window defaults to 120 ms in a duel and 170 ms in group fights, with a half-second cooldown. Holding guard normally reduces direct spell damage by 40%. Later pulses and lingering hazards can still connect.
 
@@ -111,7 +115,7 @@ Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the a
 
 Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises the 20 single and double spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
-Run `node tests/spells.cjs` for every recipe, guard values, directional evasion, multi-hit caps, setup effects, 175 triple-versus-wall matchups, 630 triple clashes and group damage. An optional output path records each spell’s direct damage and total health loss in a fixed practice scenario, first unguarded and then guarded.
+Run `node tests/spells.cjs` for every recipe, guard values, directional evasion, multi-hit caps, setup effects, 135 projectile-versus-wall matchups, 378 projectile clashes, casting poses and group damage. All eight ground binds are tested at 30, 60 and 120 Hz for warning time, jumping, early and late dodges, running clear and taking a single hit. An optional output path records each spell’s direct damage and total health loss in a fixed practice scenario, first unguarded and then guarded.
 
 Run `node tests/royale.cjs` to check the terrain, AI, ring, results, rematches and room behavior. The default test uses a local transport across browser pages. On a networked machine, `WEBRTC=1 node tests/royale.cjs` uses the bundled PeerJS client with test signaling and local ICE candidates. Test public matchmaking separately.
 
