@@ -142,7 +142,7 @@ function exercise() {
     let stopped = false;
     for (let i=0; i<hz && !P.hit; i++) {
       tick(1,1/hz);
-      syncModel(models.P,P,A,i/hz,1/hz);
+      syncFighters(i/hz,1/hz);
       if (!P.hit && P.y-A.y < 26.01) stopped = true;
     }
     check(P.st.dmg > 8 && stopped, 'rush arrives before palm contact at ' + hz + ' Hz');
@@ -906,8 +906,7 @@ function exercise() {
           for(let j=0;j<steps&&!f.hit;j++){
             upd(f,o,dt,true);upd(o,f,dt,true);resolveDuel();
           }
-          sample();
-          meetGuard(r,o,m,f);
+          syncFighters(clock,1/hz);
         }
         const pair=o.response?.pair;
         check(pair?.key===key && pair.seq===f.atkN && f.blocked && o.hp===100 && o.st.blocks===1,
@@ -923,6 +922,71 @@ function exercise() {
         check(prev.distanceTo(joint(r,'handR'))<1e-6,label+' releases the previous strike');
       }
     }
+    // The rival cuts across an already committed knee. Exercise the same
+    // off-axis approach from either side at multiple rendering rates.
+    for(const hz of [30,60,120]) for(const swap of [false,true]){
+      fresh(24);
+      const [f,o,m,r]=swap?[A,P,models.A,models.P]:[P,A,models.P,models.A];
+      const dt=1/hz, label=' at '+hz+' Hz '+f.name;
+      for(let i=0;i<hz/3;i++)syncFighters(i*dt,dt);
+      startStrike(f,HEAVY_ID);
+      const face=f.face, sign=swap?-1:1;
+      const q=STR[f.atk];
+      for(let i=1;i<=hz/5;i++){
+        const u=i/(hz/5);
+        f.atkT=q.hitAt*u;
+        o.x=sign*15*u*u;
+        o.y=f.y-sign*(24-6*u*u);
+        if(i===hz/5){
+          f.hit=true;
+          impacts.push([f,o,q,0]);resolveDuel();
+        }
+        syncFighters(i*dt,dt);
+      }
+      const ribs=jointAt(r,'hips').lerp(jointAt(r,'head'),.43);
+      const gap=jointAt(m,'shinL').distanceTo(ribs);
+      check(f.contact && gap<.35,'knee turns into the moving torso'+label+' gap '+gap+' contact '+f.contact);
+      check(f.face===face && f.atkT===q.hitAt && o.x===sign*15,
+        'contact alignment leaves facing, clock and position alone'+label);
+      const pair=o.response?.pair;
+      check(pair?.key==='knee'&&contactLines.has(pair),'receiver samples incoming direction'+label);
+      const fit=strikeFit(m,f,r,o),point=fit.target.clone();
+      r.root.position.x+=.4;
+      check(strikeFit(m,f,r,o).target.distanceTo(point)<1e-6,'no tracking through knockback'+label);
+      o.dashT=.1;
+      check(!strikeFit(m,f,r,o),'no fitting during a dodge'+label);
+      o.dashT=0;f.contact=false;
+      check(!strikeFit(m,f,r,o),'no fitting after a whiff'+label);
+    }
+    // Same distance, but just outside the original hit arc. The animation
+    // cannot rescue a committed miss even at point blank.
+    fresh(24);
+    startStrike(P,HEAVY_ID);
+    P.atkT=STR[P.atk].hitAt;P.hit=true;
+    A.x=18;A.y=P.y-15;
+    impacts.push([P,A,STR[P.atk],0]);resolveDuel();
+    syncFighters(clock,1/60);
+    check(P.whiff&&!A.response&&A.hp===100&&!strikeFit(models.P,P,models.A,A),
+      'off-axis miss leaves defender untouched');
+    fresh(24);
+    startStrike(P,CHAIN[2]);
+    const kick=STR[P.atk];
+    for(let i=0;i<20;i++){
+      P.atkT=kick.hitAt*(.55+i*.02);
+      syncFighters(i/60,1/60);
+    }
+    const planted=jointAt(models.P,'toeL');
+    P.x+=2;
+    P.atkT=kick.hitAt*.98;
+    syncFighters(20/60,1/60);
+    const drift=jointAt(models.P,'toeL').sub(planted).setY(0).length();
+    check(drift<.045,'support toe stays planted through high kick '+drift);
+    const hand=models.P.flow.joints.find(j=>j.bone===models.P.bones['DEF-handL']);
+    const from=hand.display.clone();
+    P.atk=-1;P.dashT=.12;P.evd=.09;
+    syncFighters(21/60,1/60);
+    check(!models.P.flow.plant && hand.from.angleTo(from)<1e-5,
+      'dodge releases the support foot and blends from the last displayed pose');
     fresh(150);
     nextStrike(P,'l');tick(22);
     check(P.whiff && !A.response,'a miss cannot animate the opponent');
