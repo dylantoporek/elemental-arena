@@ -95,9 +95,19 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
-Tap Square or J three times for **snap jab → body hook → high kick**. The fighter dips under the guard on the second hit and drives up from the planted leg into the kick. A longer entry gives the jab a deeper windup. Holding Triangle or U sinks the fighter lower before the driving knee.
+Tap Square or J once per hit. The first press selects a three-hit string using your aimed opponent's position. The moves stay in that order as you close in or land. You can redirect later strikes or stop after any hit. Triangle or U selects its own heavy when you begin the attack.
 
-The changes in height are visual. A single guard covers all three heights. Damage, stamina costs, attack timings, aiming and charge distances are unchanged.
+| Starting position | Square / J | Triangle / U |
+| --- | --- | --- |
+| Close, up to 1.33 m | Snap jab → body hook → high kick | Driving knee |
+| Medium, up to 2.13 m | Rush cross → step-in elbow → crescent kick | Roundhouse |
+| Long, beyond 2.13 m | Flying kick → body hook → rising palm | Twin palm |
+| At least 0.4 m above | Diving heel → step-in elbow → low sweep | Hammer fist |
+| At least 0.4 m below | Skyward fist → driving knee → high kick | Rising knee |
+
+Height takes priority over distance. Try the diving heel near the top of a jump, or time the skyward fist as an opponent descends. A high jump can clear the fist. A single guard covers every height. All five strings use the same timing, stamina costs and damage (5 + 8 + 10). The HUD shows the moves available at your current spacing.
+
+A gold flash confirms a parry, including a spell vanish. A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. Reduced motion skips the afterimages, glints and arcs.
 
 In a duel, parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
 
@@ -113,15 +123,15 @@ Hold a direction on the left stick or WASD as you press either attack to turn an
 
 You can change direction between hits. A queued attack remembers the direction from the button press, even if you release the stick during recovery.
 
-Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
+The flying kick can connect from up to 2.6 m against a stationary fighter. Start farther away and the kick falls short. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
-Hold U or Triangle to charge the knee. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
 After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
-A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. Close the gap by about a meter before starting another light chain.
+A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. Close the gap by about a third of a metre before starting another light chain.
 
 ## Training in the autumn court
 
