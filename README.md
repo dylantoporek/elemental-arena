@@ -76,7 +76,9 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
-The light chain is **snap jab → step-in elbow → high kick**. Triangle or U drives a knee. The attack timing, damage, stamina costs, directional aiming and charge distances use the same four slots as the previous move set.
+Tap Square or J three times for **snap jab → body hook → high kick**. The fighter dips under the guard on the second hit and drives up from the planted leg into the kick. A longer entry gives the jab a deeper windup. Holding Triangle or U sinks the fighter lower before the driving knee.
+
+The changes in height are visual. A single guard covers all three heights. Damage, stamina costs, attack timings, aiming and charge distances are unchanged.
 
 In a duel, parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
 
@@ -84,7 +86,7 @@ If you queue a follow-up just after a clean hit, the fighter starts turning into
 
 In a duel, a raised guard meets the incoming hand, elbow, knee or foot. A parry turns the attacking arm aside as the defender redirects it. Try holding guard against a knee, then timing a parry against a jab. For a close evade, tap dodge without a direction to time the slip or lean with the incoming strike. Holding a direction still takes a traveling step.
 
-At close range the locked duel camera frames both fighters from the side and eases back as they separate. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
+The locked duel camera frames both fighters from the side at close range. It pans and pulls back to keep both fighters in view during sudden retreats, jumps and knockouts. Try stepping backward just after a high kick lands. Free camera still follows your manual aim. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
 
 Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the previous jab, wide cross, lead uppercut and heavy rear uppercut. Switching reloads the game. Use the link again to return to close combat. Online matches and Battle Royale always use the new set.
 
