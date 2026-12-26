@@ -32,7 +32,7 @@ function exercise() {
   check(A.vx > MOVE && !stanceOn(A) && rigPick(A,A.vx)[0] === 'Sprint_Loop', 'duel opponent runs in reach');
   for (const [i, move] of STR.entries()) {
     fresh(31);
-    startStrike(P, i, 0, false);
+    startStrike(P, i);
     tick(Math.ceil((move.hitAt + .05) * 120));
     check(A.hp === 100 - move.dmg, move.n + ' should connect once');
   }
@@ -100,11 +100,11 @@ function exercise() {
   tap('KeyJ');
   tick(15);
   check(!P.st.dmg && P.whiff, 'one unit beyond jab range');
-  for (const [stance, tapReach] of [67,56,69,70].entries()) {
-    const name = STR[ALT[stance]].n;
+  {
+    const tapReach = 67;
+    const name = STR[HEAVY_ID].n;
     function alternate(distance, hold) {
       fresh(distance);
-      P.stance = stance;
       padKey('KeyU', true);
       for (let i=0; i<120 && !P.hit; i++) {
         if (P.chg >= hold) padKey('KeyU', false);
@@ -116,12 +116,12 @@ function exercise() {
     alternate(tapReach+12, 0);
     check(!P.st.dmg, name + ' tap has limited range');
     alternate(tapReach+12, .21);
-    check(P.st.dmg === STR[ALT[stance]].dmg && !P.chgd, name + ' partial extends before guard break');
+    check(P.st.dmg === STR[HEAVY_ID].dmg && !P.chgd, name + ' partial extends before guard break');
     const partial = alternate(210, .23);
     const travel = alternate(210, .45);
     check(!P.st.dmg && travel > partial && Math.abs(travel-132)<.01, name + ' full drive capped at 4.4 m');
     alternate(150, .45);
-    check(P.st.dmg > STR[ALT[stance]].dmg && fullHeavy(P) && Math.abs(P.y-A.y-26)<.01,
+    check(P.st.dmg > STR[HEAVY_ID].dmg && fullHeavy(P) && Math.abs(P.y-A.y-26)<.01,
       name + ' closes five metres before contact');
     tap('KeyJ');
     let linked = 0;
@@ -173,18 +173,17 @@ function exercise() {
 
   // Let the Elemental rival move normally while suppressing random
   // guard, evade and spell decisions for this one opening.
-  for (const stance of [0,1,3]) {
+  {
     style = 'mixed';
     start();
     introT = 0;
     P.y = 16; A.y = -16;
-    P.stance = stance;
     ai.seen = 1;
     ai.modeT = ai.t = 2;
     ai.strafe = 1;
     tap('KeyJ');
     tick(26);
-    check(P.st.dmg > 0, 'opening step catches a circling opponent from stance ' + stance);
+    check(P.st.dmg > 0, 'opening step catches a circling opponent');
   }
 
   // Test both orders inside one simulation tick, plus an exact trade.
@@ -198,10 +197,9 @@ function exercise() {
     check(P.st.dmg === (offset>=0 ? 5 : 0) && A.st.dmg === (offset<=0 ? 5 : 0),
       'first contact wins regardless of update order, offset ' + offset);
   }
-  for (const [stance, chain] of CHAIN.entries()) {
+  { const chain = CHAIN;
     for (const delay of [.045, .14]) {
       fresh(54);
-      P.stance = stance;
       tap('KeyJ');
       let queued = 0;
       for (let i=0; i<240 && !P.st.combos && !A.st.dmg; i++) {
@@ -214,18 +212,17 @@ function exercise() {
         tick(1);
       }
       check(!A.st.dmg && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
-        'a mashing rival cannot steal a clean chain ' + stance + ' at ' + delay);
+        'a mashing rival cannot steal a clean chain at ' + delay);
       check(!underPressure(A,P) && A.punchCd <= A.stun, 'third hit does not extend priority');
     }
   }
   // Try to steal the turn every tick, including slower links entered
   // shortly after recovery. Test both simulation orders and both speeds.
-  for (const [stance, chain] of CHAIN.entries()) {
+  { const chain = CHAIN;
     for (const rival of [false,true]) {
       for (const hz of [60,120]) {
         fresh(32);
         const [attacker, defender] = rival ? [A,P] : [P,A];
-        attacker.stance = stance;
         attacker.ctl.punch = true;
         let wait = 0, stoleTurn = false;
         for (let i=0; i<3*hz && !attacker.st.combos; i++) {
@@ -239,7 +236,7 @@ function exercise() {
           tick(1,1/hz);
           if (defender.atk >= 0) stoleTurn = true;
         }
-        const name = [stance,rival?'rival':'player',hz].join(' ');
+        const name = [rival?'rival':'player',hz].join(' ');
         check(!stoleTurn && !defender.st.dmg && attacker.st.combos === 1 &&
           attacker.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0), 'protected follow-ups ' + name);
         check(!underPressure(defender,attacker) && defender.stun >= .3, 'finisher ends pressure ' + name);
@@ -251,35 +248,33 @@ function exercise() {
         A.y = FR - AR;
         P.y = A.y + 32;
       }
-      P.stance = stance;
       tap('KeyJ');
       for (let i=0; i<240 && !P.st.combos; i++) {
         if (P.contact && !P.buffer && P.cmbStep < 3) tap('KeyJ');
         tick(1);
       }
-      check(P.st.combos === 1 && !!A.recoil, 'clean finisher starts push ' + stance);
+      check(P.st.combos === 1 && !!A.recoil, 'clean finisher starts push');
       tick(48);
       const gap = Math.hypot(P.x-A.x,P.y-A.y);
       check(gap > 80 && gap < 96 && Math.abs(A.y) <= AR-FR+.01 && Math.abs(P.y) <= AR-FR+.01,
-        'finish beyond opener range in court and against wall ' + stance);
+        'finish beyond opener range in court and against wall');
       const damage = P.st.dmg;
       if (edge) {
         keys.KeyW = true;
-        tick(24); // 0.20 s brings even the short elbow into range
+        tick(24); // 0.20 s brings the jab into range
         keys.KeyW = false;
       }
       tap('KeyJ');
       tick(32);
-      if (edge) check(P.st.dmg > damage, 'a short approach gets back into range ' + stance);
-      else check(P.whiff && P.st.dmg === damage, 'stationary fourth light misses ' + stance);
+      if (edge) check(P.st.dmg > damage, 'a short approach gets back into range');
+      else check(P.whiff && P.st.dmg === damage, 'stationary fourth light misses');
     }
   }
 
   // Mashing through the entire string should not sneak a fourth hit
   // in during the push, even if the defender is pinned to the rim.
-  for (const [stance, chain] of CHAIN.entries()) {
+  { const chain = CHAIN;
     fresh(32);
-    P.stance = stance;
     A.y = FR - AR;
     P.y = A.y + 32;
     for (let i=0; i<240 && !(P.atkN === 4 && P.hit); i++) {
@@ -287,7 +282,7 @@ function exercise() {
       tick(1);
     }
     check(P.whiff && P.atkN === 4 && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
-      'buffered fourth strike misses even at rim ' + stance);
+      'buffered fourth strike misses even at rim');
   }
 
   fresh(32);
@@ -401,7 +396,7 @@ function exercise() {
           const label=kind+' '+key+' '+delay+'s at '+hz+'Hz';
           check(P.dashN===1 && P.atk<0, 'no early strike '+label);
           for(let n=0;n<hz&&P.dashT>0;n++)frame();
-          check(P.atk===(key==='KeyU'?ALT[0]:CHAIN[0][0]),'first free frame '+label);
+          check(P.atk===(key==='KeyU'?HEAVY_ID:CHAIN[0]),'first free frame '+label);
           tick(Math.ceil(hz*.56),1/hz);
           check(P.nAtk===1,'no duplicate '+label)
         }
@@ -410,7 +405,7 @@ function exercise() {
   }
   fresh();
   tap('ShiftLeft');tick(3);tap('KeyJ');tick(2);tap('KeyU');tick(18);
-  check(P.atk===ALT[0]&&P.nAtk===1,'latest dodge follow-up wins');
+  check(P.atk===HEAVY_ID&&P.nAtk===1,'latest dodge follow-up wins');
   fresh();
   tap('ShiftLeft');tick(2);tap('KeyJ');tick(3);keys.KeyK=true;tick(24);
   keys.KeyK=false;tick(18);
@@ -426,7 +421,7 @@ function exercise() {
   check(P.dashN===1&&P.nAtk===2,'attack follows a dodge buffered in recovery');
   fresh();
   tap('ShiftLeft');tick(2);padKey('KeyU',true);tick(55);
-  check(P.atk===ALT[0]&&P.chg>0,'hold heavy during dodge to charge on recovery');
+  check(P.atk===HEAVY_ID&&P.chg>0,'hold heavy during dodge to charge on recovery');
   padKey('KeyU',false);
   fresh();
   keys.KeyK = true;
@@ -451,52 +446,54 @@ function exercise() {
   keys.KeyD = false;
   tick(28);
   check(P.x > 50 && P.dashN === 1, 'step remembers direction through recovery');
-  fresh();
-  tap('KeyQ');
-  tap('KeyE');
-  check(P.stance === 3, 'lead and shape switch independently');
-  tap('Tab');
-  tap('KeyE');
-  check(!lockOn && P.stance === 3, 'free camera preserves stance');
-  tap('KeyZ');
-  tap('KeyX');
-  check(P.stance === 0, 'dedicated controls without lock');
-  fresh();
-  tap('KeyJ');
-  tick(7);
-  tap('KeyE');
-  check(P.pendingStance === 2 && P.stance === 0, 'queue during wind-up');
-  drawHUD();
-  tick(8);
-  tap('KeyJ');
-  tick(16);
-  check(P.atk === CHAIN[2][0] && P.sFrom === 2 && P.pendingStance == null, 'stance before linked strike');
-  fresh();
-  tap('KeyQ');
-  tap('ShiftLeft');
-  tick(1);
-  tap('KeyQ');
-  check(P.pendingStance === 0, 'zero is a valid queued stance');
-  tick(24);
-  check(P.stance === 0 && P.pendingStance == null, 'stance after step');
-  fresh();
-  P.stun = .1;
-  tap('KeyQ');
-  tick(15);
-  check(P.stance === 1, 'stance after stun');
-  fresh();
+  for (const key of ['KeyJ','KeyU']) {
+    for (const [axis,x,y] of [['KeyA',-1,0],['KeyD',1,0],['KeyS',0,1]]) {
+      fresh(38);
+      keys[axis] = true;
+      tap(key);
+      tick(1);
+      keys[axis] = false;
+      for(let i=0;i<60&&!P.hit;i++)tick(1);
+      check(P.hit && !P.contact && !P.st.dmg && x*Math.cos(P.face)+y*Math.sin(P.face)>.99,
+        'strike travels along movement away from lock '+key+axis);
+    }
+    fresh(36);
+    tap('KeyJ');
+    for(let i=0;i<40&&!P.contact;i++)tick(1);
+    keys.KeyD=true;tap(key);keys.KeyD=false;
+    for(let i=0;i<80&&P.nAtk<2;i++)tick(1);
+    check(P.atk===(key==='KeyJ'?CHAIN[1]:HEAVY_ID)&&Math.cos(P.face)>.99,
+      'new aim on buffered link '+key);
+
+    fresh(120);
+    tap('ShiftLeft');tick(2);
+    keys.KeyA=true;tap(key);keys.KeyA=false;tick(1);
+    for(let i=0;i<60&&P.atk<0;i++)tick(1);
+    check(P.atk>=0 && Math.cos(P.face)<-.99,'dodge remembers strike direction '+key);
+
+    startHorde();spawnWave();hz.next=0;
+    const [front,left]=foes;
+    Object.assign(front,{x:0,y:P.y-48,stun:1});
+    Object.assign(left,{x:-46,y:P.y,stun:1});
+    lockOn=true;tgt=front;
+    keys.KeyA=true;tap(key);keys.KeyA=false;tick(1);
+    for(let i=0;i<80&&!P.hit;i++)tick(1);
+    check(tgt===left && left.hp<30 && front.hp===30,'side strike switches targets '+key);
+  }
+  fresh(200);
   tap('Space');
-  tick(4);
-  tap('KeyQ');
-  tick(100);
-  check(P.onG && P.stance === 1, 'stance on landing');
+  let apex=0;
+  for(let i=0;i<110;i++){tick(1);apex=Math.max(apex,P.z*K)}
+  check(apex>2.55&&apex<2.7&&P.onG,'shorter jump apex and landing');
   fresh();
-  queue(P, 'fire');
-  tap('KeyL');
-  tick(4);
-  tap('KeyE');
-  tick(52);
-  check(P.stance === 2 && P.cast <= 0, 'stance after casting');
+  check(P.mana===100,'practice starts full');
+  for(let i=0;i<3;i++){
+    P.q=['fire','fire','fire'];P.ctl.cast=true;tick(1);
+    check(P.cast>0&&P.mana===100,'practice repeat dragon '+i);
+    tick(110)
+  }
+  P.q=['water'];raiseWall(P);
+  check(P.wallCd>0&&P.mana===100,'practice wall is free');
   fresh();
   for (let i = 0; i < 3; i++) tap('KeyV');
   tick(124);
@@ -521,7 +518,7 @@ function exercise() {
   pad.axes[2] = .6;
   padPoll(1/60);
   padPoll(1/60);
-  check(P.stance === 1, 'one lead change per right stick flick');
+  check(!('stance' in P) && !P.atkN, 'right stick leaves the combo alone');
   pad.axes[2] = 0;
   padPoll(1/60);
   pad.axes[0] = 1;
@@ -532,7 +529,7 @@ function exercise() {
   pad.buttons[1].pressed = false;
   padPoll(1/60);
   tick(24);
-  check(P.x > 50 && P.stance === 3, 'controller sidestep and buffered vertical flick');
+  check(P.x > 50, 'controller sidestep during vertical flick');
   fresh(150);
   pad.axes.fill(0);
   pad.buttons[1].pressed=true;
@@ -542,16 +539,24 @@ function exercise() {
   padPoll(1/60); tick(2);
   pad.buttons[2].pressed=false;
   padPoll(1/60); tick(19);
-  check(P.nAtk===1 && P.atk===CHAIN[0][0], 'controller tap survives dodge');
+  check(P.nAtk===1 && P.atk===CHAIN[0], 'controller tap survives dodge');
+  for(const button of [2,3]){
+    fresh(64);
+    pad.axes[0]=-1;pad.buttons[button].pressed=true;padPoll(1/60);
+    pad.axes[0]=0;pad.buttons[button].pressed=false;padPoll(1/60);
+    tick(1);
+    check(P.atk===(button===2?CHAIN[0]:HEAVY_ID)&&Math.cos(P.face)<-.99,
+      'controller remembers left aim between frames '+button)
+  }
   fresh(150);
   tap('ShiftLeft');tap('KeyJ');tap('KeyU');tick(24);
-  check(P.nAtk===1 && P.atk===ALT[0], 'latest input between two frames');
+  check(P.nAtk===1 && P.atk===HEAVY_ID, 'latest input between two frames');
   fresh(150);
   pad.axes.fill(0);
   pad.buttons[3].pressed = true;
   padPoll(1/60);
   tick(94);
-  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the palm thrust into range');
+  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the overhand into range');
   pad.buttons[3].pressed = false;
   padPoll(1/60);
 
@@ -633,18 +638,27 @@ function exercise() {
   pause(false);
   check(!P.recharging && !P.rechargePress, 'pause cancels charging');
 
+  fresh(400);
+  keys.KeyW = true;
+  tick(135);
+  check(P.runT>.6 && Math.abs(P.vy+201)<.1, 'duel sprint at two thirds of 301.5');
+  startHorde();
+  P.ctl.mx=1;
+  for(let i=0;i<150;i++)upd(P,dummyT,1/120,true);
+  check(P.runT>.6 && Math.abs(P.vx-174)<.1, 'group sprint at two thirds of 261');
+
   // The same stick should let a player creep up close and run across open ground.
   fresh(260);
   keys.KeyW = true;
   tick(30);
-  check(260 - (P.y-A.y) > 55 && !P.dashN && P.sta === 100, 'approach without spending an evade');
+  check(260 - (P.y-A.y) > 37 && !P.dashN && P.sta === 100, 'approach without spending an evade');
   const full = -P.vy;
   for (let i=0; i<14; i++) syncModel(models.P, P, A, i/60, 1/60);
   check(models.P.rush > .9, 'open run uses the low sprint pose');
   keys.KeyW = false;
   keys.KeyS = true;
   tick(4);
-  check(P.vy > 120, 'full reversal in four physics ticks');
+  check(P.vy > 80, 'full reversal in four physics ticks');
   keys.KeyS = false;
   tick(12);
   check(Math.abs(P.vy) < 4, 'stop cleanly after a reversal');
@@ -661,7 +675,7 @@ function exercise() {
   keys.KeyD = true;
   tap('Space');
   tick(30);
-  check(!P.onG && P.x > 38 && P.airDash, 'air steering without consuming the dash');
+  check(!P.onG && P.x > 25 && P.airDash, 'air steering without consuming the dash');
   keys.KeyD = false;
   keys.KeyA = true;
   tick(12);
@@ -715,14 +729,14 @@ function exercise() {
 
   // Place one stationary Survival grunt five metres out. Use the real
   // group hit and crowd separation rules, then check the next light.
-  for (const [stance,id] of ALT.entries()) {
+  {
+    const id=HEAVY_ID;
     startHorde();
     spawnWave();
     hz.next=0;
     const target=foes[0];
     target.x=0; target.y=P.y-150; target.stun=1;
     lockOn=true; tgt=target;
-    P.stance=stance;
     padKey('KeyU',true);
     for (let i=0; i<120 && !P.hit; i++) tick(1);
     padKey('KeyU',false);
@@ -747,10 +761,9 @@ function exercise() {
     .sub(models.P.root.position);
   const bend=(a,b,c)=>a.clone().sub(b).angleTo(c.clone().sub(b))*180/Math.PI;
   for (const hz of [30,60,120]) {
-    for (const [stance,chain] of CHAIN.entries()) {
+    { const chain = CHAIN;
       for (const heavy of [false,true]) {
         fresh(heavy?144:52);
-        P.stance=stance;
         const frame=()=>{
           // Simulate at the game's physics cadence. Skip the cosmetic
           // impact pause here so a frozen frame cannot conceal a snap.
@@ -762,7 +775,7 @@ function exercise() {
         for (let i=0;i<hz*.33;i++) frame();
         if (heavy) padKey('KeyU',true);
         else tap('KeyJ');
-        const seen=new Set(),feet={},msg=stance+' at '+hz+' Hz '+(heavy?'heavy':'lights');
+        const seen=new Set(),feet={},msg=hz+' Hz '+(heavy?'heavy':'lights');
         let maxFootSpeed=0,minBend=180,maxBend=0,lowest=0;
         for (let i=0;i<hz*2;i++) {
           if (!heavy && P.contact && !P.buffer && P.atk>=0 && P.cmbStep<3) tap('KeyJ');
@@ -781,7 +794,7 @@ function exercise() {
           }
         }
         if (heavy) padKey('KeyU',false);
-        check((heavy?[ALT[stance]]:chain).every(id=>seen.has(id)), 'all poses sampled '+msg);
+        check((heavy?[HEAVY_ID]:chain).every(id=>seen.has(id)), 'all poses sampled '+msg);
         check(minBend>29 && maxBend<178, 'joint range '+msg+' '+minBend+' to '+maxBend);
         check(maxFootSpeed<23, 'no foot teleport '+msg+' '+maxFootSpeed);
         check(lowest>-.045, 'feet stay above floor '+msg+' '+lowest);
@@ -792,11 +805,11 @@ function exercise() {
   // Hit-stop should hold a contact pose, not freeze the previous frame's
   // half-extended limb. Compare the live hit to its settled pose.
   for (const hz of [24,30,60,120]) {
-    for (const [name,bone,side] of [['Short elbow','hand','L'], ['Round kick','foot','R']]) {
+    for (const [name,bone,side] of STR.map(q=>[q.n,'hand',q.hand==='lead'?'L':'R'])) {
       fresh(32);
       const M=models.P;
       for (let i=0;i<25;i++) syncModel(M,P,A,i/hz,1/hz);
-      startStrike(P,SID[name],0,false);
+      startStrike(P,SID[name]);
       const steps=Math.ceil(90/hz);
       for (let i=0;i<hz && !P.hit;i++) {
         for (let k=0;k<steps && !P.hit;k++) tick(1,1/(hz*steps));
@@ -898,7 +911,7 @@ function exercise() {
   queue(P, 'fire');
   P.ctl.cast = true;
   tick(50);
-  check(proj.length === 1 && P.mana < 40, 'spell cast');
+  check(proj.length === 1 && P.mana === 100, 'practice cast');
   style = 'melee';
   for (const difficulty of ['easy', 'normal', 'hard']) {
     diff = difficulty;
@@ -1121,6 +1134,11 @@ function exercise() {
   for(const k of ['magma','mud','ice'])addField(k,P.x,P.y,P);
   check(!gOn&&fields.length===3&&fields.every(z=>z.platform===P.plat&&z.t<=2),'temporary Race hazards use platform coordinates');
   tick(255);check(!fields.length,'Race hazards expire');
+  introT=0;
+  const startHeight=P.z;
+  tap('Space');let racePeak=0;
+  for(let n=0;n<120;n++){tick(1);racePeak=Math.max(racePeak,(P.z-startHeight)*K)}
+  check(racePeak>3.85&&racePeak<4.05,'Race keeps its original jump height');
   fresh();check(gOn&&!G.fire.some(Boolean)&&gCell(550,0)<0,'normal arena restored after mode changes');
   return passed;
 }

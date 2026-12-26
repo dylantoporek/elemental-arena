@@ -43,16 +43,17 @@ function exercise(){
  for(const s of spellList){
   const stats=[...book.querySelector('[data-key="'+s.key+'"]').querySelectorAll('strong')].map(x=>+x.textContent);
   check(stats.length===2&&near(stats[1],stats[0]*.6),s.n+' guarded card');
-  fresh();P.mana=s.cost-1;
+  fresh();style='mixed';P.mana=s.cost-1;
   for(const e of s.els)queue(P,e);
   P.ctl.cast=true;frame();
   check(!P.cast&&P.q.length===s.els.length,s.n+' under cost');
   const hits=[];let contact;
   for(const guard of [false,true]){
-   fresh(guard);P.mana=s.cost;
+   fresh(guard);style='mixed';P.mana=s.cost;
    for(const e of s.els)queue(P,e);
    P.ctl.cast=true;direct=0;first=-1;tick=0;frame();
    check(P.spell===s&&P.mana<.1&&!P.q.length,s.n+' cost and queue');
+   style='practice';
    for(tick=1;tick<285;tick++){
     frame();
     if(proj.length&&tick%3===0){
