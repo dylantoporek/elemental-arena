@@ -106,6 +106,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 .damage strong{display:block;font:600 23px/1.35 system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
 .damage div+div strong{color:#92dfd3}
 </style>
+<link rel="stylesheet" href="loadouts.css">
 </head>
 <body>
 <main>
@@ -116,6 +117,35 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <div class="stage" id="stage">
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
+<dialog id="loadout" aria-labelledby="loadTitle">
+ <div class="load-shell">
+  <div class="load-top">
+   <div><div class="load-caption">Magic &nbsp; / &nbsp; Spell bars</div><h2 id="loadTitle">Spell loadout</h2></div>
+   <div class="load-guide">Select a slot, then choose a spell.<br>In battle, switch with the D-pad and hold <b>R2</b> + a slot to cast.</div>
+  </div>
+  <div class="load-grid">
+   <div class="load-left">
+    <div id="barTabs" role="group" aria-label="D-pad bars"></div>
+    <div id="barSlots" role="group" aria-label="Equipped spells"></div>
+    <div class="load-tools"><span id="loadCount" role="status"></span><button id="clearSlot">Clear slot</button></div>
+   </div>
+   <div class="load-right">
+    <div class="load-filters">
+     <input type="search" id="loadSearch" placeholder="Find a spell" aria-label="Find a spell" autocomplete="off">
+     <select id="loadElement" aria-label="Filter by element"></select>
+     <select id="loadTier" aria-label="Filter by tier"></select>
+    </div>
+    <div id="loadSpells" role="group" aria-label="Available spells"></div>
+    <div id="loadDetail"></div>
+   </div>
+  </div>
+  <div class="load-footer">
+   <span id="loadTip"></span>
+   <button id="loadCancel">Cancel</button>
+   <button id="loadSave" class="go">Save &amp; use bars</button>
+  </div>
+ </div>
+</dialog>
 <div id="ov">
  <div id="ovBody">
   <div class="kicker">01 &nbsp; / &nbsp; Autumn court</div>
@@ -127,6 +157,10 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
   <div class="row" id="diff">
    <button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button>
   </div>
+  <div class="row magic-choice" role="group" aria-label="Magic controls">
+   <span>Magic</span><button data-magic="queue">Queue</button><button data-magic="bars">Bars</button>
+   <button id="editLoadout">Edit loadout →</button>
+  </div>
   <button class="go" id="go">Fight ↵</button>
   <div class="row extra"><button id="brgo">Battle Royale</button><button id="hdgo">Survival</button><button id="pkgo">Race</button><button id="bfgo">Boss fight</button></div>
   <details id="online"><summary>Play together</summary><div id="mp" class="mp"></div></details>
@@ -135,8 +169,9 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </div>
 </div>
 
+<p id="storageNote" role="status" hidden>Browser storage is unavailable. Your loadout will last until you reload.</p>
 <div class="help">
-<span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span><b>1–5 + L</b> Cast</span><span><b>P</b> Pause</span>
+<span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span id="castHelp"><b>1–5 + L</b> Cast</span><span><b>P</b> Pause</span>
 </div>
 <div class="grid">
 <section class="wide" id="tune">
@@ -149,6 +184,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </section>
 <section>
 <h2>Controls</h2>
+<p><b>Spell bars</b> are optional. Open Edit loadout to pick five spells for each D-pad direction. Hold R2 and tap □, △, ○, ✕ or L1 to cast. On keyboard, use arrow keys to switch bars and 1–5 to cast. Move with WASD. Hold guard with a slot to raise a wall of its first element. Choose Queue for the original controls below.</p>
 <p>In a duel, tap the next strike on impact as the timing bar reaches green. A timed link shortens recovery and restores four stamina. Tap guard early in a wind-up to feint.</p>
 <dl>
 <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Move toward / away from your rival</dd>
@@ -236,6 +272,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <script src="js/GLTFLoader.js"></script>
 <script src="js/SkeletonUtils.js"></script>
 <script src="js/strike-motion.js"></script>
+<script src="js/loadouts.js"></script>
 <script>
 {
 /* ================= data ================= */
@@ -370,9 +407,13 @@ function reactionCard(r){
 }
 document.getElementById('reacts').innerHTML=[...Object.values(REACT),
  {n:'Same element',d:'Equally powerful shots cancel. A stronger shot can break through.'}].map(reactionCard).join('');
+function spellDamage(s){
+ const perHit=s.dmg*(s.heavy==='cloud'?s.wetBonus:1);
+ return perHit*(s.hits||1)+(s.crash||0)
+}
 function spellCard(s){
- const hits=s.hits||1,soaks=s.heavy==='cloud';
- const perHit=s.dmg*(soaks?s.wetBonus:1),base=perHit*hits+(s.crash||0);
+ const soaks=s.heavy==='cloud';
+ const perHit=s.dmg*(soaks?s.wetBonus:1),base=spellDamage(s);
  const pairText=v=>hitNumber(v)+' / '+hitNumber(v*GUARD_FACTOR);
  const detail=[];
  if(s.hits)detail.push(pairText(perHit)+' per hit · up to '+s.hits+' hits');
@@ -443,6 +484,29 @@ document.getElementById('full').onclick=async e=>{
  if(stage.requestFullscreen)try{await stage.requestFullscreen()}catch{}
 };
 const keys={};
+// The demo has no progression gate yet. The editor only offers the supplied spells.
+const bars=createSpellBars(spellList,EL,spellDamage,GUARD_FACTOR);
+function setMagicMode(enabled){
+ if(enabled!==bars.enabled){
+  P.q=[];P.ctl.cast=false;P.ctl.quick=null;
+  bars.enable(enabled)
+ }
+ for(const b of ovBody.querySelectorAll('[data-magic]')){
+  const on=enabled===(b.dataset.magic==='bars');
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+ }
+ document.getElementById('castHelp').innerHTML=enabled?'<b>Arrows</b> Bar &nbsp; <b>1–5</b> Cast':'<b>1–5 + L</b> Cast'
+}
+function openLoadout(){
+ bars.open(padOn,()=>setMagicMode(true))
+}
+function useSlot(i){
+ if(P.hp<=0||P.ctl.cast||SG||state!=='play')return;
+ const spell=bars.slot(i);
+ if(!spell){notice(P,'Empty slot');return}
+ // Snapshot the move on the button edge. Switching bars cannot redirect it.
+ P.ctl.quick=spell.key;P.ctl.cast=true
+}
 
 /* ================= three.js setup ================= */
 const stage=document.getElementById('stage'),gl=document.getElementById('gl'),hud=document.getElementById('hud'),hc=hud.getContext('2d');
@@ -2632,6 +2696,7 @@ function clearWorld(){
  if(SG)endBeams();SG=null;
 }
 function reset(){
+ bars.close();
  brCleanup();clearWorld();foes.forEach(f=>f.M.root.visible=false);foes=[];tgt=null;
  allies.forEach(a=>a.M.root.visible=false);allies=[];if(boss){boss.M.root.visible=false;boss=null}grove.visible=false;if(window.ARENA_OBJS)ARENA_OBJS.forEach(o=>o.visible=true);gPlane.visible=gGlow.visible=true;
  P=mk('You','#1fae9f',0,190);A=mk(NET.on?'P2':'Rival','#c9314f',0,-190);P.yaw=Math.PI;A.yaw=0;
@@ -2786,6 +2851,9 @@ function bindMP(){const box=document.getElementById('mp');if(!box)return;box.par
  const g=NET.rm&&!NET.host;for(const id of['go','hdgo','pkgo','bfgo']){const b=document.getElementById(id);if(b)b.disabled=g}}
 function showMenu(){brLeave();reset();mode='arena';groundForMode();course.visible=false;solids=[];menuPose();state='menu';ovBody.innerHTML=menuHTML;ov.hidden=false;bindMenu()}
 function bindMenu(){
+ setMagicMode(bars.enabled);
+ for(const b of ovBody.querySelectorAll('[data-magic]'))b.onclick=()=>setMagicMode(b.dataset.magic==='bars');
+ const edit=document.getElementById('editLoadout');if(edit)edit.onclick=openLoadout;
  ovBody.querySelectorAll('[data-style]').forEach(b=>{
   b.classList.toggle('on',b.dataset.style===style);
   b.setAttribute('aria-pressed',String(b.dataset.style===style));
@@ -2808,8 +2876,14 @@ function pause(on){
   else BR.leaveUntil=performance.now()+2500;
   return
  }
- if(on){cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
-  document.getElementById('res').onclick=()=>pause(false);document.getElementById('quit').onclick=showMenu;}
+ if(on){
+  cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;
+  if(P.ctl.quick){P.ctl.quick=null;P.ctl.cast=false}
+  state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="pauseLoadout">Edit loadout</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
+  document.getElementById('pauseLoadout').onclick=openLoadout;
+  document.getElementById('res').onclick=()=>pause(false);
+  document.getElementById('quit').onclick=showMenu
+ }
  else{state='play';ov.hidden=true}
  for(const k in keys)keys[k]=false;
 }
@@ -2830,6 +2904,7 @@ addEventListener('keydown',enableSound);
 const queue=(f,e)=>{if(f.q.length>=3)f.q.shift();f.q.push(e)};
 addEventListener('keydown',e=>{
  const c=e.code;
+ if(bars.editing)return;
  if(e.target.closest?.('input,textarea,select')&&!(state==='play'&&e.target.type==='range'&&/^(Key|Digit|Shift)/.test(c)))return;
  if(state==='lobby'){if(c==='Escape')showMenu();return}
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Tab'].includes(c))e.preventDefault();
@@ -2849,6 +2924,12 @@ addEventListener('keydown',e=>{
  if(state==='play'&&multi()&&tgt&&(c==='KeyQ'||c==='KeyE')&&!e.repeat){switchTarget(c==='KeyE'?1:-1);return}
  if(c==='Escape'||c==='KeyP'){if(e.repeat)return;if(state==='play')pause(true);else if(state==='pause')pause(false);return}
  if(state!=='play')return;
+ if(bars.enabled&&!spectating()){
+  const bar=bars.arrows.indexOf(c);
+  if(bar>=0){if(!e.repeat)bars.select(bar);return}
+  if(/^(Digit|Numpad)[1-5]$/.test(c)){if(!e.repeat)useSlot(+c.slice(-1)-1);return}
+  if(c==='KeyL'&&!SG)return
+ }
  keys[c]=true;
  if(e.repeat)return;
  if(c==='KeyK')P.guardTap=mode==='arena'?parryTime:.17;
@@ -4091,8 +4172,16 @@ function upd(f,o,dt,free){
   }
   if(free)stepFollowUp(f,I,dt,defending);
   if(duel)duelInput(f,I,defending);else{const k=I.punch?'l':I.alt?'a':null;if(k&&striker(f)&&!f.guard&&f.cast<=0&&f.dashT<=0){if(f.atk>=0){f.buffer=k;f.bufferDir=f.pressDir}else if(f.punchCd<=0)nextStrike(f,k)}}
-  if(I.cast&&I.guard&&f.onG&&f.q.length&&f.wallCd<=0&&f.cast<=0&&f.atk<0){raiseWall(f);I.cast=false}
-  if(I.cast&&f.cast<=0&&f.atk<0&&f.q.length){const sp=spellOf(f.q);if(spendMagic(f,sp.cost)){f.cast=castTime(sp);f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key}else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')}
+  if(I.cast&&f.cast<=0&&f.atk<0&&(I.quick||f.q.length)){
+   const sp=I.quick?S[I.quick]:spellOf(f.q);
+   if(I.guard&&f.onG&&f.wallCd<=0){
+    raiseWall(f,I.quick?sp.els[0]:f.q[0]);I.cast=false
+   }else if(I.guard&&I.quick){
+    if(f===P)notice(f,f.onG?'Wall cooling down':'Land to raise a wall')
+   }else if(spendMagic(f,sp.cost)){
+    f.cast=castTime(sp);f.spell=sp;f.q=[];f.nCast=(f.nCast||0)+1;f.lCast=sp.key
+   }else if(f===P&&!texts.some(x=>x.s==='Not enough mana'))txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae')
+  }
  }
  if(f.dashWas&&f.dashT<=0){f.dashWas=0;if(f.onG&&f.hp>0){f.skid=.16;burst(f.x,f.y,f.z+3,['#d9b48e','#ffffff'],8,110,.1)}}
  if(f.atk>=0&&f.chgOk&&!f.hit&&(duel||f.groupStep))f.vx=f.vy=0;
@@ -4268,8 +4357,8 @@ function wallMesh(w){
  else{w.posts=[];for(const s of[-1,1]){const p=part(new THREE.CylinderGeometry(.1,.15,H,8),wallMats.post,inner,s*L/2,H/2,0,.03);part(new THREE.SphereGeometry(.3,12,10),wallMats.cap,inner,s*L/2,H+.15,0,0);w.posts.push(s)}
   const glow=new THREE.Mesh(new THREE.PlaneGeometry(L,H*.9),new THREE.MeshBasicMaterial({color:'#ffe03a',transparent:true,opacity:.12,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));glow.position.y=H*.5;inner.add(glow);w.glow=glow}
  scene.add(g);return g}
-function raiseWall(f){
- const el=f.q[0];if(!spendMagic(f,WCOST)){if(f===P)txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae');return}
+function raiseWall(f,el=f.q[0]){
+ if(!spendMagic(f,WCOST)){if(f===P)txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae');return}
  f.q=[];f.wallCd=1;f.nWall=(f.nWall||0)+1;f.lWall=el;f.releaseSpell=null;f.relT=.35;f.guard=false;
  for(const o of walls)if(o.o===f&&!o.gone)o.t=Math.max(o.t,o.life-.25); // one wall each: the old one comes down
  const W=WALL[el],a=f.face,x=f.x+Math.cos(a)*62,y=f.y+Math.sin(a)*62;
@@ -5216,7 +5305,10 @@ function update(dt){
  for(const s of solids)if(s.mv){const m=s.mv,w=Math.sin(pkT*m.sp+m.ph),nx=s.x0+m.ax*w,ny=s.y0+m.ay*w,nt=s.top0+m.az*w;s.dx=nx-s.x;s.dy=ny-s.y;s.dz=nt-s.top;s.x=nx;s.y=ny;s.top=nt;s.bot=s.bot0+(nt-s.top0);s.m.position.set(s.x*K,(s.top+s.bot)/2*K,s.y*K)}
  const free=introT<=0;
  if(free){
-  readMovement(P.ctl);P.ctl.guard=!!keys.KeyK||P.guardTap>0;P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU;
+  readMovement(P.ctl);
+  // A buffered parry after guard release must not turn a quick cast into a wall.
+  P.ctl.guard=!!keys.KeyK||(!P.ctl.quick&&P.guardTap>0);
+  P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU;
   if(koT<=0&&mode==='arena'&&!NET.on){
    if(training())drillThink(dt);else if(style==='melee')sparThink(dt);else aiThink(dt)
   }
@@ -5231,6 +5323,7 @@ function update(dt){
   if(mode==='arena'){upd(A,P,dt,free);resolveDuel()}else if(mode==='parkour')pkUpdate(dt);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
  }
  for(const f of[P,A])f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
+ P.ctl.quick=null;
  netPost(dt);
  // Sandstorm must see both completed releases, even at point blank.
  for(const sweep of sandSweeps)resolveSand(sweep);
@@ -5863,13 +5956,19 @@ function duelHUD(){
  label(lockOn?'LOCKED':'FREE',480,62,10,gold,'center');
  if(SG){hc.restore();return}
  const move=STR[P.atk],input=padOn?['□','△']:['J','U'];
- label(padOn?'LEFT STICK   AIM STRIKE':'WASD   AIM STRIKE',31,460,11,white);
  const counter=counterReady(P);
- const route=counter||P.returning&&(P.atk>=0||P.comboT>0&&P.cmbStep<3);
- const line=!exchanges()?'JAB   ›   WIDE CROSS   ›   UPPERCUT':
-  route?'RIB COUNTER   ›   ELBOW   ›   SWEEP':'JAB   ›   BODY HOOK   ›   HIGH KICK';
- label(line,31,486,12,route?jade:gold);
- label(input[0]+'   '+nextName(P)+'      '+input[1]+'   '+moveName(P,HEAVY_ID),31,512,16);
+ if(!bars.enabled){
+  label(padOn?'LEFT STICK   AIM STRIKE':'WASD   AIM STRIKE',31,460,11,white);
+  const route=counter||P.returning&&(P.atk>=0||P.comboT>0&&P.cmbStep<3);
+  const line=!exchanges()?'JAB   ›   WIDE CROSS   ›   UPPERCUT':
+   route?'RIB COUNTER   ›   ELBOW   ›   SWEEP':'JAB   ›   BODY HOOK   ›   HIGH KICK';
+  label(line,31,486,12,route?jade:gold);
+  label(input[0]+'   '+nextName(P)+'      '+input[1]+'   '+moveName(P,HEAVY_ID),31,512,16);
+ }else if(padOn&&padPrev[7]){
+  label(P.guard?'TAP A SLOT   ·   RAISE WALL':'TAP A SLOT   ·   CAST SPELL',31,459,12,gold)
+ }else if(!move){
+  label(input[0]+'   '+nextName(P)+'      '+input[1]+'   '+moveName(P,HEAVY_ID),31,459,13,white)
+ }
  if(training())label((padOn?'Touchpad   ':'V   ')+DRILLS[drill]+(padOn?'     Create   Reset':'     R   Reset'),W-31,460,13,white,'right');
  if(underPressure(P,A)){
   label(padOn?'R1  Guard     ○  Step':'K  Guard     Shift  Step',W-31,512,16,gold,'right')
@@ -5895,7 +5994,7 @@ function duelHUD(){
   label(P.q.map(k=>EL[k].n).join(' + '),W-31,486,13,gold,'right');
   label((padOn?'R2':'L')+'   '+sp.n+'   /   '+sp.cost,W-31,512,16,P.mana>=sp.cost?white:red,'right')
  }else{
-  label(padOn?'R1  Guard     ○  Step':'K  Guard     Shift  Step     1–5 + L  Cast',W-31,512,14,white,'right');
+  label(padOn?'R1  Guard     ○  Step':bars.enabled?'K  Guard     Shift  Step':'K  Guard     Shift  Step     1–5 + L  Cast',W-31,512,14,white,'right');
   if(counter)label(input[0]+'   COUNTER',W-31,486,13,jade,'right');
   else if(P.evd>0)label(P.response?.kind==='slip'?'SLIP':P.response?.kind==='lean'?'LEAN BACK':'SPELL EVADE',W-31,486,11,jade,'right');
   else label(padOn?'HOLD L2   RECHARGE':'HOLD C   RECHARGE',W-31,486,11,gold,'right')
@@ -5919,13 +6018,15 @@ function drawHUD(){
   const pc=EL[(s.pSide===1?s.a:s.b).els[0]].c,ac=EL[(s.pSide===1?s.b:s.a).els[0]].c;
   hc.fillStyle='#140a0b';hc.fillRect(x-4,y-4,w+8,26);hc.fillStyle=pc;hc.fillRect(x,y,w*pv,18);hc.fillStyle=ac;hc.fillRect(x+w*pv,y,w*(1-pv),18);
   hc.fillStyle='#ffffff';hc.fillRect(x+w*pv-3,y-8,6,34);hc.strokeStyle='#fff';hc.lineWidth=2;hc.strokeRect(x-1,y-1,w+2,20);
-  if(Math.floor(performance.now()/120)%2)outText('Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
+  if(Math.floor(performance.now()/120)%2)outText(padOn&&bars.enabled?'Mash □!':'Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
  }
  // big text
  if(big&&mode==='arena'){hc.save();hc.globalAlpha=clamp(big.t/big.m*3,0,1);hc.textAlign='center';
   hc.font='italic 42px Georgia,serif';hc.fillStyle='#ffefcf';hc.shadowColor='#081014';hc.shadowBlur=8;hc.fillText(big.s,W/2,H*.29);hc.restore()}
  else if(big){const u=1-big.t/big.m,sc=u<.1?2-u*10:1,al=clamp(big.t/big.m*4,0,1);hc.save();hc.globalAlpha=al;hc.translate(W/2,H*.42);hc.scale(sc,sc);hc.rotate(-.05);outText(big.s,0,0,96,big.c,'center',12);hc.restore()}
- if(mode!=='arena'){
+ if(bars.enabled&&!SG&&P.hp>0){
+  bars.draw(hc,P,padOn,padPrev[7],mode==='arena',training(),WCOST)
+ }else if(mode!=='arena'){
  // bottom strip
  hc.fillStyle='#140a0b99';hc.fillRect(0,H-40,W,40);
  const by=H-15;hc.font='600 15px Barlow,sans-serif';hc.textAlign='left';let x=24;
@@ -6012,11 +6113,15 @@ function padPoll(dt){
  const gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected&&g.mapping==='standard')||[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected);
  padMove=null;if(!gp){
   if(P.rechargePress?.source==='L2')cancelRecharge();
-  padPrev=[];padFlick=false;return
+  padPrev=[];padFlick=false;padOn=false;return
  }
  const dz=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82,ax=i=>dz(gp.axes[i]||0);
  const b=gp.buttons.map(x=>!!x&&(x.pressed||x.value>.5)),edge=i=>b[i]&&!padPrev[i];
  if(b.some(Boolean)||Math.hypot(ax(0),ax(1),ax(2),ax(3))>0)padOn=true;
+ if(bars.editing){
+  bars.navigate(edge,ax(0),ax(1),dt);
+  padPrev=b;return
+ }
  if(!ov.hidden){ // menus: move between buttons, ✕ selects, Options resumes
   const bs=[...ovBody.querySelectorAll('button,summary')].filter(x=>x.offsetParent&&!x.disabled);let i=bs.indexOf(document.activeElement);padNavT-=dt;
   const ly=ax(1),lx=ax(0),dir=edge(13)||edge(15)||(ly>.5||lx>.5)&&padNavT<=0?1:edge(12)||edge(14)||(ly<-.5||lx<-.5)&&padNavT<=0?-1:0;
@@ -6028,7 +6133,23 @@ function padPoll(dt){
   if(!b[6]&&padPrev[6])releaseRecharge('L2');
   const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3);
   if(lx||ly)padMove=[lx,-ly];
-  for(const k in PADMAP){if(edge(+k))padKey(PADMAP[k],true);else if(!b[k]&&padPrev[k])padKey(PADMAP[k],false)}
+  const quick=bars.enabled&&!spectating();
+  if(quick){
+   // Resolve the D-pad first, even when all three inputs arrive together.
+   const bar=bars.dpad.findIndex(edge);
+   if(bar>=0)bars.select(bar);
+   if(b[7]&&!SG){
+    const slot=bars.buttons.findIndex(edge);
+    if(slot>=0)useSlot(slot)
+   }
+  }
+  for(const k in PADMAP){
+   const id=+k;
+   if(!b[id]&&padPrev[id]){padKey(PADMAP[k],false);continue}
+   if(!edge(id))continue;
+   if(quick&&(id===7||id===4||bars.dpad.includes(id)||(b[7]&&!SG&&bars.buttons.includes(id))))continue;
+   padKey(PADMAP[k],true)
+  }
   if(spectating()){if(Math.abs(rx)>.5&&!padFlick){padFlick=true;specCycle(rx>0?1:-1)}else if(Math.abs(rx)<.25)padFlick=false;if((rx||ry)&&false);}
   else if(state==='play'&&multi()&&tgt){ // locked on in a crowd: flick the right stick sideways to change target
    if(Math.abs(rx)>.5&&!padFlick){padFlick=true;switchTarget(rx>0?1:-1)}else if(Math.abs(rx)<.25)padFlick=false;
@@ -6148,6 +6269,7 @@ function brStep(dt){
   else brRemote(f);
   if(f!==P&&f.ctl.jump)f.nJ=(f.nJ||0)+1;
   upd(f,f.brTarget||dummyT,dt,true);
+  f.ctl.quick=null;
   for(const k of brEdges)f.ctl[k]=false
  }
  const live=FIGHTERS();
@@ -6353,6 +6475,7 @@ function brInput(f,m){
  I.guard=!!m.guard;I.altHeld=!!m.altHeld;
  if(m.punch||m.alt){I.punch=!!m.punch;I.alt=!!m.alt;I.strikeDir=m.strikeDir===null||Number.isFinite(m.strikeDir)?m.strikeDir:strikeDir(I)}
  for(const k of ['cast','dash','jump'])if(m[k])I[k]=true;
+ if(m.cast)I.quick=typeof m.quick==='string'&&Object.hasOwn(S,m.quick)?m.quick:null;
  if((!I.cast||m.cast)&&Array.isArray(m.q)&&m.q.length<=3&&m.q.every(e=>ORDER.includes(e)))f.q=m.q.slice();
  f.lockSlot=Number.isInteger(m.target)?m.target:-1;
  if(m.charge){f.rechargePress??={pending:0}}else f.rechargePress=null;
@@ -6396,6 +6519,7 @@ function brRestore(m,dt,final){
    puppetPre(f,r);f.brTarget=BR.players[r.target];
    if(local&&newAttack&&tgt&&f.brTarget)tgt=f.brTarget;
    if(r.hp>0)upd(f,f.brTarget||dummyT,dt,true);
+   f.ctl.quick=null;
    for(const k of brEdges)f.ctl[k]=false;
   }
   const lead=Math.min(.12,BR.age),k=final||Math.hypot(r.x-f.x,r.y-f.y)>125?1:1-Math.exp(-dt*19);

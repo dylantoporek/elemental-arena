@@ -36,9 +36,28 @@ Shift or Circle / B triggers an evade. In a duel, a neutral dodge just before a 
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
+## Optional spell bars
+
+Choose **Bars** on the main menu to try the 20 starter spells. **Queue** is the default and remains available without erasing your assignments. The game saves the mode and slots in this browser. The demo makes all 55 spells available.
+
+Open **Edit loadout** from the menu or pause screen. Pick a direction, select one of five slots and choose a spell. Search by name or filter by element and tier. The paired values show unguarded and guarded damage. Choose **Save & use bars** to apply the changes. Cancel discards the edits.
+
+With a controller in the editor, switch bars with L1 / R1, move with the D-pad or left stick, press ✕ to enter the spell list and ✕ again to equip. Square clears a slot, Circle cancels and Options saves.
+
+| In combat | Controller | Keyboard |
+| --- | --- | --- |
+| Switch bars | D-pad ↑ → ↓ ← | Arrow keys |
+| Cast slots 1–5 | Hold R2 and tap □, △, ○, ✕ or L1 | Press 1–5 |
+| Raise a wall | Hold R1 and R2 and tap a slot | Hold K and press 1–5 |
+| Push in a spell clash | Tap □ repeatedly | Tap L repeatedly |
+
+R2 alone does nothing in Bars. Each slot starts one cast per press, using the usual mana cost and windup. With R2 released, Square punches, Triangle uses the heavy attack, Circle dodges and Cross jumps. Use WASD to move on keyboard. A wall uses the first element shown in the spell details.
+
+Try **Practice** for unlimited mana. On the starter ↓ bar, R2 + △ casts Geyser. Switch to ↑ and tap ✕ while still holding R2 to follow with Lightning after Geyser releases.
+
 ## Spells and timed defense
 
-Queue up to three elements with **1–5** or the D-pad and L1. Press **L / R2** to cast. The HUD shows the selected spell and cost. A fourth element replaces the oldest one. Guard plus cast still raises a wall of the first element.
+In **Queue**, combine up to three elements with **1–5** or the D-pad and L1. Press **L / R2** to cast. The HUD shows the selected spell and cost. A fourth element replaces the oldest one. Guard plus cast still raises a wall of the first element.
 
 | Recipe | Spells | Magic | Example |
 | --- | ---: | ---: | --- |
@@ -135,6 +154,7 @@ npx playwright install chromium
 node tests/combat.cjs
 node tests/combat.cjs --ce
 node tests/performance.cjs
+node tests/loadouts.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
