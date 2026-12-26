@@ -922,6 +922,10 @@ function exercise() {
       render(1/60,1/60);
       check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
         'close range camera stays centered through changes in reach');
+      koT=1.8;A.hp=0;
+      render(9.5,1/60);
+      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
+        'knockout keeps the duel angle instead of orbiting through scenery');
     } finally { renderer.render=draw; }
   }
 

@@ -5331,7 +5331,9 @@ function render(t,dt){
   camD=cd<camD?cd:camD+(cd-camD)*Math.min(1,dt*3);
   camPos.set(px+Math.sin(cYaw)*camD*ch,py+Math.sin(cPitch)*camD,pz+Math.cos(cYaw)*camD*ch);const nl=near?Math.hypot(near[0],near[1]):0,lx=near&&nl?near[0]/nl*1.4:vx*ahead,ly=near&&nl?near[1]/nl*1.4:vy*ahead;camLook.set(px+lx,py,pz+ly);rate=camD<dist-.2?30:12}
  else if(introT>.8&&mode!=='arena'){const mx=(P.x+A.x)/2*K,mz=(P.y+A.y)/2*K,a=1.2+(1.9-introT)*.5;camPos.set(mx+Math.cos(a)*9,2.2,mz+Math.sin(a)*9);camLook.set(mx,1.3,mz);rate=4}
- else if(koT>0){const l=P.hp<=0||mode!=='arena'?P:A,a=t*.6;camPos.set(l.x*K+Math.cos(a)*6,3,l.y*K+Math.sin(a)*6);camLook.set(l.x*K,1,l.y*K);rate=3}
+ // Keep the duel angle through the knockout. The orbit can cross a
+ // fighter and end up behind the trees at the edge of the court.
+ else if(koT>0&&(mode!=='arena'||!exchanges())){const l=P.hp<=0||mode!=='arena'?P:A,a=t*.6;camPos.set(l.x*K+Math.cos(a)*6,3,l.y*K+Math.sin(a)*6);camLook.set(l.x*K,1,l.y*K);rate=3}
  else{
   const Tg=multi()&&tgt?tgt:A;
   let dx=P.x-Tg.x,dy=P.y-Tg.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=1;d=1}
