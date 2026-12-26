@@ -865,7 +865,7 @@ function exercise() {
     for(const player of [true,false]) {
       for(const [id,counter,bone,low,high] of [
           [0,false,'handL',1.3,1.61],[0,true,'handR',.88,1.18],
-          [1,false,'forearmL',1.25,1.6],[2,false,'footR',1.2,1.58],
+          [1,false,'handR',.84,1.05],[1,true,'forearmL',1.25,1.6],[2,false,'footR',1.2,1.58],
           [2,true,'footR',.08,.33],[3,false,'shinL',.9,1.2]]) {
         fresh(32);
         const [m,f,o]=player?[models.P,P,A]:[models.A,A,P];
@@ -954,15 +954,15 @@ function exercise() {
     function recovery(buffer,contact,blocked) {
       Object.assign(P,{buffer,contact,blocked});
       for(let i=0;i<10;i++)syncModel(models.P,P,A,clock,1/60);
-      return models.P.bones['DEF-handL'].getWorldPosition(new THREE.Vector3());
+      return models.P.bones['DEF-handR'].getWorldPosition(new THREE.Vector3());
     }
     const single=recovery(false,true,false);
-    check(recovery('l',true,false).distanceTo(single)>.05,'jab starts loading a queued elbow');
+    check(recovery('l',true,false).distanceTo(single)>.05,'jab starts loading a queued body hook');
     // A blocked jab stops at the guard. Compare like recoveries to
     // isolate any change caused by the follow-up input itself.
     const blocked=recovery(false,true,true);
-    check(recovery('l',true,true).distanceTo(blocked)<.005,'no elbow preparation on block');
-    check(recovery('l',false,false).distanceTo(single)<.005,'no elbow preparation on miss');
+    check(recovery('l',true,true).distanceTo(blocked)<.005,'no hook preparation on block');
+    check(recovery('l',false,false).distanceTo(single)<.005,'no hook preparation on miss');
 
     fresh();
     const draw=renderer.render;
@@ -1004,11 +1004,20 @@ function exercise() {
         else tap('KeyJ');
         const seen=new Set(),feet={},msg=hz+' Hz '+(heavy?'heavy':'lights');
         let maxFootSpeed=0,minBend=180,maxBend=0,lowest=0;
+        let lowHead=Infinity,highHead=-Infinity;
+        const contacts=new Map();
         for (let i=0;i<hz*2;i++) {
           if (!heavy && P.contact && !P.buffer && P.atk>=0 && P.cmbStep<3) tap('KeyJ');
           frame();
           if (P.atk<0) break;
           seen.add(P.atk);
+          if(exchanges()){
+            const head=position('head','').y;
+            lowHead=Math.min(lowHead,head);highHead=Math.max(highHead,head);
+            const key=moveKey(P);
+            if(P.contact&&!contacts.has(key))contacts.set(key,
+              joints['DEF-'+techniques[key].tip].getWorldPosition(new THREE.Vector3()).y);
+          }
           for (const side of ['L','R']) {
             const [hand,elbow,shoulder,foot,knee,hip]=['hand','forearm','upper_arm','foot','shin','thigh']
               .map(name=>position(name,side));
@@ -1022,6 +1031,11 @@ function exercise() {
         }
         if (heavy) padKey('KeyU',false);
         check((heavy?[HEAVY_ID]:chain).every(id=>seen.has(id)), 'all poses sampled '+msg);
+        if(exchanges()){
+          check(highHead-lowHead>.31,'visible change of level through '+msg+' '+(highHead-lowHead));
+          if(!heavy)check(contacts.get('jab')>1.3 && contacts.get('hook')<1.05 && contacts.get('kick')>1.25,
+            'high, body, high on real light inputs '+msg+' '+JSON.stringify([...contacts]));
+        }
         check(minBend>29 && maxBend<178, 'joint range '+msg+' '+minBend+' to '+maxBend);
         check(maxFootSpeed<23, 'no foot teleport '+msg+' '+maxFootSpeed);
         check(lowest>-.045, 'feet stay above floor '+msg+' '+lowest);
@@ -1047,7 +1061,7 @@ function exercise() {
       const contact=position(bone,side);
       check(P.contact && hitstop>0, name+' hit pause at '+hz+' Hz');
       if(exchanges()){
-        const response={jab:'glance',elbow:'rock',kick:'lift',knee:'fold'}[name];
+        const response={jab:'glance',hook:'fold',elbow:'rock',kick:'lift',knee:'fold'}[name];
         check(A.response?.kind===response, name+' gives '+response+' at '+hz+' Hz');
       }
       hitstop=0;
@@ -1103,6 +1117,54 @@ function exercise() {
     check(P.dashN === 1 && visible, 'both fighters stay visible during jump and air dash');
   } finally {
     renderer.render = draw;
+  }
+
+  // A grounded retreat just after the kick used to lose the near fighter.
+  // Check the actual rig on the same frame as the camera, including both
+  // players stepping apart, the knockout hold and a narrow window.
+  const savedAspect=cam.aspect,savedDistance=CAMD;
+  renderer.render=()=>cam.updateMatrixWorld();
+  try{
+    for(const hz of [24,36,60,120])for(const both of [false,true]){
+      fresh(88);
+      cam.aspect=both?4/3:16/9;
+      CAMD=both?.65:1;
+      cam.updateProjectionMatrix();
+      render(0,1/hz);
+      let edge=0,vertical=0,gap=0;
+      for(let i=0;i<Math.ceil(hz*.32);i++){
+        keys.KeyS=i===0;
+        if(!i)tap('ShiftLeft');
+        const steps=Math.ceil(90/hz),dt=1/(hz*steps);
+        for(let j=0;j<steps;j++){
+          if(both){
+            A.ctl.my=-1;
+            if(!i&&!j)A.ctl.dash=true;
+            readMovement(P.ctl);
+            upd(P,A,dt,true);upd(A,P,dt,true);
+            P.ctl.dash=A.ctl.dash=false;
+          }else tick(1,dt);
+        }
+        gap=Math.max(gap,Math.hypot(P.x-A.x,P.y-A.y));
+        render(i/hz,1/hz);
+        for(const m of [models.P,models.A]){
+          for(const bone of ['head','hips','handL','handR','toeL','toeR']){
+            const point=m.bones['DEF-'+bone].getWorldPosition(new THREE.Vector3()).project(cam);
+            edge=Math.max(edge,Math.abs(point.x));
+            vertical=Math.max(vertical,Math.abs(point.y));
+          }
+        }
+      }
+      check(gap>(both?185:140) && edge<.86 && vertical<.79,
+        'grounded retreat '+hz+' Hz both='+both+' gap='+gap+' bounds='+edge+','+vertical);
+      koT=.8;A.hp=0;P.y=145;A.y=-145;
+      render(.4,1/hz);
+      check([P,A].every(f=>Math.abs(new THREE.Vector3(f.x*K,.9,f.y*K).project(cam).x)<.85),
+        'both fighters visible through KO at '+hz+' Hz');
+    }
+  }finally{
+    renderer.render=draw;keys.KeyS=false;CAMD=savedDistance;
+    cam.aspect=savedAspect;cam.updateProjectionMatrix();
   }
 
   fresh();
