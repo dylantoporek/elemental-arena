@@ -171,6 +171,8 @@ function exercise() {
   tick(94);
   check(A.stun > 0 && !A.guard && !P.st.dmg, 'extended guard break respects blocking');
 
+  if(exchanges()) check(A.response?.kind==='open','charged knee clears the guard');
+
   // Let the Elemental rival move normally while suppressing random
   // guard, evade and spell decisions for this one opening.
   {
@@ -556,7 +558,7 @@ function exercise() {
   pad.buttons[3].pressed = true;
   padPoll(1/60);
   tick(94);
-  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the rear uppercut into range');
+  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the heavy into range');
   pad.buttons[3].pressed = false;
   padPoll(1/60);
 
@@ -768,7 +770,7 @@ function exercise() {
     check(sampleStrike(q,0).weight===0 && sampleStrike(q,1).weight===0,
       q.n+' enters and leaves the base clip cleanly');
   }
-  for (const [id,side] of [[CHAIN[2],'L'],[HEAVY_ID,'R']]) {
+  if (!exchanges()) for (const [id,side] of [[CHAIN[2],'L'],[HEAVY_ID,'R']]) {
     for (const player of [true,false]) {
       fresh(32);
       const [M,f,o]=player?[models.P,P,A]:[models.A,A,P];
@@ -784,6 +786,95 @@ function exercise() {
       check(contact>load+.12 && finish>contact+.025,
         q.n+' rises through contact for '+(player?'player':'opponent')+' '+[load,contact,finish]);
     }
+  }
+
+  if (exchanges()) {
+    // Use real input edges and contact resolution, including a light
+    // buffered before the step has finished and one while holding guard.
+    for (const defense of ['parry','slip']) {
+      fresh(32);
+      nextStrike(A,'l');
+      tick(10);
+      if (defense==='parry') keys.KeyK=true;
+      else tap('ShiftLeft');
+      tick(10);
+      check(P.hp===100 && counterReady(P) && nextName(P)==='Rib counter',
+        defense+' opens counter');
+      check(P.response?.kind===defense && Math.abs(P.y-16)<1, defense+' stays in range');
+      tap('KeyJ');
+      tick(1);
+      keys.KeyK=false;
+      const seen=[];
+      for(let i=0;i<200&&!P.st.combos;i++){
+        if(P.atk>=0 && seen.at(-1)!==moveKey(P))seen.push(moveKey(P));
+        if(P.hit && P.contact && P.atk>=0 && P.cmbStep<3 && !P.buffer)tap('KeyJ');
+        tick(1);
+      }
+      check(seen.join()==='body,elbow,sweep' && P.st.combos===1 && P.st.dmg===23,
+        defense+' chains into a single sweep '+seen);
+      check(A.response?.kind==='fall' && A.vz===0 && !!A.recoil, 'grounded breakfall');
+      tick(63);
+      check(!A.response && !counterReady(P) && nextName(P)==='Snap jab', 'clean reset');
+    }
+    fresh(32);
+    keys.KeyK=true;
+    tick(20);
+    nextStrike(A,'l');
+    tick(20);
+    check(!counterReady(P) && P.response?.kind==='catch', 'ordinary guard catches without counter');
+    fresh(32);
+    nextStrike(A,'l');
+    tick(10);keys.KeyD=true;tap('ShiftLeft');tick(19);
+    check(Math.abs(P.x)>50 && !P.response,'directional evade still travels');
+    fresh(32);
+    startStrike(A,CHAIN[2]);
+    tick(22);tap('ShiftLeft');tick(12);
+    check(P.response?.kind==='lean' && counterReady(P),'lean under a high kick');
+    tick(60);
+    check(!counterReady(P) && !P.response,'unused counter expires');
+    fresh(32);
+    startStrike(A,HEAVY_ID);
+    A.ctl.altHeld=true;
+    // Step the fighters directly because Practice clears the partner's held inputs.
+    for(let i=0;i<30;i++)upd(A,P,1/120,true);
+    P.ctl.dash=true;
+    for(let i=0;i<18;i++)upd(P,A,1/120,true);
+    check(A.chg>0 && P.y>60 && !counterReady(P),'unreleased charge cannot trigger a slip');
+    fresh(32);
+    giveCounter(P);
+    tap('KeyU');tick(1);
+    check(moveKey(P)==='knee' && !P.returning && !counterReady(P),'heavy consumes opening');
+    fresh(32);
+    giveCounter(P);
+    P.stun=.1;tick(2);
+    check(!counterReady(P) && !P.counterT,'interruption cancels opening');
+    fresh(32);
+    giveCounter(P);nextStrike(P,'l');
+    const remote=mk('Peer','#aaa',0,16);
+    remote.seen={a:0,c:0,w:0,j:0,d:0};
+    puppetPre(remote,rec(P));
+    check(remote.returning && moveKey(remote)==='body','peer replays the counter route');
+    for(const player of [true,false]) {
+      for(const [id,counter,bone,low,high] of [
+          [0,false,'handL',1.3,1.61],[0,true,'handR',.88,1.18],
+          [1,false,'forearmL',1.25,1.6],[2,false,'footR',1.2,1.58],
+          [2,true,'footR',.08,.33],[3,false,'shinL',.9,1.2]]) {
+        fresh(32);
+        const [m,f,o]=player?[models.P,P,A]:[models.A,A,P];
+        startStrike(f,id);
+        f.returning=counter;
+        f.atkT=STR[id].hitAt;f.hit=true;f.impactGap=.84;
+        for(let i=0;i<15;i++)syncModel(m,f,o,clock,1/60);
+        const tip=m.bones['DEF-'+bone].getWorldPosition(new THREE.Vector3()).sub(m.root.position);
+        check(tip.y>low && tip.y<high && Math.abs(tip.z)>.43,
+          moveKey(f)+' connects at intended height for '+f.name+' '+tip.toArray());
+      }
+    }
+  } else {
+    fresh(32);
+    giveCounter(P);
+    check(!counterReady(P) && nextName(P)==='Snap jab' && moveName(P,HEAVY_ID)==='Rear uppercut',
+      'C + E keeps the original move set');
   }
 
   // Run the skinned fighter through every strike and fast link. Measure
@@ -837,11 +928,13 @@ function exercise() {
   // Hit-stop should hold a contact pose, not freeze the previous frame's
   // half-extended limb. Compare the live hit to its settled pose.
   for (const hz of [24,30,60,120]) {
-    for (const [name,bone,side] of STR.map(q=>[q.n,'hand',q.hand==='lead'?'L':'R'])) {
+    for (const [id,q] of STR.entries()) {
+      const joint=exchanges()?techniques[normalMoves[id]].tip:q.hand==='lead'?'handL':'handR';
+      const bone=joint.slice(0,-1),side=joint.slice(-1),name=exchanges()?normalMoves[id]:q.n;
       fresh(32);
       const M=models.P;
       for (let i=0;i<25;i++) syncModel(M,P,A,i/hz,1/hz);
-      startStrike(P,SID[name]);
+      startStrike(P,id);
       const steps=Math.ceil(90/hz);
       for (let i=0;i<hz && !P.hit;i++) {
         for (let k=0;k<steps && !P.hit;k++) tick(1,1/(hz*steps));
@@ -1195,7 +1288,7 @@ async function main() {
       if (url.pathname === '/') return route.fulfill({body:html,contentType:'text/html'});
       return route.fulfill({path:path.join(root,url.pathname)});
     });
-    await page.goto('http://arena.test/');
+    await page.goto('http://arena.test/'+(process.argv.includes('--ce')?'?combat=ce':''));
     await page.waitForFunction(() => window.ready?.());
     const count = await page.evaluate(() => window.exercise());
     assert.deepEqual(errors, []);
