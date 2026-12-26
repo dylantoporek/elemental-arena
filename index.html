@@ -448,7 +448,6 @@ const keys={};
 const stage=document.getElementById('stage'),gl=document.getElementById('gl'),hud=document.getElementById('hud'),hc=hud.getContext('2d');
 if(!window.THREE){ovBody.innerHTML='<h2>No 3D</h2><p>The 3D library failed to load. Check your connection and reload.</p>';throw new Error('THREE missing')}
 const renderer=new THREE.WebGLRenderer({canvas:gl,antialias:true});
-renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 THREE.ColorManagement.legacyMode=false;
@@ -457,7 +456,7 @@ scene.fog=new THREE.Fog('#ded5b9',8,45);
 const cam=new THREE.PerspectiveCamera(52,16/9,.1,300);cam.position.set(0,6,16);
 scene.add(new THREE.HemisphereLight('#e0f4ff','#dbb792',.92));
 const sun=new THREE.DirectionalLight('#ffdfa9',1.15);sun.position.set(-8,15,-6);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:45});sun.shadow.bias=-.0006;
+sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:45});sun.shadow.bias=-.0006;
 scene.add(sun,sun.target);
 const rim=new THREE.DirectionalLight('#9fc8ff',.46);rim.position.set(6,6,12);scene.add(rim);
 
@@ -2332,9 +2331,86 @@ function ghost(M,f,a=.32,life=.3){
  scene.add(g);ghosts.push({g,mat,t:life,m:life,a});
 }
 
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
- const d=Math.min(2,devicePixelRatio||1);hud.width=Math.round(w*d);hud.height=Math.round(h*d)}
+// Only the 3D drawing buffer adapts. Keep the HUD, CSS layout and camera
+// aspect tied to the stage, independent of the GPU's current pixel budget.
+const renderLevels=[
+ // max pixel count, max pixel ratio, shadow map edge
+ [800*450,.7,512],
+ [1024*576,.85,512],
+ [1280*720,1,1024],
+ [1600*900,1.5,1024],
+ [1920*1080,2,1024]
+];
+const view={width:0,height:0,dpr:1,level:2,menu:true,elapsed:0,samples:0,
+ fast:0,slow:0,drawAt:0,drawnAt:null,screen:null};
+function fitBuffer(){
+ if(!view.width||!view.height)return;
+ // A menu draws the animated court behind an opaque control panel.
+ const [pixels,ratio,shadow]=renderLevels[view.menu?Math.min(view.level,1):view.level];
+ const w=view.width,h=view.height;
+ const scale=Math.min(view.dpr,ratio,Math.sqrt(pixels/(w*h)));
+ if(gl.width!==Math.floor(w*scale)||gl.height!==Math.floor(h*scale)||
+    renderer.getPixelRatio()!==scale)renderer.setDrawingBufferSize(w,h,scale);
+ if(sun.shadow.mapSize.x!==shadow){
+  sun.shadow.mapSize.set(shadow,shadow);
+  sun.shadow.map?.dispose();
+  sun.shadow.map=null
+ }
+}
+function resize(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(!w||!h)return;
+ view.width=w;view.height=h;view.dpr=Math.min(2,devicePixelRatio||1);
+ cam.aspect=w/h;cam.updateProjectionMatrix();
+ const x=Math.round(w*view.dpr),y=Math.round(h*view.dpr);
+ if(hud.width!==x)hud.width=x;
+ if(hud.height!==y)hud.height=y;
+ fitBuffer();
+ view.drawAt=0
+}
 const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+// Use sustained frame pressure, not a single shader compilation or hitch.
+// Recover more slowly than we downshift to avoid resizing back and forth.
+function samplePace(seconds){
+ if(seconds<=0)return;
+ view.elapsed+=Math.min(seconds,.1);
+ view.samples++;
+ if(view.elapsed<.5)return;
+ const average=view.elapsed/view.samples;
+ view.elapsed=view.samples=0;
+ view.slow=average>1/44?view.slow+1:0;
+ view.fast=average<1/55?view.fast+1:0;
+ const step=view.slow>=2?-1:view.fast>=10?1:0;
+ if(!step)return;
+ view.slow=view.fast=0;
+ const level=clamp(view.level+step,0,renderLevels.length-1);
+ if(level!==view.level){
+  view.level=level;fitBuffer()
+ }
+}
+function drawFrame(now,dt){
+ const menu=state==='menu'||state==='lobby';
+ const changed=view.screen!==state;
+ if(changed){
+  view.screen=state;view.drawAt=0;view.drawnAt=null;
+  view.elapsed=view.samples=view.slow=view.fast=0;
+  if(view.menu!==menu){view.menu=menu;fitBuffer()}
+ }
+ if(view.dpr!==Math.min(2,devicePixelRatio||1))resize();
+ if(!changed&&state==='play')samplePace(dt);
+ // This limit never delays button polling, networking or the first frame
+ // after a transition. Accumulate deadlines for displays faster than 60 Hz.
+ if(state!=='play'){
+  if(now+.25<view.drawAt)return;
+  const period=1000/30;
+  view.drawAt=(now-view.drawAt>=period?now:view.drawAt)+period;
+  if(view.drawnAt!==null)dt=Math.min(.1,(now-view.drawnAt)/1000)
+ }
+ view.drawnAt=now;
+ render(now/1000,dt);
+ if(!menu||changed)drawHUD()
+}
 
 /* ================= ground essence: what strong moves leave on the floor ================= */
 // Only water and fire leave anything lasting, and basic impacts leave a small patch and strong ones cover a wider area.
@@ -2795,7 +2871,11 @@ addEventListener('keyup',e=>{
  if(e.code==='KeyC')releaseRecharge(e.code)
 });
 addEventListener('blur',()=>{if(state==='play')pause(true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')pause(true)});
+document.addEventListener('visibilitychange',()=>{
+ last=performance.now();
+ view.drawAt=0;view.drawnAt=null;
+ if(document.hidden&&state==='play')pause(true)
+});
 
 /* ================= effects ================= */
 function burst(x,y,h,cols,n,sp,up=.3,grav=1){for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*7,s=sp*(.3+Math.random());parts.push({x,y,h,vx:Math.cos(a)*s,vy:Math.sin(a)*s,vh:(Math.random()-up)*sp,t:.45+Math.random()*.45,m:.9,c:C3(cols[i%cols.length]),g:grav})}}
@@ -6336,37 +6416,45 @@ function brRestore(m,dt,final){
 
 reset();menuPose();bindMenu();netConnect();
 let last=performance.now(),prevIntro=0;
-function frame(now){
- const raw=Math.max(0,Math.min(.05,(now-last)/1000));last=now;let dt=raw;
- padPoll(raw);
- if(state==='play'){
-  if(SG)updateStruggle(raw);
-  else{
-   const precisePause=mode==='arena'&&exchanges();
-   if(hitstop>0){
-    // Spend only the part of the frame inside the pause at reduced speed.
-    const stop=precisePause?Math.min(raw,hitstop):raw;
-    hitstop-=stop;dt-=stop*.94
-   }
-   if(koT>0){koT-=raw;dt*=.3;if(koT<=0)gameOver()}
-   if(introT>0){prevIntro=introT;introT-=raw;if(prevIntro>.8&&introT<=.8)bigTxt('Fight','#fff4d8',.55)}
-   if(state==='play'){
-    const n=mode==='arena'&&!NET.on?Math.max(1,Math.ceil(dt*90)):1;
-    for(let i=0;i<n;i++){
-     const frozen=hitstop>0;update(dt/n);
-     if(SG)break;
-     if(!frozen&&hitstop>0){
-      // Remaining substeps already belong to the impact, not the next frame.
-      if(precisePause)hitstop=Math.max(0,hitstop-(n-i-1)*dt/n);
-      break
-     }
+// Preserve the normal step and its hit-stop/KO rules. When a frame takes
+// longer than 50 ms, simulate several short intervals before drawing once.
+function advancePlay(raw){
+ let dt=raw;
+ if(SG)updateStruggle(raw);
+ else{
+  const precisePause=mode==='arena'&&exchanges();
+  if(hitstop>0){
+   // Spend only the part of the frame inside the pause at reduced speed.
+   const stop=precisePause?Math.min(raw,hitstop):raw;
+   hitstop-=stop;dt-=stop*.94
+  }
+  if(koT>0){koT-=raw;dt*=.3;if(koT<=0)gameOver()}
+  if(introT>0){prevIntro=introT;introT-=raw;if(prevIntro>.8&&introT<=.8)bigTxt('Fight','#fff4d8',.55)}
+  if(state==='play'){
+   const n=mode==='arena'&&!NET.on?Math.max(1,Math.ceil(dt*90)):1;
+   for(let i=0;i<n;i++){
+    const frozen=hitstop>0;update(dt/n);
+    if(SG)break;
+    if(!frozen&&hitstop>0){
+     // Remaining substeps already belong to the impact, not the next frame.
+     if(precisePause)hitstop=Math.max(0,hitstop-(n-i-1)*dt/n);
+     break
     }
    }
   }
-  fx(raw*(hitstop>0?.4:1));
+ }
+ fx(raw*(hitstop>0?.4:1))
+}
+function frame(now){
+ // Bound catch-up work after a stall. Never replay time spent in another tab.
+ const raw=Math.max(0,Math.min(.15,(now-last)/1000));last=now;
+ padPoll(raw);
+ if(state==='play'){
+  const steps=Math.max(1,Math.ceil(raw/.05));
+  for(let i=0;i<steps&&state==='play';i++)advancePlay(raw/steps)
  }
  netTick();syncRestart();
- render(now/1000,raw);drawHUD();
+ drawFrame(now,raw);
  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
