@@ -75,15 +75,15 @@ function exercise() {
   keys.KeyK = true;
   tick(14);
   check(P.guard && A.hp === 100 && P.notice?.label === 'Feint', 'feint');
-  fresh(75);
+  fresh(95);
   P.ctl.punch = true;
   tick(18);
-  check(A.hp === 100 && P.whiff, 'jab out of range');
+  check(A.hp === 100 && P.whiff, 'opener out of range');
   for (const hz of [30, 60, 90, 144]) {
     fresh(48);
     P.ctl.punch = true;
     tick(Math.ceil(hz*.18), 1/hz);
-    check(A.hp === 95 && Math.abs(P.y-2) < .01, 'jab closes to 26 units at ' + hz + ' Hz');
+    check(A.hp === 95 && Math.abs(P.y-2) < .01, 'medium opener closes to 26 units at ' + hz + ' Hz');
   }
 
   function tap(code) {
@@ -95,11 +95,11 @@ function exercise() {
   fresh(64);
   tap('KeyJ');
   tick(15);
-  check(P.st.dmg === 5 && Math.abs(P.y+1) < .01, 'jab steps in from 64 units');
-  fresh(65);
+  check(P.st.dmg === 5 && Math.abs(P.y+1) < .01, 'medium opener steps in from 64 units');
+  fresh(exchanges()?79:65);
   tap('KeyJ');
   tick(15);
-  check(!P.st.dmg && P.whiff, 'one unit beyond jab range');
+  check(!P.st.dmg && P.whiff, 'one unit beyond opener range');
   {
     const tapReach = 67;
     const name = STR[HEAVY_ID].n;
@@ -822,7 +822,7 @@ function exercise() {
         defense+' chains into a single sweep '+seen);
       check(A.response?.kind==='fall' && A.vz===0 && !!A.recoil, 'grounded breakfall');
       tick(63);
-      check(!A.response && !counterReady(P) && nextName(P)==='Snap jab', 'clean reset');
+      check(!A.response && !counterReady(P) && nextName(P)==='Flying kick', 'clean reset after counter knockback');
     }
     fresh(32);
     keys.KeyK=true;
@@ -1039,7 +1039,7 @@ function exercise() {
   for (const hz of [30,60,120]) {
     { const chain = CHAIN;
       for (const heavy of [false,true]) {
-        fresh(heavy?144:52);
+        fresh(heavy?144:36);
         const frame=()=>{
           // Simulate at the game's physics cadence. Skip the cosmetic
           // impact pause here so a frozen frame cannot conceal a snap.
@@ -1179,6 +1179,95 @@ function exercise() {
       render(9.5,1/60);
       check(shoulder().distanceTo(offset)<.001,'no camera cut on knockout');
     } finally { renderer.render=draw; }
+  }
+
+  // Context changes the technique, never the combo clock or input count.
+  if (exchanges()) {
+    const clocks={};
+    for (const [form,distance,expected] of [
+      ['close',32,['jab','hook','kick','knee']],
+      ['medium',54,['rush','elbow','crescent','round']],
+      ['long',66,['fly','hook','palm','thrust']],
+      ['above',48,['dive','elbow','sweep','hammer']],
+      ['below',48,['rise','knee','kick','sky']]
+    ]) {
+      function setup() {
+        fresh(distance);
+        if(form==='above'){P.z=78;P.vz=0;P.onG=false}
+        if(form==='below'){A.z=38;A.vz=0;A.onG=false}
+      }
+      for(const kind of ['chain','tap','charge']) {
+        setup();
+        const light=kind==='chain',label=form+' '+kind;
+        check(nextName(P)===techniques[expected[0]].name &&
+          heavyName(P)===techniques[expected[3]].name,label+' preview');
+        if(kind==='charge')padKey('KeyU',true);
+        else tap(light?'KeyJ':'KeyU');
+        const frames=[];
+        for(let n=1;n<=140;n++) {
+          tick(1);
+          if(n===1) {
+            const peer=mk('Peer','#aaa',0,16);
+            peer.seen={a:0,c:0,w:0,j:0,d:0};
+            puppetPre(peer,rec(P));
+            check(peer.chainForm===form && moveKey(peer)===expected[light?0:3],label+' peer');
+          }
+          if(P.atk<0||!P.hit||light&&P.cmbStep<=frames.length)continue;
+          check(P.contact && moveKey(P)===expected[light?frames.length:3],label+' contact '+n);
+          frames.push(n);
+          if(!light||frames.length===3)break;
+          tap('KeyJ');
+        }
+        padKey('KeyU',false);
+        check(frames.length===(light?3:1),label+' hit count');
+        const signature=JSON.stringify([frames,P.st.dmg,P.sta]);
+        clocks[kind]??=signature;
+        check(clocks[kind]===signature,label+' timing, damage and stamina '+signature);
+      }
+      setup();
+      tap('KeyJ');tick(105);
+      check(P.st.dmg===5 && P.nAtk===1 && P.atk<0,form+' one input gives exactly one strike');
+    }
+    for(const hz of [30,60,120]) {
+      for(const d of [40,41,64,65,78,79]) {
+        fresh(d);tap('KeyJ');tick(Math.ceil(.16*hz),1/hz);
+        check(P.chainForm===(d<=40?'close':d<=64?'medium':'long') &&
+          A.hp===(d<=78?95:100),'entry boundary '+d+' at '+hz+' Hz');
+      }
+    }
+    fresh(73,1);
+    tap('KeyJ');tick(18);
+    check(A.st.blocks===1 && A.hp===100,'guard catches the flying kick');
+    fresh(73);
+    nextStrike(A,'l');tick(10);P.ctl.dash=true;tick(14);
+    check(P.hp===100 && A.whiff && P.evd>0,'step dodges a committed flying kick');
+    fresh(32);
+    A.z=78;A.onG=false;A.vz=0;
+    tap('KeyJ');tick(17);
+    check(P.chainForm==='below' && P.whiff && A.hp===100,'a high jump clears the rising fist');
+  }
+
+  // The flash confirms a parry, the afterimage marks the start of a dodge,
+  // and only an actual evade adds the crescents. All effects must expire.
+  if(exchanges()&&!RM){
+    const cues=geo=>shocks.filter(s=>s.m.geometry===geo).length;
+    fresh(32,1);
+    tap('KeyJ');tick(16);
+    check(A.st.blocks===1 && !cues(parryGlint),'a held guard does not flash gold');
+    fresh();
+    nextStrike(A,'l');tick(18);keys.KeyK=true;tick(1);
+    check(P.st.blocks===1 && cues(parryGlint)===1,'gold parry glint');
+    fresh();
+    syncFighters(0,1/60);
+    nextStrike(A,'l');tick(10);P.ctl.dash=true;tick(1);
+    syncFighters(.1,1/60);syncFighters(.12,1/60);
+    check(ghosts.length===1 && !cues(evadeArc),'one starting silhouette before contact');
+    tick(11);
+    check(cues(evadeArc)===1 && P.st.dodges===1,'teal arcs after a clean slip');
+    dodged(P);
+    check(cues(evadeArc)===1,'no repeated flashes in a volley');
+    fx(.6);
+    check(!ghosts.length && !cues(evadeArc),'dodge cues expire');
   }
 
   // Reproduce an aerial dash back into close combat. Run the real camera
