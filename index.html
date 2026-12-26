@@ -380,13 +380,16 @@ third(['earth','air','lightning'],'Storm Cage',24,445,'A ring of magnetic grit b
 
 // One shared hand-to-hand sequence. Keep the clip clock separate from
 // combat time so tuning attack speed doesn't move the impact pose.
+// Keep first contact at 111 ms. Put the extra time into follow-through
+// and later attacks so answering an input never waits on a global time scale.
+// hitAt, dur and pause are seconds. Pose keys stay relative to contact.
 const STR=[
- {n:'Snap jab',motion:STRIKE_MOTION.jab,dur:.3,h:.37,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',mana:6,hs:.075,pz:0,hand:'lead',clip:'Punch_Jab'},
- {n:'Wide cross',motion:STRIKE_MOTION.cross,dur:.38,h:.42,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',mana:8,hs:.095,pz:1,hand:'rear',clip:'Punch_Cross'},
- {n:'Lead uppercut',motion:STRIKE_MOTION.leadRise,dur:.42,h:.45,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.28,lunge:110,ht:'h',mana:9,hs:.11,pz:0,hand:'lead',clip:'Punch_Jab',rising:true},
- {n:'Rear uppercut',motion:STRIKE_MOTION.rearRise,dur:.46,h:.46,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',mana:9,hs:.12,pz:1,hand:'rear',clip:'Punch_Cross',rising:true,tint:'#ffbc47'}
+ {n:'Snap jab',motion:STRIKE_MOTION.jab,dur:.32,hitAt:.111,pause:.034,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',mana:6,hs:.075,pz:0,hand:'lead',clip:'Punch_Jab'},
+ {n:'Wide cross',motion:STRIKE_MOTION.cross,dur:.414,hitAt:.174,pause:.044,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',mana:8,hs:.095,pz:1,hand:'rear',clip:'Punch_Cross'},
+ {n:'Lead uppercut',motion:STRIKE_MOTION.leadRise,dur:.464,hitAt:.209,pause:.069,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.28,lunge:110,ht:'h',mana:9,hs:.11,pz:0,hand:'lead',clip:'Punch_Jab',rising:true},
+ {n:'Rear uppercut',motion:STRIKE_MOTION.rearRise,dur:.50,hitAt:.23,pause:.054,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',mana:9,hs:.12,pz:1,hand:'rear',clip:'Punch_Cross',rising:true,tint:'#ffbc47'}
 ];
-for(const Q of STR){Q.hitAt=Q.dur*Q.h;Q.wu=Q.h*.55;Q.ho=Q.h+(1-Q.h)*.22;Q.stun=Math.max(Q.stun,Q.dur-Q.hitAt+.26)}
+for(const Q of STR){Q.h=Q.hitAt/Q.dur;Q.wu=Q.h*.55;Q.ho=Q.h+(1-Q.h)*.22;Q.stun=Math.max(Q.stun,Q.dur-Q.hitAt+.26)}
 const SID=Object.fromEntries(STR.map((Q,i)=>[Q.n,i]));
 const CHAIN=[SID['Snap jab'],SID['Wide cross'],SID['Lead uppercut']];
 const HEAVY_ID=SID['Rear uppercut'];
@@ -1419,9 +1422,12 @@ function blendPose(M,f,dt,clip){
  const attack=f.atk>=0&&STR[f.atk],fast=attack&&!f.hit;
  const close=exchanges()&&attack;
  const paired=f.response?.pair&&exchangeAction(f);
- const armTime=paired?(paired==='turned' ? .09 : .053):(close ? .083 : fast ? .052 : .087);
+ // Blend a linked strike out of the previous contact. Keep the first
+ // strike and evasions on their short, responsive entry blend.
+ const chaining=close&&f.cmbStep>1;
+ const armTime=chaining?.106:paired?(paired==='turned' ? .105 : .058):(close ? .083 : fast ? .052 : .087);
  const arms=E3(flow.time/armTime);
- const legTime=f.evd>0 ? .06 : close&&f.atk===CHAIN[0]&&footStrike(moveKey(f)) ? .055 : .092;
+ const legTime=f.evd>0 ? .06 : chaining ? .112 : close&&f.atk===CHAIN[0]&&footStrike(moveKey(f)) ? .055 : .092;
  const legs=E3(flow.time/legTime);
  // Let the kicking leg and hips complete their longer arc before hit-stop.
  const driving=close&&(f.atk===CHAIN[2]||footStrike(moveKey(f)));
@@ -1449,7 +1455,7 @@ function blendPose(M,f,dt,clip){
   j.last.copy(q)
  }
  if(flow.enter&&exchanges()){
-  const settle=E3(flow.time/(paired ? .06 : fast ? .067 : .095));
+  const settle=E3(flow.time/(chaining ? .092 : paired ? .06 : fast ? .067 : .095));
   M.pivot.position.lerp(flow.enter,1-settle);
   if(flow.carry)M.pivot.position.addScaledVector(flow.carry,flow.time*(1-settle)**2);
   M.root.rotation.y+=(flow.fromYaw+f.yaw-M.root.rotation.y)*(1-settle);
@@ -1774,7 +1780,7 @@ function defenseGeometry(parry){
 const parryGlint=defenseGeometry(true),evadeArc=defenseGeometry(false);
 function parryFx(x,y,h){
  shockBill(x,y,h,'#ffbb38',.53,.16);
- if(!RM)shockBill(x,y,h,'#ffdf76',1.04,.20,parryGlint)
+ if(!RM)shockBill(x,y,h,'#ffdf76',1.04,.25,parryGlint)
 }
 function evadeFx(f){
  // Multi-hit spells can cross the same dodge several times.
@@ -3072,7 +3078,7 @@ function spendMagic(f,cost){
 // [contact distance, maximum forward step]. Longer steps bring the
 // fighter into range without extending the fist hitbox.
 const reach={'Snap jab':[31,33],'Wide cross':[34,37],'Lead uppercut':[28,31],'Rear uppercut':[35,32]};
-const CHARGE_TIME=.45,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=8;
+const CHARGE_TIME=.45,CHARGED_SWING=.19,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=8;
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
 const fullHeavy=f=>f.chgOk&&f.chg>=CHARGE_TIME;
 // The four timing slots remain stable for input buffers, AI and network replay.
@@ -3249,7 +3255,7 @@ function prepareStep(f,o,Q){
  f.drive=facing>.58?Math.min(f.stepGap,f.stepLimit):drive*.55;
  f.readStep=!!o&&facing>.58&&!f.chgOk&&f.drive<f.stepLimit&&o.dashT<=0&&o.evd<=0;
  f.stepTarget=target;
- f.vx*=.12;f.vy*=.12;f.contact=false;f.link=false;f.whiff=false;
+ f.vx*=.12;f.vy*=.12;f.contact=false;f.link=false;f.linkAt=null;f.whiff=false;
  f.swingSound=false;f.blocked=false;f.buffer=false;f.bufferT=0;
 }
 function advanceStrike(f,o,Q,from,to){
@@ -3351,6 +3357,7 @@ function strikeInput(f,I,defending){
   const move=STR[f.atk];
   // A follow-up entered at contact should survive a long recovery.
   const nearHit=move&&(!f.blocked||airGuardLink(f))&&f.atkT>=move.hitAt-.045;
+  if(!f.link||f.buffer!==k)f.linkAt=f.atkT;
   f.buffer=k;f.bufferDir=f.pressDir;
   f.bufferT=nearHit?Math.max(.25,(move.dur-f.atkT)/duelRate(f)+.04):.25;
   f.link=!!(f.contact&&!f.blocked&&move&&f.atkT-move.hitAt<=linkWindow);
@@ -3380,7 +3387,7 @@ function aimDive(f,target,t){
 function airborne(f,vz){
  f.onG=false;f.plat=null;f.flip=-1;f.vz=vz
 }
-function airContact(f,o,Q,blocked){
+function airContact(f,o,Q,blocked,dt){
  if(!exchanges()||STR[f.atk]!==Q)return;
  const last=f.cmbStep===CHAIN.length;
  if(f.chainForm==='above'){
@@ -3398,7 +3405,9 @@ function airContact(f,o,Q,blocked){
  if(!o.juggled)o.airDash=true;
  o.juggled=(o.juggled||0)+1;
  const t=airInterval(f,Q,false);
- const lift=last?337:clamp(GRAV*t*.5+32/t,300,505);
+ // Gravity is applied before position each tick. Compensate half a tick
+ // on the two linked arcs so a lower frame rate keeps the same lift.
+ const lift=last?337:clamp(GRAV*(t+dt)*.5+32/t,300,505);
  airborne(o,lift);
  if(!f.lifted){
   f.lifted=true;
@@ -3416,7 +3425,7 @@ function inStrikeHeight(f,o,Q){
  }
  return Math.abs(dz)<(Q.ht==='h'?27:22)
 }
-function resolveDuel(){
+function resolveDuel(dt=0){
  // Both guards, evasions and movement are sampled before either hit is evaluated.
  // The first impact can cancel the other wind-up even within one tick.
  // Resolve by time of contact, allowing only true simultaneous trades.
@@ -3431,7 +3440,7 @@ function resolveDuel(){
    const cos=Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face);
    if(d<=reach[Q.n][0]+1e-6&&cos>(Q.arc<.4?.42:.74)&&inStrikeHeight(f,o,Q)){
     const key=exchanges()&&STR[f.atk]===Q?moveKey(f):null,previous=o.response;
-    tryHit(f,o,Q);
+    tryHit(f,o,Q,dt);
     pairContact(f,o,Q,key,previous);
     if(f.atk<0)break
    }
@@ -3457,7 +3466,10 @@ function underPressure(f){
  const attacker=f.pressedBy;
  return f.pressureT>0||!!(attacker?.pressing&&attacker.aimT===f&&attacker.atk>=0)
 }
-const linkRecovery=Q=>(Q.dur-Q.hitAt)*.62;
+// Keep the airborne impulse, defensive window and animated handoff on
+// the same clock as the earliest legal follow-up.
+const LINK_FRACTION=.65;
+const linkRecovery=Q=>(Q.dur-Q.hitAt)*LINK_FRACTION;
 function duelHitStun(f,o,Q,stun){
  o.pressedBy=f;
  if(f.cmbStep===3)return Math.max(stun,.34);
@@ -3588,7 +3600,7 @@ function enableSound(){
 function foley(kind,power=1){
  if(!sound||muted||sound.state!=='running')return;
  const t=sound.currentTime,swish=kind==='swish',ring=kind==='parry',block=kind==='block';
- const duration=swish?.135:ring?.24:block?.095:.145;
+ const duration=swish?.135:ring?.285:block?.115:power>1?.195:.165;
  const envelope=(source,gain)=>{
   const a=sound.createGain();
   a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(gain*power,t+(swish?.052:.004));
@@ -3601,8 +3613,8 @@ function foley(kind,power=1){
  n.connect(filter);envelope(filter,swish?.10:.32);n.start(t);n.stop(t+duration);
  if(swish)return;
  const osc=sound.createOscillator();
- osc.frequency.value=ring?1180:block?280:150;
- osc.frequency.exponentialRampToValueAtTime(ring?910:block?110:48,t+duration*.55);
+ osc.frequency.value=ring?1180:block?280:power>1?116:145;
+ osc.frequency.exponentialRampToValueAtTime(ring?910:block?110:power>1?40:48,t+duration*.55);
  envelope(osc,ring?.07:.23);osc.start(t);osc.stop(t+duration);
 }
 
@@ -3880,7 +3892,7 @@ const closeResponses={
 };
 // Whole-body turns around the pelvis. Sample signed angles rather than
 // interpolating end quaternions (a complete revolution ends where it began).
-// 1 is the contact frame. End early enough for a buffered link at 1.62.
+// 1 is the contact frame. Finish the spin before the buffered follow-up.
 const turns={
  wheel:['z',[[0,0],[.22,-.17],[.62,-1.57],[1,-3.14],[1.43,-4.86],[1.82,-6.283],[2,-6.283]]],
  backfist:['y',[[0,0],[.24,-.3],[.66,-2.67],[1,-4.35],[1.36,-5.91],[1.58,-6.283],[2,-6.283]]],
@@ -3941,7 +3953,11 @@ function animateExchange(M,f){
   if(f.link&&f.contact&&!f.blocked&&f.buffer&&back>0){
    const id=f.buffer==='a'?HEAVY_ID:CHAIN[f.cmbStep%CHAIN.length];
    const next=id===CHAIN[0]?'jab':moveKey(f,id);
-   const chamber=closeTracks[next][1],w=.75*E3((back-.14)/.48);
+   // Ease in from the actual button edge. A late press must not jump
+   // straight to a half-loaded pose. Repeated taps keep the blend moving.
+   const start=Math.max(.16,((f.linkAt??Q.hitAt)-Q.hitAt)/(Q.dur-Q.hitAt));
+   const w=.78*E3((back-start)/Math.max(.32,LINK_FRACTION-start));
+   const chamber=closeTracks[next][1];
    if(next==='elbow'||next==='hook')prepare=w;
    for(let i=0;i<pose.length;i++)pose[i]+=(chamber[i+1]-pose[i])*w
   }
@@ -3967,9 +3983,9 @@ function animateExchange(M,f){
   }
   if(f.response.pair&&!fall&&!deflect){
    // Load the back leg just after the shoulders turn, then push off it.
-   const give=E3(phase/.4)*(1-E3((phase-.4)/.6));
-   pose[0]-=.042*give;
-   pose[5]-=.043*give;
+   const give=E3(phase/.43)*(1-E3((phase-.43)/.57));
+   pose[0]-=.057*give;
+   pose[5]-=.054*give;
    pose[4]+=f.response.pair.side*.09*give
   }
  }
@@ -4571,7 +4587,7 @@ function upd(f,o,dt,free){
  }else if(!f.onG||f.vz>0){
   if(f.heldDive&&f.atk===HEAVY_ID&&f.aimT&&!f.pup){
    const left=STR[f.atk].hitAt-f.atkT;
-   aimDive(f,f.aimT,(left+(.175-left)*chargeFraction(f))/duelRate(f))
+   aimDive(f,f.aimT,(left+(CHARGED_SWING-left)*chargeFraction(f))/duelRate(f))
   }
   f.heldDive=false;f.onG=false;f.plat=null;f.vz-=GRAV*dt;f.z+=f.vz*dt;
   if(f.vz>0)for(const s of solids)if(!s.br&&s.bot>0&&f.z+BODY>s.bot&&f.z+BODY-f.vz*dt<=s.bot+1&&inFoot(s,f.x,f.y,-6)){f.z=s.bot-BODY;f.vz=0}
@@ -4597,7 +4613,7 @@ function upd(f,o,dt,free){
   if(standard){
    if(ts>0&&f.chg>0&&!f.hit){
     const swing=Q.hitAt-(f.chargeAt??f.atkT);
-    ts*=swing/(swing+(.175-swing)*chargeFraction(f))
+    ts*=swing/(swing+(CHARGED_SWING-swing)*chargeFraction(f))
    }
    advanceStrike(f,f.aimT,Q,f.atkT,f.atkT+dt*ts);
    if(solids.length)pushOut(f);
@@ -4616,7 +4632,7 @@ function upd(f,o,dt,free){
  if(f.cast>0){f.cast-=dt;if(Math.random()<.7&&parts.length<MAXP&&f.spell){const a=Math.random()*7;parts.push({x:f.x+Math.cos(a)*22,y:f.y+Math.sin(a)*22,h:f.z+Math.random()*20,vx:0,vy:0,vh:220,t:.45,m:.45,c:C3(EL[f.spell.els[Math.floor(Math.random()*f.spell.els.length)]].c),g:0})}
   if(f.cast<=0&&f.spell){f.releaseSpell=f.spell;castSpell(f,o,f.spell);f.spell=null;f.relT=.35}}
 }
-function tryHit(f,o,Q){
+function tryHit(f,o,Q,dt=0){
  if(inRoyale()&&!brVisible(f,o))return;
  if(o.hp<=0)return;
  const standard=striker(f)&&STR.includes(Q);
@@ -4633,24 +4649,24 @@ function tryHit(f,o,Q){
   // a parry: guard raised just as it lands turns the strike aside and leaves the attacker open
   if(o.pWin>0&&striker(o)&&!f.boss){
    giveCounter(o);
-   reaction(o,lowStrike(key)?'check':'parry',.24);
-   reaction(f,'turned',.34);
+   reaction(o,lowStrike(key)?'check':'parry',.30);
+   reaction(f,'turned',.40);
    if(standard){foley('parry');notice(o,'Parry');f.hitN=(f.hitN||0)+1}
    f.stun=Math.max(f.stun,standard?.48:.8);f.atk=-1;f.buffer=false;spend(f,10);if(own)o.sta=Math.min(100,o.sta+12);o.pWin=0;o.st.blocks++;
-   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);parryFx(hx,hy,hh);f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(key?.06:.092)*stopScale:.13;shake=Math.max(shake,key?2:6);return}
-  airContact(f,o,Q,true);
+   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);parryFx(hx,hy,hh);f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(key?.084:.092)*stopScale:.13;shake=Math.max(shake,key?2:6);return}
+  airContact(f,o,Q,true,dt);
   if(standard||striker(o)){
    f.blocked=true;
    o.staT=.65;if(own)o.sta=Math.max(0,o.sta-Q.dmg*2.2);
    const broken=brk||o.sta<=0;
    if(broken){reaction(o,'open',.34);o.guard=false;o.stun=.58;o.tired=o.sta<=0;o.hitN=(o.hitN||0)+1;notice(o,'Guard broken','#ffad7a')}
-   else{reaction(o,lowStrike(key)?'check':bodyStrike(key)?'brace':'catch',.19);o.st.blocks++;o.mana=Math.min(100,o.mana+6);notice(o,'Block','#acd9ed')}
+   else{reaction(o,lowStrike(key)?'check':bodyStrike(key)?'brace':'catch',.215);o.st.blocks++;o.mana=Math.min(100,o.mana+6);notice(o,'Block','#acd9ed')}
    if(!airGuardLink(f))f.buffer=false;
    f.link=false;f.punchCd=broken?0:.12;
    o.vx+=ux*(broken?85:54);o.vy+=uy*(broken?85:54);
    f.vx-=ux*50;f.vy-=uy*50;
    burst(hx,hy,hh,['#a5eaff','#ffffff'],broken?22:8,110);
-   hitstop=(key?(broken?.052:.022):(broken?.085:.04))*stopScale;shake=key?(broken?1.8:.6):(broken?4:1.5);foley(broken?'hit':'block');return
+   hitstop=(key?(broken?.062:.032):(broken?.085:.04))*stopScale;shake=key?(broken?1.8:.6):(broken?4:1.5);foley(broken?'hit':'block');return
   }
   // a block costs stamina; out of it, the guard caves in
   if(!brk&&striker(o)&&own){o.sta=Math.max(0,o.sta-Q.dmg*2.2);o.staT=.6;if(o.sta<=0){o.tired=true;o.guard=false;o.stun=.7;o.vx+=ux*300;o.vy+=uy*300;txt(o.x,o.y,o.z+BODY+40,'Guard broken!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],26,280);impact(.6);hitstop=.11;return}}
@@ -4671,7 +4687,7 @@ function tryHit(f,o,Q){
  if(o.boss)o.vz=0;
  else if(key==='stomp')o.vz=o.onG?0:Math.min(-215,o.vz);
  else if(Q.launch&&key!=='sweep')o.vz=setup?115:Q.launch*(standard?.68:1);
- airContact(f,o,Q,false);
+ airContact(f,o,Q,false,dt);
  const stun=standard?duelHitStun(f,o,Q,Math.min(.49,Q.stun*.72)*sm):Q.stun*sm;
  o.response=null;
  if(f.chainForm==='below'&&o.juggled)reaction(o,'lift',.34);
@@ -4692,7 +4708,7 @@ function tryHit(f,o,Q){
   if(Q.tint&&!RM)shock(hx,hy,hh,Q.tint,setup?(key?.51:.87):.48,false,.155);
   burst(hx,hy,hh,['#fff7dc',accent,'#ffcb74'],key?(heavy?13:6):(heavy?23:11),heavy?185:105);
   shockBill(hx,hy,hh,'#ffe4ad',key?(heavy?.25:.16):(heavy?.48:.32),.09);
-  const pause=key?(heavy?.052:Q.hs*.31):(heavy?.084:Q.hs*.5);
+  const pause=key?(f.chgd?.076:Q.pause):(heavy?.084:Q.hs*.5);
   hitstop=pause*stopScale;
   shake=key?(heavy?1.7:.52):(heavy?4:1.9);
   fovKick=key?(heavy?-.73:-.18):(heavy?-1.5:-.55);
@@ -5717,7 +5733,7 @@ function update(dt){
   upd(P,multi()?(tgt||dummyT):A,dt,free);if(mode!=='arena'&&partner())upd(A,netFighter(NET.rp.tg)||P,dt,true);
   if(mode==='arena')upd(A,P,dt,free);else if(mode==='parkour')pkUpdate(dt);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
  }
- if(impacts.length)resolveDuel();
+ if(impacts.length)resolveDuel(dt);
  for(const f of[P,A])f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
  P.ctl.quick=null;
  netPost(dt);
@@ -6038,7 +6054,7 @@ function meetGuard(M,f,other,o){
   if(parry?o.response?.kind!=='turned':!o.blocked||o.atk<0)return;
   // Release the contact as the hand sweeps out or the blow recoils.
   const age=r.duration*(1-DEFLECT_START)-r.left;
-  weight=1-E3(age/(parry?.105:pair.follow*.46))
+  weight=1-E3(age/(parry?.132:pair.follow*.46))
  }else{
   const q=STR[o.atk];
   if(!f.guard||f.stun>0||!q||o.hit||o.aimT!==f||o.chgOk&&o.chg&&o.chargeAt==null)return;
