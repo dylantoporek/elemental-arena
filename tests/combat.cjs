@@ -42,7 +42,7 @@ function exercise() {
   P.ctl.punch = true;
   tick(16);
   check(P.atk === SID['Wide cross'] && P.notice?.label === 'In rhythm', 'timed follow-up');
-  tick(18);
+  tick(23);
   P.ctl.punch = true;
   tick(50);
   check(P.st.combos === 1 && A.hp === 77, 'three-strike chain');
@@ -90,6 +90,55 @@ function exercise() {
     padKey(code, true);
     padKey(code, false);
   }
+  if(exchanges()){
+    // Include the real impact pause. The first press and dodge stay quick,
+    // while the time between confirmed hits increases down the chain.
+    for(const hz of [30,60,120]){
+      fresh(32);
+      tap('KeyJ');
+      const contacts=[],pauses=[];
+      for(let i=1;i<hz*1.4;i++){
+        advancePlay(1/hz);
+        if(!P.contact||P.atk<0||P.cmbStep<=contacts.length)continue;
+        contacts.push(i/hz);
+        pauses.push(hitstop);
+        if(contacts.length===3)break;
+        tap('KeyJ');
+      }
+      const [a,b,c]=contacts;
+      const label=hz+' Hz '+contacts.map(t=>Math.round(1000*t)).join('/');
+      check(contacts.length===3&&P.st.dmg===23,'real-time manual string '+label);
+      check(a>=.11&&a<=.111+1/hz,'no extra startup on a first press '+label);
+      check(b-a>=.30&&b-a<=.4&&c-b>=.37&&c-b<=.48,'measured beat spacing '+label);
+      check(c>=.83&&c<=.96,'full-speed third contact '+label);
+      check(pauses[0]>0&&pauses[2]>pauses[1]&&pauses[2]<.08,'short, weighted finish '+label);
+      fresh(32);
+      tap('KeyU');
+      let i=0;
+      while(!P.contact&&i<hz){advancePlay(1/hz);i++}
+      check(P.st.dmg===8&&i/hz>=.22&&i/hz<.27,'tap heavy remains responsive at '+hz+' Hz');
+    }
+    fresh(32);
+    nextStrike(A,'l');
+    tick(12);
+    keys.KeyK=true;tick(1);
+    check(Math.abs(P.pWin-.12)<.001,'same 120 ms parry input');
+    tick(6);
+    check(P.response?.kind==='parry'&&P.response.left>.2&&hitstop>=.08&&hitstop<.1,'parry holds through contact');
+    tap('KeyJ');tick(1);keys.KeyK=false;
+    check(P.returning&&P.atk===CHAIN[0],'parry can be interrupted immediately with a counter');
+  }
+
+  // An early tap using the previous cadence still queues the finisher.
+  // It gets normal recovery, with no link bonus for pressing before impact.
+  fresh(35);
+  tap('KeyJ');tick(15);tap('KeyJ');tick(34);
+  check(P.cmbStep===2&&!P.hit,'third press precedes the new second contact');
+  tap('KeyJ');tick(1);
+  check(P.buffer==='l'&&!P.link,'early finisher survives the longer recovery');
+  tick(65);
+  check(P.st.combos===1&&P.st.dmg===23,'previous input cadence completes one string');
+  fresh();
   // Maximum range comes from actual footwork. The jab still contacts
   // at arm's length and cannot hit from outside its one committed step.
   fresh(64);
@@ -160,7 +209,7 @@ function exercise() {
   padKey('KeyU', true);
   tick(26);
   const planted = P.y;
-  tick(27);
+  tick(30);
   check(P.chgd && P.y === planted && !P.hit, 'no drift while charging');
   drawHUD();
   A.ctl.dash = true;
@@ -836,7 +885,7 @@ function exercise() {
     check(Math.abs(P.x)>50 && !P.response,'directional evade still travels');
     fresh(32);
     startStrike(A,CHAIN[2]);
-    tick(22);tap('ShiftLeft');tick(12);
+    tick(22);tap('ShiftLeft');tick(14);
     check(P.response?.kind==='lean' && counterReady(P),'lean under a high kick');
     tick(60);
     check(!counterReady(P) && !P.response,'unused counter expires');
