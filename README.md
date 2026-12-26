@@ -107,6 +107,10 @@ Tap Square or J once per hit. The first press selects a three-hit string using y
 
 Height takes priority over distance. All five strings use the same strike timing, stamina costs and damage (5 + 8 + 10). The HUD shows the moves available at your current spacing.
 
+At default speed, the first light connects in 111 ms. The second and third take 174 ms and 209 ms from the start of each strike. A tapped heavy takes 230 ms. Holding Triangle or U still charges for up to 450 ms. The timings include the swing and exclude the brief pause on contact.
+
+In a duel, clean light hits pause for 34, 44 and 69 ms respectively. A successful parry pauses for 84 ms. Its input window stays at 120 ms, and you can counter as soon as the deflection starts. Battle Royale runs the same swings without pausing the whole match on contact.
+
 **Attacking from above.** Jump close to your opponent and tap Square or J near the top. Each hit or block sends you back into the air. Tap again for the falling elbow and once more to push off with both feet. A held guard still prevents damage and takes the normal stamina cost. A block gives the attacker the full recovery before the next strike. A miss or parry stops the rebound.
 
 **Attacking from below.** Catch a descending fighter with the skyward fist. A clean hit launches the opponent and carries you up after them. Tap again to kick them higher, then finish with a backflip kick. You can guard, parry or air-dash once the stun wears off. Three launches are the limit before landing. The Colossus stays grounded. A high jump can still clear the opening fist.
