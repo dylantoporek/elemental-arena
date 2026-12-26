@@ -32,7 +32,7 @@ With lock-on active, you can run, circle, sprint or back away at full speed even
 
 Default combat jump height is 2.67 m. The shorter arc reduces airtime and horizontal reach. Use magic climbing to reach high branches in Boss Fight and Battle Royale. Default top sprint speeds are 6.7 m/s in duels and 5.8 m/s in group fights, with the run-up scaled to match. Race keeps the original heights and speeds for its hurdles and gaps.
 
-Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Shift or Circle / B triggers an evade. In a duel, a neutral dodge just before a close melee hit lets you slip under a punch, lean away from a kick or lift your foot over a sweep. Hold a direction for a travelling dodge. A neutral dodge outside this window still steps back. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
@@ -76,13 +76,19 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
-All fighters use a single light chain of **snap jab → wide cross → lead uppercut**. Triangle or U always throws a **rear uppercut**. Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
+The light chain is **snap jab → step-in elbow → high kick**. Triangle or U drives a knee. The attack timing, damage, stamina costs, directional aiming and charge distances use the same four slots as the previous move set.
+
+In a duel, parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+
+Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the previous jab, wide cross, lead uppercut and heavy rear uppercut. Switching reloads the game. Use the link again to return to close combat. Online matches and Battle Royale always use the new set.
+
+Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
 
 You can change direction between hits. A queued attack remembers the direction from the button press, even if you release the stick during recovery.
 
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
-Hold U or Triangle to charge the rear uppercut. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+Hold U or Triangle to charge the knee. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
@@ -95,7 +101,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
 2. Hold left and tap Square or Triangle to practise a side strike. Release the stick and attack again to return to the locked partner.
 3. Press V once and hold U against the blocking partner. A charged strike breaks guard. Press K early in your own wind-up to feint.
-4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. Shift alone steps back.
+4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. Try a last-second neutral Shift, then press J as the strike misses to counter.
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
 6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
 
@@ -113,6 +119,7 @@ The optional browser test uses Node.js and Playwright with Chromium. Run these c
 npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node tests/combat.cjs
+node tests/combat.cjs --ce
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
@@ -133,5 +140,5 @@ Each guest connects directly to the host (WebRTC, through [PeerJS](https://peerj
 
 - `js/three.min.js`, `js/GLTFLoader.js`, `js/SkeletonUtils.js`: [three.js](https://threejs.org/) r149, MIT licence.
 - `js/peerjs.min.js`: [PeerJS](https://peerjs.com/) 1.5.4, MIT licence.
-- Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (CC0) provides the base punch clips. The game adapts the jab, cross and lead uppercut from the [Motifect Combat Motion Pack](https://motifect.itch.io/motifect-combat-motion-pack) and the rear uppercut from [Cosindra’s Free Combat Animations](https://cosindra.itch.io/free-combat-animations-ue5-manny). Both packs permit use in games. The game contains retimed joint targets for this fighter. Get the original animation files directly from their creators.
+- Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (CC0) provides the base punch clips. The C + E fallback adapts the jab, cross and lead uppercut from the [Motifect Combat Motion Pack](https://motifect.itch.io/motifect-combat-motion-pack) and the rear uppercut from [Cosindra’s Free Combat Animations](https://cosindra.itch.io/free-combat-animations-ue5-manny). Both packs permit use in games. The game contains retimed joint targets for this fighter. Get the original animation files directly from their creators.
 - `assets/fighter.glb`: character model by Quaternius, CC0 (see `assets/LICENSE-fighter-CC0.txt`).
