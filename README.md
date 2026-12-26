@@ -115,6 +115,12 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 
 Open **Feel tuning** below the game to adjust guard and attack footwork, step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
+## Performance
+
+The game adjusts 3D resolution and shadow detail automatically. It lowers detail after sustained slow frames and restores it gradually when there is spare time. The HUD stays at the display resolution up to 2×. Menus, lobbies, pause and results screens redraw their backgrounds at up to 30 FPS. Active matches draw on every browser frame.
+
+At low frame rates the game divides elapsed time into steps of at most 50 ms, with up to 150 ms of catch-up after a stall. Inputs are sampled once per browser frame. Intentional pauses on impact and knockout slow motion still apply.
+
 ## Run locally
 
 From the repository root, run `python3 -m http.server 8000` and open [localhost](http://localhost:8000/). The game has no build step. Serving the source over HTTP lets the browser load the rig.
@@ -128,9 +134,12 @@ npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node tests/combat.cjs
 node tests/combat.cjs --ce
+node tests/performance.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
+
+The performance checks simulate slow and fast displays in Chromium. They verify the game clock, input polling, menu cadence, resolution changes and matching fighter poses. To measure actual FPS, use the target device.
 
 Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises the 20 single and double spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
