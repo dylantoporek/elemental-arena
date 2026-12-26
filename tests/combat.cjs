@@ -801,6 +801,14 @@ function exercise() {
       check(P.hp===100 && counterReady(P) && nextName(P)==='Rib counter',
         defense+' opens counter');
       check(P.response?.kind===defense && Math.abs(P.y-16)<1, defense+' stays in range');
+      if(defense==='parry'){
+        check(P.response.pair?.key==='jab' && P.response.pair===A.response?.pair,
+          'parry and redirection share the same contact after attack cancellation');
+      }else{
+        const r=P.response;
+        check(r.evadeAt>0 && Math.abs(responsePhase({...r,left:r.duration-r.evadeAt})-.29)<1e-6,
+          'slip peaks as the incoming strike arrives');
+      }
       tap('KeyJ');
       tick(1);
       keys.KeyK=false;
@@ -878,6 +886,47 @@ function exercise() {
   }
 
   if (exchanges()) {
+    // Sample both sides of a real impact. A guard follows the incoming
+    // limb without moving either fighter or granting another block.
+    for(const hz of [30,60,120]) for(const swap of [false,true]){
+      for(const id of [0,1,2,HEAVY_ID]){
+        fresh(30);
+        const [f,o,m,r]=swap?[A,P,models.A,models.P]:[P,A,models.P,models.A];
+        const sample=()=>{
+          syncModel(m,f,o,clock,1/hz);
+          syncModel(r,o,f,clock,1/hz);
+        };
+        o.ctl.guard=true;
+        for(let i=0;i<12;i++){upd(o,f,1/40,true);sample()}
+        startStrike(f,id);
+        const key=moveKey(f),label=key+' '+hz+' Hz '+f.name;
+        const joint=(model,name)=>model.bones['DEF-'+name].getWorldPosition(new THREE.Vector3());
+        const steps=Math.ceil(90/hz),dt=1/(hz*steps);
+        for(let i=0;i<hz&&!f.hit;i++){
+          for(let j=0;j<steps&&!f.hit;j++){
+            upd(f,o,dt,true);upd(o,f,dt,true);resolveDuel();
+          }
+          sample();
+          meetGuard(r,o,m,f);
+        }
+        const pair=o.response?.pair;
+        check(pair?.key===key && pair.seq===f.atkN && f.blocked && o.hp===100 && o.st.blocks===1,
+          label+' matches the blocked strike once');
+        const tip=joint(m,techniques[key].tip);
+        const gap=Math.min(...['handL','handR'].map(hand=>joint(r,hand).distanceTo(tip)));
+        check(gap<.20,label+' meets the guard within 20 cm, got '+gap);
+        check(Math.abs(pair.follow-(STR[id].dur-STR[id].hitAt)/duelRate(f))<1e-6,
+          label+' follows the attacker speed');
+        const prev=joint(r,'handR');
+        startStrike(f,id);
+        meetGuard(r,o,m,f);
+        check(prev.distanceTo(joint(r,'handR'))<1e-6,label+' releases the previous strike');
+      }
+    }
+    fresh(150);
+    nextStrike(P,'l');tick(22);
+    check(P.whiff && !A.response,'a miss cannot animate the opponent');
+
     // No overshoot between keys, including the turn back from a kick.
     for (const [name,track] of Object.entries({...closeTracks,highArc,lowArc,fallTrack})) {
       for (const [t,...values] of track) {
@@ -909,7 +958,10 @@ function exercise() {
     }
     const single=recovery(false,true,false);
     check(recovery('l',true,false).distanceTo(single)>.05,'jab starts loading a queued elbow');
-    check(recovery('l',true,true).distanceTo(single)<.005,'no elbow preparation on block');
+    // A blocked jab stops at the guard. Compare like recoveries to
+    // isolate any change caused by the follow-up input itself.
+    const blocked=recovery(false,true,true);
+    check(recovery('l',true,true).distanceTo(blocked)<.005,'no elbow preparation on block');
     check(recovery('l',false,false).distanceTo(single)<.005,'no elbow preparation on miss');
 
     fresh();

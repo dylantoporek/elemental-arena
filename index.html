@@ -1267,8 +1267,11 @@ function rigAnimate(M,f,dt,spd,frameTime){
  // The mixer slows for hit-stop. The striking limb must still finish
  // this frame's travel before the contact pose is held.
  const impact=f.atk>=0&&f.hit&&M.flow?.contact!==f.atkN;
- const deflect=f.response&&deflects(f.response.kind);
- blendPose(M,f,impact||deflect?frameTime:dt,key);
+ // Complete the first contact frame on both rigs, then hold both together.
+ const pair=f.response?.pair;
+ const received=pair?M.flow?.pair!==pair:f.response&&deflects(f.response.kind);
+ blendPose(M,f,impact||received?frameTime:dt,key);
+ M.flow.pair=pair;
  if(impact)M.flow.contact=f.atkN;
  groundPose(M,f,dt)
 }
@@ -1321,7 +1324,9 @@ function blendPose(M,f,dt,clip){
  flow.time+=dt;
  const attack=f.atk>=0&&STR[f.atk],fast=attack&&!f.hit;
  const close=exchanges()&&attack;
- const arms=E3(flow.time/(close ? .083 : fast ? .052 : .087));
+ const paired=f.response?.pair&&exchangeAction(f);
+ const armTime=paired?(paired==='turned' ? .09 : .053):(close ? .083 : fast ? .052 : .087);
+ const arms=E3(flow.time/armTime);
  const legs=E3(flow.time/(f.evd>0 ? .06 : .092));
  // Let the kicking leg and hips complete their longer arc before hit-stop.
  const driving=close&&f.atk===CHAIN[2];
@@ -1335,7 +1340,7 @@ function blendPose(M,f,dt,clip){
   j.last.copy(q)
  }
  if(flow.enter&&exchanges()){
-  const settle=E3(flow.time/(fast?.067:.095));
+  const settle=E3(flow.time/(paired ? .06 : fast ? .067 : .095));
   M.pivot.position.lerp(flow.enter,1-settle);
   M.root.rotation.y+=(flow.fromYaw+f.yaw-M.root.rotation.y)*(1-settle);
   if(settle===1)flow.enter=null
@@ -2855,11 +2860,42 @@ function nextName(f){
  return next===STR[CHAIN[0]]?techniques.jab.name:moveName(f,STR.indexOf(next))
 }
 const deflects=kind=>['parry','catch','brace','turned','check','open'].includes(kind);
+const DEFLECT_START=.23;
 function reaction(f,kind,duration){
  if(!exchanges()||!striker(f)||f.hp<=0)return;
  // Deflections begin on contact, even while the simulation is in hit-stop.
  const immediate=deflects(kind);
- f.response={kind,duration,left:duration*(immediate?.77:1)}
+ f.response={kind,duration,left:duration*(immediate ? 1-DEFLECT_START : 1)}
+}
+// Resolve a pair only after the simulation confirms contact. Snapshot the
+// strike, since a parry clears the attack and a fast link replaces it early.
+function pairContact(f,o,Q,key,oldResponse){
+ if(!key||!o.response||o.response===oldResponse)return;
+ const follow=(Q.dur-Q.hitAt)/duelRate(f);
+ const pair={key,seq:f.atkN,follow,side:techniques[key].tip.endsWith('R')?-1:1};
+ o.response.pair=pair;
+ if(f.response?.kind==='turned')f.response.pair=pair
+}
+// Retiming is purely visual. Both rigs sample simulation time, including
+// hit-stop. The tail still ends on the original reaction expiry.
+function responsePhase(r){
+ const elapsed=1-r.left/r.duration;
+ if(r.evadeAt!=null){
+  const peak=r.evadeAt/r.duration;
+  return elapsed<peak ? .29*elapsed/peak : .29+.71*(elapsed-peak)/(1-peak)
+ }
+ if(!r.pair)return elapsed;
+ const brace=deflects(r.kind);
+ const lead=brace?DEFLECT_START:0;
+ const t=clamp((elapsed-lead)/(1-lead),0,1);
+ const fall=r.kind==='fall';
+ const peak=fall?.48:brace?.29:.27;
+ const start=fall?0:brace?lead:.095;
+ // The chest gives way with the attacking shoulder. A swept fighter
+ // lands during the knockback instead of waiting for the leg to retract.
+ const beat=fall?FINISH_TIME*.65:r.pair.follow*(brace?.19:.32);
+ const split=clamp(beat/(r.duration*(1-lead)),.14,.53);
+ return t<split?start+(peak-start)*t/split:peak+(1-peak)*(t-split)/(1-split)
 }
 function giveCounter(f){
  if(!exchanges()||mode!=='arena'||f.atk>=0||f.stun>0||f.hp<=0||f.cast>0)return;
@@ -3021,7 +3057,9 @@ function resolveDuel(){
   if(f.atk<0&&at>impacts[0][3]+1e-7)continue;
   const d=Math.hypot(o.x-f.x,o.y-f.y),cos=Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face);
   if(d<=reach[Q.n][0]+1e-6&&cos>(Q.arc<.4?.42:.74)&&Math.abs(o.z-f.z)<(Q.ht==='h'?27:22)){
+   const key=exchanges()&&STR[f.atk]===Q?moveKey(f):null,previous=o.response;
    tryHit(f,o,Q);
+   pairContact(f,o,Q,key,previous);
   }
   if(!f.contact&&f.atk>=0){
    f.whiff=true;
@@ -3437,15 +3475,24 @@ function animateExchange(M,f){
    for(let i=0;i<pose.length;i++)pose[i]+=(chamber[i+1]-pose[i])*w
   }
  }else{
-  phase=1-f.response.left/f.response.duration;
+  phase=responsePhase(f.response);
   const fall=key==='fall',deflect=deflects(key);
   hit=E3(phase/(fall?.48:deflect?.29:.27))*(1-E3((phase-(fall?.56:.32))/(fall?.44:.68)));
   // Lose balance, brace on a hand, then rise through a crouch.
   pose=fall?motionSample(fallTrack,phase):rest.map((v,i)=>v+(closeResponses[key][i]-v)*hit);
+  if(f.response.pair&&!fall&&!deflect){
+   // Load the back leg just after the shoulders turn, then push off it.
+   const give=E3(phase/.4)*(1-E3((phase-.4)/.6));
+   pose[0]-=.042*give;
+   pose[5]-=.043*give;
+   pose[4]+=f.response.pair.side*.09*give
+  }
  }
  const [height,hip,turn,lean,roll,shift]=pose;
  const gap=f.impactGap??(f.aimT?targetGap(f,f.aimT):.95);
- const reach=clamp(gap-.165,.54,.92);
+ // A blocked strike meets the outside of the guard.
+ const blocked=f.blocked&&f.contact&&mode==='arena';
+ const reach=blocked?clamp(gap-.24,.49,.92):clamp(gap-.165,.54,.92);
  const v=(x,y,z)=>fr2w(M,f,[x,y,z],0,new V());
  const axis=(x,y,z)=>v(x,y,z).sub(M.root.position);
  const joint=k=>b['DEF-'+k].getWorldPosition(new V());
@@ -3505,6 +3552,11 @@ function animateExchange(M,f){
   }else if(key==='slip'||key==='lean'){
    ankle.lerp(v(.18*s,.11,s*.31),hit);
    if(!left)pole.lerp(v(-.21,.21,.48),hit)
+  }else if(!Q&&f.response.pair&&!deflects(key)){
+   const step=clamp((phase-(left?.34:.06))/.45,0,1);
+   const give=E3(phase/.42)*(1-E3((phase-.42)/.58));
+   ankle.y+=Math.sin(Math.PI*step)**2*(left?.035:.073);
+   ankle.addScaledVector(forward,-give*(left?.045:.13))
   }else if(Q){
    // The lead foot gets there first. Keep the rear foot planted
    // until the hips pass it, then draw it up under the fighter.
@@ -3572,7 +3624,14 @@ function animateExchange(M,f){
     }
     break;
    case 'open': arm(hit,[s*.65,left?1.48:.91,-.025],[s*.56,1.17,.02]);break;
-   case 'turned': arm(hit,[s*.48,1.33,.41],[s*.41,1.1,.07]);break;
+   case 'turned': {
+    const strike=f.response.pair?.key;
+    const redirected=left?strike==='jab'||strike==='elbow':strike==='body';
+    const sweep=E3((phase-.22)/.35);
+    arm(hit,redirected?[s*(.12+.4*sweep),strike==='body'?1.05:1.46,.55-.23*sweep]:
+     [s*.41,1.33,.29],[s*.41,1.1,.07]);
+    break
+   }
    case 'slip': arm(hit,left?[.29,.9,.46]:[-.29,.83,.02]);break;
    case 'lean': arm(hit,left?[.35,.78,.49]:[-.44,.62,-.46]);break;
    case 'fall':
@@ -3830,7 +3889,10 @@ function upd(f,o,dt,free){
    f.stepDirX=mx;f.stepDirY=my;
    if(duel)markLaunch(f);
    else{f.vx=mx*500;f.vy=my*500}
-   if(slip)reaction(f,slip,STEP_EVADE);
+   if(slip){
+    reaction(f,slip,STEP_EVADE);
+    if(f.response)f.response.evadeAt=clamp((STR[o.atk].hitAt-o.atkT)/duelRate(o),.045,STEP_TIME)
+   }
    f.dashT=duel?STEP_TIME:.15;f.evd=STEP_EVADE;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=duel?.40:.32;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
   if(I.dash&&(!duel||f.atk<0)&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(mode==='parkour'||!striker(f)||f.pup||f.sta>=1&&!f.tired)){if(mode!=='parkour')spend(f,STA_DODGE);
    if(m===0){const b=mode==='parkour'||(f===P&&!pLocked())||(inRoyale()&&!f.brTarget)?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
@@ -5198,6 +5260,44 @@ function strikeFX(M,f,dt){
  strip.geometry.setDrawRange(0,(points.length-1)*12);
  pos.needsUpdate=colors.needsUpdate=true;strip.visible=true
 }
+// Fit the guard after both rigs have been sampled so the contact point
+// always comes from this frame, regardless of which fighter attacks.
+function meetGuard(M,f,other,o){
+ if(!M.rig||!other.rig||f.hp<=0||o.hp<=0||!f.onG||f.atk>=0||f.cast>0||f.dashT>0||f.recharging||SG)return;
+ const r=f.response,pair=r?.pair;
+ let key,weight;
+ if(pair&&pair.seq===o.atkN&&['catch','brace','parry'].includes(r.kind)){
+  key=pair.key;
+  const parry=r.kind==='parry';
+  if(parry?o.response?.kind!=='turned':!o.blocked||o.atk<0)return;
+  // Release the contact as the hand sweeps out or the blow recoils.
+  const age=r.duration*(1-DEFLECT_START)-r.left;
+  weight=1-E3(age/(parry?.105:pair.follow*.46))
+ }else{
+  const q=STR[o.atk];
+  if(!f.guard||f.stun>0||!q||o.hit||o.aimT!==f||o.chgOk&&o.chg&&o.chargeAt==null)return;
+  key=moveKey(o);
+  weight=E3((o.atkT/q.hitAt-.55)/.45)
+ }
+ if(weight<=0||key==='sweep')return;
+ const tip=other.bones['DEF-'+techniques[key].tip].getWorldPosition(new THREE.Vector3());
+ const d=tip.sub(M.root.position),c=Math.cos(f.yaw),s=Math.sin(f.yaw);
+ const x=d.x*c-d.z*s,z=d.x*s+d.z*c;
+ // Never reach behind the fighter or pull a guard after a missed swing.
+ weight*=E3((.8-z)/.38)*E3((.57-Math.abs(x))/.28)*E3((z+.15)/.22);
+ if(weight<=0)return;
+ const body=key==='body'||key==='knee';
+ const y=clamp(d.y,body?.98:1.32,body?1.21:1.58);
+ for(const side of ['L','R']){
+  const left=side==='L',sign=left?1:-1;
+  const active=r?.kind==='parry' ? !left : left===techniques[key].tip.endsWith('R');
+  const to=fr2w(M,f,[clamp(x,-.115,.115)+sign*(active?.055:.15),
+    y+(active?.015:.075),clamp(z-.045,.22,.46)],0,new THREE.Vector3());
+  const pole=fr2w(M,f,[sign*.39,y-.38,.15],0,new THREE.Vector3());
+  const b=M.bones;
+  ik2(b['DEF-upper_arm'+side],b['DEF-forearm'+side],b['DEF-hand'+side],to,pole,weight*(active?.94:.55))
+ }
+}
 function syncModel(M,f,o,t,dt){
  // on contact everyone freezes mid-pose for the hit-stop, the one who got hit recoils a little
  const frameTime=dt;
@@ -5292,6 +5392,10 @@ function render(t,dt){
  if(inRoyale())brRender();
  models.A.root.visible=mode==='arena'||partner();
  syncModel(models.P,P,A,t,dt);syncModel(models.A,A,P,t,dt);
+ if(mode==='arena'&&exchanges()){
+  meetGuard(models.P,P,models.A,A);
+  meetGuard(models.A,A,models.P,P)
+ }
  for(const a of allies)if(a.M.root.visible)syncModel(a.M,a,boss||P,t,dt);
  if(mode==='boss')groveFade(dt);
  for(const f of foes)if(f.M.root.visible){syncModel(f.M,f,P,t,dt);if(f.atk>=GA&&f.atkT<ATK[f.atk].hitAt){const k=.55+.45*Math.sin(t*28);f.M.gi.emissive.setRGB(.75*k,.12*k,.04*k)}}
