@@ -3966,7 +3966,7 @@ function animateExchange(M,f){
     leg(step,[-.18,.29,-.42],[-.19,.46,.23],[0,-.93,.35])
    }
    if(!left&&(key==='rise'||key==='palm'))leg(hit,[-.18,.185,-.24],[-.19,.6,.38],[.25,-.68,.62]);
-   if(key==='hammer'&&!f.onG)leg(E3(f.z*K/.54),[s*.19,left?.47:.35,left?.06:-.36],[s*.23,.82,.66],[0,-1,-.25])
+   if(key==='hammer'&&!f.onG)leg(E3(f.z*K/1.6),[s*.19,left?.47:.35,left?.06:-.36],[s*.23,.82,.66],[0,-1,-.25])
   }
   ik2(b['DEF-thigh'+side],b['DEF-shin'+side],b['DEF-foot'+side],ankle,pole,1);
   aimBone(b['DEF-foot'+side],joint('toe'+side).sub(joint('foot'+side)),toe);
