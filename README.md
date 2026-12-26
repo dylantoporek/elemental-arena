@@ -8,7 +8,7 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 - **Sparring** starts a close-range duel. Your rival uses hand-to-hand strikes. You can still cast spells.
 - **Elemental** gives the rival access to magic as well.
-- **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges.
+- **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges. Your magic starts full and casting spells or walls costs you no magic here. Stamina, casting times and cooldowns still apply.
 - **Battle Royale** is a 16-fighter free-for-all. Play solo or invite up to 15 friends. Empty slots use the Elemental duel AI on Easy, Normal or Hard.
 - **Survival** pits you against waves of grunts. Co-op online.
 - **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
@@ -28,7 +28,9 @@ When eliminated, use Q/E or flick the right stick to follow another fighter. In 
 
 Proximity alone never triggers a fighting pose or cuts running speed. This applies to the local fighter, guests and AI in every mode.
 
-With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Attacks, dodges and manual guard still use your combat stance. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+
+Default combat jump height is 2.67 m. The shorter arc reduces airtime and horizontal reach. Use magic climbing to reach high branches in Boss Fight and Battle Royale. Default top sprint speeds are 6.7 m/s in duels and 5.8 m/s in group fights, with the run-up scaled to match. Race keeps the original heights and speeds for its hurdles and gaps.
 
 Shift or Circle / B still triggers the same evade. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
@@ -74,13 +76,15 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
-The third stance uses a reverse backfist between the snap kick and the side kick. The fourth stance’s heavy is a turning heel kick. Both use a short pivot so you can keep sight of the target. Their timing, reach, damage and stamina costs are unchanged.
+All fighters use a single light chain of **jab → rear straight → lead hook**. Triangle or U always throws a **rear overhand**. Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
+
+You can change direction between hits. A queued attack remembers the direction from the button press, even if you release the stick during recovery.
 
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
-Hold U or Triangle to charge your stance’s heavy attack. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+Hold U or Triangle to charge the overhand. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
-On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out. The palm thrust has a gold trail, the low sweep teal, the flying knee orange and the turning heel violet.
+On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
 After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
@@ -89,7 +93,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 ## Training in the autumn court
 
 1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
-2. While locked on, tap Q to switch your lead foot or E to switch between square and side-on. Flick the right stick horizontally or vertically for the same controls. Z and X also work with the camera unlocked and in group fights. If you switch mid-strike, the lower left shows the queued stance and its next moves. A buffered follow-up starts from that stance.
+2. Hold left and tap Square or Triangle to practise a side strike. Release the stick and attack again to return to the locked partner.
 3. Press V once and hold U against the blocking partner. A charged strike breaks guard. Press K early in your own wind-up to feint.
 4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. Shift alone steps back.
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
@@ -111,7 +115,7 @@ npx playwright install chromium
 node tests/combat.cjs
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, stance inputs, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
+Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
 
 Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises the 20 single and double spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
@@ -129,4 +133,5 @@ Each guest connects directly to the host (WebRTC, through [PeerJS](https://peerj
 
 - `js/three.min.js`, `js/GLTFLoader.js`, `js/SkeletonUtils.js`: [three.js](https://threejs.org/) r149, MIT licence.
 - `js/peerjs.min.js`: [PeerJS](https://peerjs.com/) 1.5.4, MIT licence.
+- The jab and straight use Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) clips on the existing rig. The hook and overhand adapt five pelvis-relative wrist samples from [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), Melee_Hook, via the [Gridfall clip mapping](https://github.com/KunalSiyag/gridfall/blob/main/models/characters/anim/clips.json). Both animation libraries are CC0.
 - `assets/fighter.glb`: character model by Quaternius, CC0 (see `assets/LICENSE-fighter-CC0.txt`).

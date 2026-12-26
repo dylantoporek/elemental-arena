@@ -93,7 +93,7 @@ function exercise(){
  P.ctl.dash=true;update(.016);P.ctl.alt=true;update(.016);
  check(P.atk<0&&P.dashT>0,'no attack inside dodge');
  for(let i=0;i<12;i++)update(.016);
- check(P.nAtk===1&&P.atk===ALT[0],'royale dodge follow-up');
+ check(P.nAtk===1&&P.atk===HEAVY_ID,'royale dodge follow-up');
  startRoyale();
  const perch={k:'box',x:0,y:40,w:80,d:80,top:135,bot:0,wr:true};
  solids.push(perch);
@@ -111,7 +111,9 @@ function exercise(){
  clock=150;update(.016);check(BR.radius<1500,'ring shrinks');
  P.hp=0;update(.016);check(spectating()&&P.rank>1,'spectator');
  const watched=specF();specCycle(1);check(specF()!==watched,'cycle fighters');
- for(const f of foes.slice(1))f.hp=0;
+ // Combat can eliminate the first bot before the scripted endgame.
+ const survivor=FIGHTERS()[0];
+ for(const f of foes)if(f!==survivor)f.hp=0;
  update(.016);check(state==='over'&&FIGHTERS().length===1,'last standing');
  document.querySelector('#again').click();check(FIGHTERS().length===16&&P.hp===100,'rematch');
  showMenu();check(!BR.map.visible&&BR.players.length===0&&solids.length===0&&GC===15&&models.P.root.visible,'arena restored');
