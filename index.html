@@ -5061,7 +5061,7 @@ function startStruggle(a,b){
  const arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36*3),3));
  const arc=new THREE.LineSegments(arcGeo,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,blending:THREE.AdditiveBlending}));arc.frustumCulled=false;scene.add(arc);
  SG={a,b,t:0,dur:1.5,bal:b0*.5,drift:b0,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ch:(a.h+b.h)/2,pSide:a.o===P?1:-1,acc:0,ring:0,
-  beams:[mkBeam(VCOL[vkOf(a.sp)]),mkBeam(VCOL[vkOf(b.sp)])],arc,cam:null,key:reactKey(a,b)};
+  beams:[mkBeam(VCOL[vkOf(a.sp)]),mkBeam(VCOL[vkOf(b.sp)])],arc,key:reactKey(a,b)};
  a.locked=b.locked=true;
  bigTxt('Clash!','#ffe08a',.9);impact(1.2);
  burst(SG.cx,SG.cy,SG.ch,['#ffffff',VCOL[vkOf(a.sp)],VCOL[vkOf(b.sp)]],60,380);shockBill(SG.cx,SG.cy,SG.ch,'#ffffff',3.4,.4);
@@ -5731,11 +5731,7 @@ function render(t,dt){
   const a=1.38+(RM?0:Math.sin(t*.19)*.13);
   camPos.set(Math.sin(a)*3.22,1.16,Math.cos(a)*3.22);camLook.set(0,.92,1.04);rate=3
  }
- else if(SG){const s=SG,mx=s.cx*K,mz=s.cy*K;let px=-s.uy,pz=s.ux;
-  if(!s.cam){const cx=cam.position.x-mx,cz=cam.position.z-mz;s.cam=(cx*px+cz*pz)>=0?1:-1}
-  const sep=Math.hypot(P.x-A.x,P.y-A.y)*K,dist=Math.max(6,sep*.7+2.5);
-  camPos.set(mx+px*s.cam*dist,s.ch*K+1.6,mz+pz*s.cam*dist);camLook.set(mx,s.ch*K+.2,mz);rate=5}
- else if(spectating()||mode==='parkour'||(multi()&&koT<=0&&!tgt)||(mode==='arena'&&!lockOn&&introT<=.8&&koT<=0)){
+ else if(spectating()||mode==='parkour'||(multi()&&koT<=0&&!tgt)||(mode==='arena'&&!lockOn)){
   const Fc=spectating()?specF():P;
   if(!spectating()){if(keys.KeyQ)cYaw+=2.2*dt;if(keys.KeyE)cYaw-=2.2*dt}
   if(keys.KeyQ||keys.KeyE||drag)camHold=1.2;else camHold=Math.max(0,camHold-dt);
@@ -5753,31 +5749,28 @@ function render(t,dt){
  else if(introT>.8&&mode!=='arena'){const mx=(P.x+A.x)/2*K,mz=(P.y+A.y)/2*K,a=1.2+(1.9-introT)*.5;camPos.set(mx+Math.cos(a)*9,2.2,mz+Math.sin(a)*9);camLook.set(mx,1.3,mz);rate=4}
  // Keep the duel angle through the knockout. The orbit can cross a
  // fighter and end up behind the trees at the edge of the court.
- else if(koT>0&&(mode!=='arena'||!exchanges())){const l=P.hp<=0||mode!=='arena'?P:A,a=t*.6;camPos.set(l.x*K+Math.cos(a)*6,3,l.y*K+Math.sin(a)*6);camLook.set(l.x*K,1,l.y*K);rate=3}
+ else if(koT>0&&mode!=='arena'){const a=t*.6;camPos.set(P.x*K+Math.cos(a)*6,3,P.y*K+Math.sin(a)*6);camLook.set(P.x*K,1,P.y*K);rate=3}
  else{
   const Tg=multi()&&tgt?tgt:A;
   let dx=P.x-Tg.x,dy=P.y-Tg.y,d=Math.hypot(dx,dy);if(d<1){dx=0;dy=1;d=1}
-  const nx=dx/d,ny=dy/d,close=clamp((170-d)/130,0,1),back=(7.2+close*1.4)*CAMD,side=(1.7+close*1.1)*CAMD;
+  const nx=dx/d,ny=dy/d;
   if(mode==='arena'){
-   const near=clamp((130-d)/104,0,1);
-   const court=exchanges()?E3((181-d)/91):0;
-   const offset=(-.32-.71*near)*(1-court)-1.34*court;
+   // Same shoulder throughout the duel, including spell clashes and KO.
+   // Keep the casting lane visible without orbiting the fighters' midpoint.
    const rise=Math.max(P.z,Tg.z)*K;
-   const dist=Math.max(2.91,((4.07-near*.76)*(1-court)+3.43*court)*CAMD)+rise*.65;
-   const lead=RM?0:.038*K*(1-court);
-   // Orbit their shared midpoint at striking distance. A lunge or
-   // knockback should not drag the lens along with the leading fighter.
-   camPos.set((P.x-dx*.5*court)*K+(nx*Math.cos(offset)-ny*Math.sin(offset))*dist,
-    (2.09-.34*near)*(1-court)+1.31*court+P.z*K*.65,
-    (P.y-dy*.5*court)*K+(ny*Math.cos(offset)+nx*Math.sin(offset))*dist);
+   const dist=Math.max(2.91,4.07*CAMD)+rise*.65;
+   const shoulder=.5,back=dist*Math.cos(shoulder),side=dist*Math.sin(shoulder);
+   const lead=RM?0:.038*K;
+   camPos.set(P.x*K+nx*back+ny*side,2.4+P.z*K*.65,P.y*K+ny*back-nx*side);
    const mid=Math.min(.5,67/d);
-   camLook.set((P.x-dx*mid)*K+lead*P.vx,.89+.11*court+(P.z*.57+Tg.z*.25)*K,(P.y-dy*mid)*K+lead*P.vy);
+   camLook.set((P.x-dx*mid)*K+lead*P.vx,.89+(P.z*.57+Tg.z*.25)*K,(P.y-dy*mid)*K+lead*P.vy);
    if(rise>0){
     camLook.y+=clamp(P.vz*.045*K,-.45,.65)+Tg.z*K*.12;
     camPos.y+=rise*.26
    }
-   rate=13-4*court;
+   rate=13;
   }else{
+  const close=clamp((170-d)/130,0,1),back=(7.2+close*1.4)*CAMD,side=(1.7+close*1.1)*CAMD;
   if(inRoyale()){
    // Frame both elevations. Pull the camera in if the back of a ruin blocks it.
    const rise=clamp((P.z-Tg.z)*K*.42,-.8,5);

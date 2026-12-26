@@ -86,7 +86,7 @@ If you queue a follow-up just after a clean hit, the fighter starts turning into
 
 In a duel, a raised guard meets the incoming hand, elbow, knee or foot. A parry turns the attacking arm aside as the defender redirects it. Try holding guard against a knee, then timing a parry against a jab. For a close evade, tap dodge without a direction to time the slip or lean with the incoming strike. Holding a direction still takes a traveling step.
 
-The locked duel camera frames both fighters from the side at close range. It pans and pulls back to keep both fighters in view during sudden retreats, jumps and knockouts. Try stepping backward just after a high kick lands. Free camera still follows your manual aim. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
+The locked duel camera stays behind your fighter with a slight shoulder offset so you can see incoming spells. Closing to melee range or entering an elemental clash keeps the same perspective. It pans and pulls back to keep both fighters in view during sudden retreats, jumps and knockouts. Try stepping backward just after a high kick lands. Free camera still follows your manual aim. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
 
 Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the previous jab, wide cross, lead uppercut and heavy rear uppercut. Switching reloads the game. Use the link again to return to close combat. Online matches and Battle Royale always use the new set.
 
