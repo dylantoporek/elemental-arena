@@ -877,6 +877,54 @@ function exercise() {
       'C + E keeps the original move set');
   }
 
+  if (exchanges()) {
+    // No overshoot between keys, including the turn back from a kick.
+    for (const [name,track] of Object.entries({...closeTracks,highArc,lowArc,fallTrack})) {
+      for (const [t,...values] of track) {
+        const sample=motionSample(track,t);
+        check(values.every((v,i)=>Math.abs(v-sample[i])<1e-7), name+' reaches key '+t);
+      }
+      const bounded=track.slice(1).every((b,i)=>{
+        const a=track[i];
+        for(let j=1;j<20;j++){
+          const pose=motionSample(track,a[0]+(b[0]-a[0])*j/20);
+          if(!pose.every((v,k)=>v>=Math.min(a[k+1],b[k+1])-1e-7 &&
+                                 v<=Math.max(a[k+1],b[k+1])+1e-7))return false;
+        }
+        return true;
+      });
+      check(bounded,name+' stays within the authored range');
+    }
+
+    // Only a confirmed, queued link should change the recovery pose.
+    fresh();
+    nextStrike(P,'l');
+    const jab=STR[P.atk];
+    P.atkT=jab.hitAt+linkRecovery(jab)*.96;
+    P.hit=P.contact=P.link=true;
+    function recovery(buffer,contact,blocked) {
+      Object.assign(P,{buffer,contact,blocked});
+      for(let i=0;i<10;i++)syncModel(models.P,P,A,clock,1/60);
+      return models.P.bones['DEF-handL'].getWorldPosition(new THREE.Vector3());
+    }
+    const single=recovery(false,true,false);
+    check(recovery('l',true,false).distanceTo(single)>.05,'jab starts loading a queued elbow');
+    check(recovery('l',true,true).distanceTo(single)<.005,'no elbow preparation on block');
+    check(recovery('l',false,false).distanceTo(single)<.005,'no elbow preparation on miss');
+
+    fresh();
+    const draw=renderer.render;
+    renderer.render=()=>cam.updateMatrixWorld();
+    try {
+      render(0,1/60);
+      const from=camPos.clone(),aim=camLook.clone();
+      P.y=43;A.y=-43;P.vy=175;
+      render(1/60,1/60);
+      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
+        'close range camera stays centered through changes in reach');
+    } finally { renderer.render=draw; }
+  }
+
   // Run the skinned fighter through every strike and fast link. Measure
   // in metres relative to the moving fighter, excluding deliberate travel.
   const joints=models.P.bones;
@@ -942,6 +990,10 @@ function exercise() {
       }
       const contact=position(bone,side);
       check(P.contact && hitstop>0, name+' hit pause at '+hz+' Hz');
+      if(exchanges()){
+        const response={jab:'glance',elbow:'rock',kick:'lift',knee:'fold'}[name];
+        check(A.response?.kind===response, name+' gives '+response+' at '+hz+' Hz');
+      }
       hitstop=0;
       for (let i=0;i<6;i++) syncModel(M,P,A,clock,1/hz);
       check(contact.distanceTo(position(bone,side))<.09, name+' reaches contact before freeze at '+hz+' Hz');
