@@ -80,6 +80,12 @@ The light chain is **snap jab → step-in elbow → high kick**. Triangle or U d
 
 In a duel, parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
 
+If you queue a follow-up just after a clean hit, the fighter starts turning into the next strike during recovery. A miss or block gives you the normal recovery. To see the difference in Practice, try one jab, then a jab followed by a second tap as the first lands.
+
+In a duel, a raised guard meets the incoming hand, elbow, knee or foot. A parry turns the attacking arm aside as the defender redirects it. Try holding guard against a knee, then timing a parry against a jab. For a close evade, tap dodge without a direction to time the slip or lean with the incoming strike. Holding a direction still takes a traveling step.
+
+At close range the locked duel camera frames both fighters from the side and eases back as they separate. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
+
 Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the previous jab, wide cross, lead uppercut and heavy rear uppercut. Switching reloads the game. Use the link again to return to close combat. Online matches and Battle Royale always use the new set.
 
 Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.

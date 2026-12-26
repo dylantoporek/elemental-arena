@@ -801,6 +801,14 @@ function exercise() {
       check(P.hp===100 && counterReady(P) && nextName(P)==='Rib counter',
         defense+' opens counter');
       check(P.response?.kind===defense && Math.abs(P.y-16)<1, defense+' stays in range');
+      if(defense==='parry'){
+        check(P.response.pair?.key==='jab' && P.response.pair===A.response?.pair,
+          'parry and redirection share the same contact after attack cancellation');
+      }else{
+        const r=P.response;
+        check(r.evadeAt>0 && Math.abs(responsePhase({...r,left:r.duration-r.evadeAt})-.29)<1e-6,
+          'slip peaks as the incoming strike arrives');
+      }
       tap('KeyJ');
       tick(1);
       keys.KeyK=false;
@@ -877,6 +885,102 @@ function exercise() {
       'C + E keeps the original move set');
   }
 
+  if (exchanges()) {
+    // Sample both sides of a real impact. A guard follows the incoming
+    // limb without moving either fighter or granting another block.
+    for(const hz of [30,60,120]) for(const swap of [false,true]){
+      for(const id of [0,1,2,HEAVY_ID]){
+        fresh(30);
+        const [f,o,m,r]=swap?[A,P,models.A,models.P]:[P,A,models.P,models.A];
+        const sample=()=>{
+          syncModel(m,f,o,clock,1/hz);
+          syncModel(r,o,f,clock,1/hz);
+        };
+        o.ctl.guard=true;
+        for(let i=0;i<12;i++){upd(o,f,1/40,true);sample()}
+        startStrike(f,id);
+        const key=moveKey(f),label=key+' '+hz+' Hz '+f.name;
+        const joint=(model,name)=>model.bones['DEF-'+name].getWorldPosition(new THREE.Vector3());
+        const steps=Math.ceil(90/hz),dt=1/(hz*steps);
+        for(let i=0;i<hz&&!f.hit;i++){
+          for(let j=0;j<steps&&!f.hit;j++){
+            upd(f,o,dt,true);upd(o,f,dt,true);resolveDuel();
+          }
+          sample();
+          meetGuard(r,o,m,f);
+        }
+        const pair=o.response?.pair;
+        check(pair?.key===key && pair.seq===f.atkN && f.blocked && o.hp===100 && o.st.blocks===1,
+          label+' matches the blocked strike once');
+        const tip=joint(m,techniques[key].tip);
+        const gap=Math.min(...['handL','handR'].map(hand=>joint(r,hand).distanceTo(tip)));
+        check(gap<.20,label+' meets the guard within 20 cm, got '+gap);
+        check(Math.abs(pair.follow-(STR[id].dur-STR[id].hitAt)/duelRate(f))<1e-6,
+          label+' follows the attacker speed');
+        const prev=joint(r,'handR');
+        startStrike(f,id);
+        meetGuard(r,o,m,f);
+        check(prev.distanceTo(joint(r,'handR'))<1e-6,label+' releases the previous strike');
+      }
+    }
+    fresh(150);
+    nextStrike(P,'l');tick(22);
+    check(P.whiff && !A.response,'a miss cannot animate the opponent');
+
+    // No overshoot between keys, including the turn back from a kick.
+    for (const [name,track] of Object.entries({...closeTracks,highArc,lowArc,fallTrack})) {
+      for (const [t,...values] of track) {
+        const sample=motionSample(track,t);
+        check(values.every((v,i)=>Math.abs(v-sample[i])<1e-7), name+' reaches key '+t);
+      }
+      const bounded=track.slice(1).every((b,i)=>{
+        const a=track[i];
+        for(let j=1;j<20;j++){
+          const pose=motionSample(track,a[0]+(b[0]-a[0])*j/20);
+          if(!pose.every((v,k)=>v>=Math.min(a[k+1],b[k+1])-1e-7 &&
+                                 v<=Math.max(a[k+1],b[k+1])+1e-7))return false;
+        }
+        return true;
+      });
+      check(bounded,name+' stays within the authored range');
+    }
+
+    // Only a confirmed, queued link should change the recovery pose.
+    fresh();
+    nextStrike(P,'l');
+    const jab=STR[P.atk];
+    P.atkT=jab.hitAt+linkRecovery(jab)*.96;
+    P.hit=P.contact=P.link=true;
+    function recovery(buffer,contact,blocked) {
+      Object.assign(P,{buffer,contact,blocked});
+      for(let i=0;i<10;i++)syncModel(models.P,P,A,clock,1/60);
+      return models.P.bones['DEF-handL'].getWorldPosition(new THREE.Vector3());
+    }
+    const single=recovery(false,true,false);
+    check(recovery('l',true,false).distanceTo(single)>.05,'jab starts loading a queued elbow');
+    // A blocked jab stops at the guard. Compare like recoveries to
+    // isolate any change caused by the follow-up input itself.
+    const blocked=recovery(false,true,true);
+    check(recovery('l',true,true).distanceTo(blocked)<.005,'no elbow preparation on block');
+    check(recovery('l',false,false).distanceTo(single)<.005,'no elbow preparation on miss');
+
+    fresh();
+    const draw=renderer.render;
+    renderer.render=()=>cam.updateMatrixWorld();
+    try {
+      render(0,1/60);
+      const from=camPos.clone(),aim=camLook.clone();
+      P.y=43;A.y=-43;P.vy=175;
+      render(1/60,1/60);
+      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
+        'close range camera stays centered through changes in reach');
+      koT=1.8;A.hp=0;
+      render(9.5,1/60);
+      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
+        'knockout keeps the duel angle instead of orbiting through scenery');
+    } finally { renderer.render=draw; }
+  }
+
   // Run the skinned fighter through every strike and fast link. Measure
   // in metres relative to the moving fighter, excluding deliberate travel.
   const joints=models.P.bones;
@@ -942,6 +1046,10 @@ function exercise() {
       }
       const contact=position(bone,side);
       check(P.contact && hitstop>0, name+' hit pause at '+hz+' Hz');
+      if(exchanges()){
+        const response={jab:'glance',elbow:'rock',kick:'lift',knee:'fold'}[name];
+        check(A.response?.kind===response, name+' gives '+response+' at '+hz+' Hz');
+      }
       hitstop=0;
       for (let i=0;i<6;i++) syncModel(M,P,A,clock,1/hz);
       check(contact.distanceTo(position(bone,side))<.09, name+' reaches contact before freeze at '+hz+' Hz');
