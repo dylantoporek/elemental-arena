@@ -221,6 +221,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <h2>Spell book</h2>
 <p>Queue up to three elements in any order. Repeating one twice makes it dominant. Three matching elements summon a dragon for 50 magic. All other triples cost 60.</p>
 <p>Compare direct damage against one player. Volleys show their full total. Paired numbers below each card follow the same order, unguarded / guarded. Burns and terrain are extra. A timed vanish avoids the hit.</p>
+<p>Binding spells mark the ground at release, up to 12 m away. Jump, dodge or run clear before the ring fills. The nearest caught enemy takes full damage. Others in the circle take half.</p>
 <div id="bookFilters">
  <select id="bookTier" aria-label="Spell tier"><option value="">All tiers</option><option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option><option value="dragon">Dragons</option></select>
  <select id="bookElement" aria-label="Contains element"><option value="">All elements</option></select>
@@ -289,7 +290,7 @@ const CMB=[
  ['lightning','earth','magnet','Magnet pull',12,'Yanks an unguarded target into a close-range combo.']
 ];
 for(const recipe of CMB)pair(...recipe);
-const TRIPLES=[];
+const TRIPLES=[],SEAL_RADIUS=60,SEAL_DELAY=.45,SEAL_RANGE=360;
 function third(els,n,dmg,spd,d,extra={}){
  const dragon=els.every(e=>e===els[0]),key=spellKey(els);
  def(key,{els,n,dmg,spd,d,tier:3,dragon,cost:dragon?50:60,r:dragon?19:14,...extra});
@@ -303,42 +304,42 @@ dragon('lightning','Lightning Dragon',28,590,'A fast strike that stuns and condu
 dragon('earth','Earth Dragon',36,345,'Armored stone scales slam the target away and turn puddles to mud.',{kb:370,stun:.35,floor:'earth'});
 
 const dominant=(a,b,...args)=>third([a,a,b],...args);
-dominant('fire','water','Boiler Burst',31,435,'A pressurized fireball flashes to scalding steam. Burns the target and leaves a slowing cloud.',{burn:1.2,field:'steam',kb:200});
-dominant('fire','air','Cinder Cyclone',27,490,'A spiraling flame lifts its target and fans existing fire.',{burn:1.6,launch:360,floor:'air'});
-dominant('fire','lightning','Solar Lance',32,600,'A searing lance briefly stuns. Its sparks charge puddles.',{burn:.8,stun:.32,floor:'lightning'});
-dominant('fire','earth','Volcanic Heart',30,340,'A molten impact splashes nearby fighters and ignites a small patch.',{splash:76,kb:320,floor:'fire'});
+dominant('fire','water','Boiler Burst',31,435,'A pressurized fireball flashes to scalding steam. Burns the target and leaves a slowing cloud.',{form:'boiler',burn:1.2,field:'steam',kb:200});
+dominant('fire','air','Cinder Cyclone',27,490,'A spiraling flame lifts its target and fans existing fire.',{form:'cinder',burn:1.6,launch:360,floor:'air'});
+dominant('fire','lightning','Solar Lance',32,600,'A searing lance briefly stuns. Its sparks charge puddles.',{form:'lance',burn:.8,stun:.32,floor:'lightning'});
+dominant('fire','earth','Volcanic Heart',30,340,'A molten impact splashes nearby fighters and ignites a small patch.',{form:'volcano',splash:76,kb:320,floor:'fire'});
 
-dominant('water','fire','Flash Flood',28,450,'A boiling surge drenches and pushes the target through a cloud of steam.',{soak:4,kb:500,field:'steam',floor:'water'});
-dominant('water','air','Winter Prison',19,395,'Locks feet in ice but leaves hands free to guard or strike.',{bind:1.15,floor:'ice'});
-dominant('water','lightning','Storm Reservoir',22,400,'Drenches the target and leaves a charged pool. Jump out to avoid the current.',{soak:3,floor:'current'});
-dominant('water','earth','Drowning Mire',19,380,'Pins a target in conductive mud and soaks them for a lightning follow-up.',{bind:.85,soak:4,floor:'mud'});
+dominant('water','fire','Flash Flood',28,450,'A boiling surge drenches and pushes the target through a cloud of steam.',{form:'flood',soak:4,kb:500,field:'steam',floor:'water'});
+dominant('water','air','Winter Prison',19,395,'Locks feet in ice but leaves hands free to guard or strike.',{form:'winter',bind:1.15,floor:'ice'});
+dominant('water','lightning','Storm Reservoir',22,400,'Drenches the target and leaves a charged pool. Jump out to avoid the current.',{form:'reservoir',soak:3,floor:'current'});
+dominant('water','earth','Drowning Mire',19,380,'Pins a target in conductive mud and soaks them for a lightning follow-up.',{form:'mire',bind:.85,soak:4,floor:'mud'});
 
-dominant('air','fire','Backdraft',26,520,'An explosive gust throws the target high, then fans the ground below.',{launch:430,kb:380,burn:1,floor:'air'});
-dominant('air','water','Riptide',23,470,'Drags an enemy toward you over a strip of ice.',{pull:580,soak:2,floor:'ice',trail:'ice'});
-dominant('air','lightning','Thunderclap',27,555,'A shock wave catches nearby fighters and launches the primary target.',{splash:90,launch:310,floor:'air'});
-dominant('air','earth','Dust Devil',21,470,'Pulls the target into a lingering sand cloud and slows movement.',{pull:320,field:'sand',slow:2.4});
+dominant('air','fire','Backdraft',26,520,'An explosive gust throws the target high, then fans the ground below.',{form:'backdraft',launch:430,kb:380,burn:1,floor:'air'});
+dominant('air','water','Riptide',23,470,'Drags an enemy toward you over a strip of ice.',{form:'tide',pull:580,soak:2,floor:'ice',trail:'ice'});
+dominant('air','lightning','Thunderclap',27,555,'A shock wave catches nearby fighters and launches the primary target.',{form:'clap',splash:90,launch:310,floor:'air'});
+dominant('air','earth','Dust Devil',21,470,'Pulls the target into a lingering sand cloud and slows movement.',{form:'dust',pull:320,field:'sand',slow:2.4});
 
-dominant('lightning','fire','Arc Furnace',29,570,'Sparks jump to a second opponent. The first target burns.',{arc:175,burn:1,floor:'lightning'});
-dominant('lightning','water','Forked Current',26,525,'Chains to one more enemy and electrifies wet ground. Stronger against soaked targets.',{arc:235,wetBonus:1.3,floor:'lightning'});
-dominant('lightning','air','Skybreaker',30,545,'A rising bolt shocks and launches its victim.',{stun:.45,launch:410,floor:'lightning'});
-dominant('lightning','earth','Lodestone',22,490,'A magnetic bolt reels in the target and briefly locks their feet.',{pull:650,bind:.85,floor:'lightning'});
+dominant('lightning','fire','Arc Furnace',29,570,'Sparks jump to a second opponent. The first target burns.',{form:'furnace',arc:175,burn:1,floor:'lightning'});
+dominant('lightning','water','Forked Current',26,525,'Chains to one more enemy and electrifies wet ground. Stronger against soaked targets.',{form:'fork',arc:235,wetBonus:1.3,floor:'lightning'});
+dominant('lightning','air','Skybreaker',30,545,'A rising bolt shocks and launches its victim.',{form:'sky',stun:.45,launch:410,floor:'lightning'});
+dominant('lightning','earth','Lodestone',22,490,'Magnetic jaws rise, pulling the nearest victim toward you and pinning their feet.',{form:'magnet',pull:650,bind:.85,floor:'lightning'});
 
-dominant('earth','fire','Obsidian Ram',37,330,'A heavy black-glass battering ram shoves targets back and smothers ground fire.',{kb:480,floor:'earth'});
-dominant('earth','water','Clay Coffin',22,350,'Hardening clay anchors the target and leaves sticky mud.',{bind:1.05,floor:'mud'});
-dominant('earth','air','Shale Burst',31,410,'A compressed rock shell splits into a radial burst of stone.',{splash:106,kb:290,floor:'earth'});
-dominant('earth','lightning','Iron Fault',30,390,'A charged boulder stuns on impact and grounds the terrain.',{stun:.58,floor:'earth'});
+dominant('earth','fire','Obsidian Ram',37,330,'A heavy black-glass battering ram shoves targets back and smothers ground fire.',{form:'ram',kb:480,floor:'earth'});
+dominant('earth','water','Clay Coffin',22,350,'Hardening clay anchors the target and leaves sticky mud.',{form:'coffin',bind:1.05,floor:'mud'});
+dominant('earth','air','Shale Burst',31,410,'A compressed rock shell splits into a radial burst of stone.',{form:'shale',splash:106,kb:290,floor:'earth'});
+dominant('earth','lightning','Iron Fault',30,390,'A charged boulder stuns on impact and grounds the terrain.',{form:'fault',stun:.58,floor:'earth'});
 
 // With no repeated element each trio has its own fixed identity.
-third(['air','fire','water'],'Whiteout',22,455,'A bank of steam conceals the impact and slows enemies in the blast.',{field:'steam',splash:105,slow:2});
-third(['lightning','fire','water'],'Tempest Core',26,490,'A hot lightning strike arcs once, then blankets the impact in steam.',{arc:200,field:'steam',wetBonus:1.3});
-third(['earth','fire','water'],'Kiln Seal',21,390,'A shell of steam-fired clay holds the target in place inside a slowing cloud.',{bind:1.1,field:'steam'});
-third(['fire','air','lightning'],'Sunflare',31,505,'A burning shock wave catches a group and briefly staggers the main target.',{splash:78,burn:1,stun:.36});
-third(['earth','air','fire'],'Glass Tempest',29,440,'A burst of hot glass launches the main target and scatters shards.',{launch:360,splash:96,floor:'air'});
-third(['fire','earth','lightning'],'Forge Star',33,375,'A hot iron star pulls the target close and sets them alight.',{pull:475,burn:.8});
-third(['air','water','lightning'],'Static Frost',21,480,'Freezes the floor and chains a binding spark to one other enemy.',{bind:.8,arc:160,floor:'ice'});
-third(['water','air','earth'],'Permafrost',18,360,'An icy snare anchors a group and leaves a slippery patch.',{bind:1,splash:95,floor:'ice'});
-third(['water','earth','lightning'],'Live Bog',21,400,'Draws its target into charged mud. Follow with another bolt.',{pull:220,slow:2,floor:'bog'});
-third(['earth','air','lightning'],'Storm Cage',24,445,'A ring of magnetic grit binds enemies in a sand cloud.',{bind:.7,splash:82,field:'sand'});
+third(['air','fire','water'],'Whiteout',22,455,'A bank of steam conceals the impact and slows enemies in the blast.',{form:'whiteout',field:'steam',splash:105,slow:2});
+third(['lightning','fire','water'],'Tempest Core',26,490,'A hot lightning strike arcs once, then blankets the impact in steam.',{form:'tempest',arc:200,field:'steam',wetBonus:1.3});
+third(['earth','fire','water'],'Kiln Seal',21,390,'A shell of steam-fired clay holds the target in place inside a slowing cloud.',{form:'kiln',bind:1.1,field:'steam'});
+third(['fire','air','lightning'],'Sunflare',31,505,'A burning shock wave catches a group and briefly staggers the main target.',{form:'flare',splash:78,burn:1,stun:.36});
+third(['earth','air','fire'],'Glass Tempest',29,440,'A burst of hot glass launches the main target and scatters shards.',{form:'glass',launch:360,splash:96,floor:'air'});
+third(['fire','earth','lightning'],'Forge Star',33,375,'A hot iron star pulls the target close and sets them alight.',{form:'star',pull:475,burn:.8});
+third(['air','water','lightning'],'Static Frost',21,480,'Freezes the floor and chains a binding spark between enemies in the mark.',{form:'static',bind:.8,chain:true,floor:'ice'});
+third(['water','air','earth'],'Permafrost',18,360,'An icy snare anchors a group and leaves a slippery patch.',{form:'frost',bind:1,floor:'ice'});
+third(['water','earth','lightning'],'Live Bog',21,400,'Draws its target into charged mud. Follow with another bolt.',{form:'bog',pull:220,slow:2,floor:'bog'});
+third(['earth','air','lightning'],'Storm Cage',24,445,'A ring of magnetic grit binds enemies in a sand cloud.',{form:'cage',bind:.7,field:'sand'});
 
 // melee chain: jab, cross, launcher kick
 /* ================= hand-to-hand: stances, strikes, stamina =================
@@ -425,7 +426,11 @@ function spellCard(s){
  if(s.heavy==='tornado')detail.push('Fully fed '+pairText(base*1.45)+' for four hits');
  if(s.heavy==='chain')detail.push('Jumps '+[1,2,3].map(i=>pairText(base*.8**i)).join(' · '));
  if(s.splash||s.arc)detail.push('Secondary hit '+pairText(s.dmg*.5));
- if(s.bind)detail.push('Bind '+s.bind+'s · guard prevents it');
+ if(s.bind){
+  detail.push('Ground mark · '+SEAL_DELAY+'s warning · jump or dodge');
+  detail.push('Bind '+s.bind+'s · guard prevents it');
+  detail.push('Others in the circle '+pairText(s.dmg*.5)+' · half bind time')
+ }
  if(s.burn)detail.push('Burn up to +'+pairText(s.burn*BURN_DPS)+' over '+s.burn+'s');
  if(s.drain)detail.push('Pit +'+pairText(s.drain)+' per second inside');
  return `<article class="card" data-key="${s.key}" style="--tone:${EL[s.els[0]].c}">
@@ -1204,6 +1209,7 @@ function rigPick(f,spd){
  if(f.recharging)return['Spell_Simple_Idle_Loop',.8,1,.1,'recharge'];
  if(stanceOn(f,spd))return['Punch_Enter',1,0,f.atk>=0?.055:.15,'stance',.45];
  if(f.atk>=0){const n=['Punch_Jab','Punch_Cross','Punch_Enter'][ATK[f.atk].pz||0];return[n,D(n)/(ATK[f.atk].dur*1.25),0,.05,'atk'+f.atkN,.08]}
+ if(formGesture(f))return spd>35&&f.onG?['Jog_Fwd_Loop',clamp(spd/105,.8,1.6),1,.14,'loco:j']:['Idle_Loop',1,1,.13,'idle'];
  if(f.cast>0&&f.spell)return['Spell_Simple_Enter',D('Spell_Simple_Enter')/castTime(f.spell),0,.08,'cast'];
  if(f.relT>0)return['Spell_Simple_Shoot',1.3,0,.05,'shoot'];
  if(f.rollT>0&&f.onG)return['Roll',D('Roll')/.5,0,.04,'roll'+f.dashN,.05];
@@ -1236,6 +1242,48 @@ function runningPose(M,f,dt,spd){
   ik2(shoulder,b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,elbow,w)
  }
 }
+// Keep the locomotion clip under the cast. Only the spine and arms layer
+// in the release gesture, so a mark never ends with a throwing follow-through.
+function formGesture(f){
+ const s=f.cast>0?f.spell:f.relT>0?f.releaseSpell:null;
+ if(!s?.form||f.atk>=0||f.guard||f.evd>0||f.stun>0||f.hp<=0||f.dashT>0||SG)return null;
+ return s.bind?'press':s.els[0]
+}
+function formPose(M,f){
+ const kind=formGesture(f);if(!kind)return;
+ const b=M.bones,u=f.cast>0?1-f.cast/castTime(f.spell):1;
+ const w=E3(u/.28)*(f.cast>0?1:E3(f.relT/.25)),release=E3((u-.67)/.33);
+ const press=kind==='press',sweep=kind==='air'||kind==='fire';
+ const lift=kind==='water',thrust=kind==='lightning';
+ const pitch=press?.41*release:lift?.19-.31*release:.17*release;
+ const yaw=(sweep?-.6+release*1.17:thrust?.38-release*.75:0)*w;
+ rotW(b['DEF-spine001'],UPV,yaw*.4);
+ rotW(b['DEF-spine003'],UPV,yaw*.6);
+ rotW(b['DEF-neck'],UPV,-yaw*.65);
+ const axis=_T1.set(Math.cos(f.yaw),0,-Math.sin(f.yaw));
+ rotW(b['DEF-spine001'],axis,pitch*.6*w);
+ rotW(b['DEF-spine003'],axis,pitch*.4*w);
+ rotW(b['DEF-neck'],axis,-pitch*.65*w);
+ for(const name of ['L','R']){
+  const side=name==='L'?1:-1;
+  let x=.4-.2*release,y=1.25,z=.18+.5*release;
+  if(press){x=.09+.21*release;y=1.45-.65*release;z=.4+.13*release}
+  if(lift){x=.45-.27*release;y=.91+.78*release;z=.27+.25*release}
+  if(thrust){
+   x=side>0?.19:.41-release*.25;y=side>0?1.16:1.38;
+   z=side>0?.42-.25*release:.06+release*.71
+  }
+  if(sweep){
+   const arc=(release-.5)*1.8;
+   x=side>0?.37:-.54*Math.sin(arc)+.12;
+   y=side>0?1.12:1.64-.55*release;
+   z=side>0?.38-.35*release:.64*Math.cos(arc)
+  }
+  const hand=fr2w(M,f,[side*x,y,z],0,_T2);
+  const elbow=fr2w(M,f,[side*.58,y-.33,.03],0,_T3);
+  ik2(b['DEF-upper_arm'+name],b['DEF-forearm'+name],b['DEF-hand'+name],hand,elbow,w)
+ }
+}
 function rigAnimate(M,f,dt,spd,frameTime){
  const [n,ts,loop,fade,key,at]=rigPick(f,spd);
  if(key!==M.key){const nx=M.acts[n],pv=M.curA,cl=RIG.clips[n];
@@ -1253,6 +1301,7 @@ function rigAnimate(M,f,dt,spd,frameTime){
  rigShape(M);
  stanceBody(M,f,dt,spd);
  if(mode==='arena')runningPose(M,f,dt,spd);
+ formPose(M,f);
  // The mixer slows for hit-stop. The striking limb must still finish
  // this frame's travel before the contact pose is held.
  const impact=f.atk>=0&&f.hit&&M.flow?.contact!==f.atkN;
@@ -1775,30 +1824,350 @@ function dragonVis(p){
   }
  }}
 }
-// Retain the leading element's animated core, with orbiting blades,
-// crystals or split rings in the supporting elements' colors.
-function fusionVis(p){
- const s=p.sp,main=s.els[0],r=p.r*K;
- const core=VIS[main](p,r*1.46,true),halo=new THREE.Group();core.g.add(halo);
- const accents=[...new Set(s.els.slice(1).filter(e=>e!==main))];
- const shape=s.bind?new THREE.OctahedronGeometry(1):new THREE.ConeGeometry(1,1,5);
- const count=s.splash?8:s.arc?4:6;
- for(let i=0;i<count;i++){
-  const col=EL[accents[i%accents.length]].c;
-  const a=i*2*Math.PI/count,m=new THREE.Mesh(shape,new THREE.MeshBasicMaterial({color:col}));
-  m.position.set(Math.cos(a)*r*1.48,Math.sin(a)*r*1.48,0);
-  m.scale.set(r*.22,r*(s.bind ? .65 : .92),r*.22);
-  m.rotation.set(s.bind?0:-1.1,0,a+Math.PI/2);halo.add(m)
+// VFX coordinates are in metres. Local +Z follows the flight direction.
+// Taper both ends of each ribbon and color its two edges separately.
+function spellMesh(parent,geometry,color,x=0,y=0,z=0,opacity=1){
+ const material=color?.isMaterial?color:new THREE.MeshBasicMaterial({
+  color,side:THREE.DoubleSide,transparent:opacity<1,opacity,depthWrite:opacity>=1
+ });
+ const m=new THREE.Mesh(geometry,material);
+ m.position.set(x,y,z);parent.add(m);return m
+}
+function ribbon(parent,edge,tip,path,opacity=1,steps=26){
+ const pos=[],cols=[],idx=[],a=new THREE.Color(edge),b=new THREE.Color(tip);
+ for(let i=0;i<=steps;i++){
+  const u=i/steps,[x,y,z,dx,dy,dz]=path(u),k=Math.pow(Math.sin(u*Math.PI),.64);
+  pos.push(x-dx*k,y-dy*k,z-dz*k,x+dx*k,y+dy*k,z+dz*k);
+  cols.push(a.r,a.g,a.b,b.r,b.g,b.b);
+  const n=i*2;
+  if(i)idx.push(n-2,n-1,n,n,n-1,n+1)
  }
- const rim=crescents(s.bind?2:3,r*1.69,r*.056,EL[accents[0]].c,.94);
- halo.add(rim);
- const animate=core.upd;
- core.upd=(shot,dt,t,w,b)=>{
-  animate(shot,dt,t,w,b);
-  halo.rotation.set(.32*Math.sin(t*7),Math.atan2(-b.x,-b.z),RM?0:t*(s.pull?-9:9),'YXZ');
-  if(!RM)sparkW(w.x,w.y,w.z,accents.map(e=>EL[e].c),2,98)
+ const geo=new THREE.BufferGeometry();
+ geo.setIndex(idx);
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+ const m=spellMesh(parent,geo,0xffffff,0,0,0,opacity);
+ m.material.vertexColors=true;return m
+}
+function spellGroup(parent,x=0,y=0,z=0){
+ const m=new THREE.Group();parent.add(m);m.position.set(x,y,z);return m
+}
+function shard(parent,color,x,y,z,w,h,d,rx=0,rz=0){
+ const m=spellMesh(parent,new THREE.OctahedronGeometry(1),color,x,y,z);
+ m.scale.set(w,h,d);m.rotation.set(rx,0,rz);return m
+}
+// Wind along a rising helix around a vertical axis.
+function spiral(parent,color,tip,r0,r1,base,height,sweep,width,phase=0){
+ return ribbon(parent,color,tip,u=>{
+  const a=phase+u*sweep,r=r0+(r1-r0)*u;
+  return [Math.sin(a)*r,base+height*u,Math.cos(a)*r,0,width,0]
+ },.94,36)
+}
+function fusionVis(p){
+ const s=p.sp,kind=s.form,g=new THREE.Group(),body=spellGroup(g);
+ const white='#fffbed',gold='#ffcf44',ember='#ff4818',aqua='#39deff',ice='#dbffff',indigo='#6930e2';
+ const motion=[];
+ const each=(n,draw)=>{for(let i=0;i<n;i++)draw(i,i*Math.PI*2/n)};
+ const spin=(m,axis,speed)=>{const angle=m.rotation[axis];motion.push(t=>m.rotation[axis]=angle+t*speed)};
+ // A crescent sweeps across the flight line. Camber gives it thickness
+ // from the caster's point of view as well as in profile.
+ function crescent(parent,r,depth,color,light,camber,tilt){
+  const wing=spellGroup(parent);
+  wing.rotation.z=tilt;
+  for(const side of [-1,1])ribbon(wing,color,light,u=>{
+   const a=(u-.5)*2.85;
+   return [r*Math.sin(a),Math.cos(a)*camber*.5,depth*(Math.cos(a)-.85),0,side*camber*.22,depth*.22]
+  });
+  return wing
+ }
+ function jet(parent,color,light,length,radius,n){
+  each(n,(i,a)=>ribbon(parent,color,light,u=>{
+   const b=a+u*4,r=radius*(.16+Math.sin(u*2.5));
+   return [Math.cos(b)*r,Math.sin(b)*r,.37-u*length,Math.cos(b)*.14,Math.sin(b)*.14,.24]
+  },.95));
+  spin(parent,'z',-9)
+ }
+ function fork(parent,x,y,z,len,spread,color,light){
+  // Hard changes of direction give these bolts a recognizable outline.
+  const m=spellGroup(parent,x,y,z);
+  for(const side of [-1,1])ribbon(m,color,light,u=>{
+   const k=Math.round(u*10);
+   return [spread*(.18*Math.sin(k*11)+u*u*.84),spread*.22*Math.cos(k*7),-len*u,.085,.09*side,0]
+  },1,10);
+  return m
+ }
+ function cinders(parent,n,color,range){
+  each(n,(i,a)=>{
+   const m=shard(parent,color,0,0,0,.046,.07,.24);
+   motion.push(t=>{
+    const f=(i/n+t*1.45)%1,r=range*(.3+f);
+    m.position.set(Math.cos(a)*r,Math.sin(a)*r,.12-2.7*f);
+    m.scale.z=.32*Math.sin(f*Math.PI)
+   })
+  })
+ }
+ switch(kind){
+ case 'boiler':{
+  // Twin steam vents trail a red, fluted pressure cone.
+  const tip=spellMesh(body,new THREE.ConeGeometry(.46,1.45,7),ember,0,0,-.16);
+  tip.rotation.x=Math.PI/2;
+  jet(spellGroup(body),ember,gold,2.3,.36,5);
+  for(const side of [-1,1]){
+   const vent=spellGroup(body,side*.24,0,-.42);vent.rotation.y=-side*.32;
+   jet(vent,'#81caff',ice,2,.22,3)
+  }
+  break
+ }
+ case 'cinder':case 'dust':{
+  const fire=kind==='cinder',base=fire?ember:'#aa6234',hot=fire?'#fff06a':'#ffe6a4';
+  each(5,(i,a)=>spiral(body,base,hot,.06,.8,-1.02,2.13,7.7,.21,a));
+  spin(body,'y',fire?-11:9);
+  body.rotation.x=fire?-.23:.1;
+  each(10,(i,a)=>{
+   const m=shard(body,hot,.75*Math.cos(a),0,.75*Math.sin(a),.08,fire?.2:.09,.09);
+   motion.push(t=>m.position.y=((t*1.6+i/10)%1)*2-1)
+  });
+  break
+ }
+ case 'lance':{
+  shard(body,white,0,0,-.86,.11,.11,1.65);
+  each(4,(i,a)=>{
+   const fin=spellGroup(body);fin.rotation.z=a;
+   shard(fin,i%2?gold:ember,0,.17,-.26,.085,.19,.84,.35);
+   shard(fin,ember,0,.15,-1.7,.06,.16,.6,.4)
+  });
+  jet(spellGroup(g),ember,gold,3.6,.21,2);spin(body,'z',8);break
+ }
+ case 'volcano':case 'ram':case 'shale':case 'fault':{
+  const ram=kind==='ram',hot=kind==='volcano',fault=kind==='fault';
+  const rim=ram?ember:hot?gold:fault?'#bc8aff':'#ffedbf';
+  const stone=toon(ram?'#291f37':hot?'#6e2317':fault?'#494458':'#966037');
+  if(ram){
+   // Obsidian wedge with two swept horns and hot seams.
+   shard(body,stone,0,0,-.18,.62,.62,.97);
+   for(const side of [-1,1]){
+    const horn=spellGroup(body,side*.4,.04,-.3);
+    horn.rotation.y=-side*.4;
+    shard(horn,stone,0,0,-.13,.25,.32,.95);
+    shard(horn,rim,0,.18,-.13,.21,.14,.88);
+    shard(horn,stone,side*.25,.18,-.86,.19,.19,.63,-.34)
+   }
+   cinders(body,7,rim,.56)
+  }else if(fault){
+   // Three moving fault plates lead a jagged, charged wake.
+   for(let i=0;i<3;i++){
+    const slab=spellGroup(body,0,0,.2-i*.8);
+    shard(slab,stone,0,0,0,.43,.92,.63,-.4);
+    shard(slab,rim,0,.09,.06,.44,.87,.32,-.4);
+    motion.push(t=>slab.position.y=Math.sin(t*14-i*1.8)*.2)
+   }
+   fork(body,.35,.25,.35,2.55,.3,indigo,white);
+   fork(body,-.35,.25,.35,2.55,-.3,indigo,white)
+  }else{
+   const n=hot?6:9;
+   each(n,(i,a)=>{
+    const plate=spellGroup(body);plate.rotation.z=a;
+    const m=shard(plate,stone,0,.39,-.32,.23,.21,hot?.89:.72,hot?.29:.71);
+    shard(plate,rim,0,.28,-.31,.15,.12,.79,hot?.29:.71);
+    motion.push(t=>m.position.y=.42+.085*Math.sin(t*11+i))
+   });
+   if(hot)jet(spellGroup(body),ember,gold,2.6,.37,4);
+   else crescent(body,1.16,.76,'#b8865b',white,.34,.35);
+   spin(body,'z',hot?5:-8)
+  }
+  break
+ }
+ case 'flood':{
+  for(let j=0;j<4;j++){
+   const sheet=ribbon(body,'#1854e0',j%2?ice:aqua,u=>{
+    const a=(u-.5)*Math.PI;
+    return [Math.sin(a)*1.15,j*.33-.56+.18*Math.cos(a*3+j),.45*Math.cos(a)-.17*j,0,.29,-.21]
+   },.93);
+   motion.push(t=>sheet.position.y=.12*Math.sin(t*11+j))
+  }
+  for(const side of [-1,1]){
+   const curl=spellGroup(body,side*.64,.37,-.63);
+   curl.rotation.z=Math.PI/2;spiral(curl,aqua,white,.53,.04,-.49,.98,6.5,.31);
+   spin(curl,'y',8)
+  }
+  break
+ }
+ case 'whiteout':{
+  // Three banks of curling mist with a tumbling stream of ice needles.
+  for(let i=0;i<3;i++){
+   const gust=spellGroup(body,0,i*.48-.48,-.4*i);
+   spiral(gust,'#5991b6',white,1.19,.25,-.25,.42,5.75,.26,i*2);
+   spin(gust,'y',i===1?-7:6)
+  }
+  cinders(body,13,ice,.95);break
+ }
+ case 'reservoir':case 'bog':{
+  const wet=kind==='reservoir';
+  body.rotation.x=wet?.28:-.28;
+  each(3,(i,a)=>spiral(body,wet?'#1254d2':'#62401f',wet?aqua:'#b1db62',1.02,.15,-.27,.72,5.4,.18,a));
+  each(wet?3:6,(i,a)=>{
+   const prong=spellGroup(body);prong.rotation.y=a;
+   shard(prong,wet?ice:'#d5f768',0,.18,.54,.075,.59,.12,.62);
+   if(wet)fork(prong,0,.72,.82,1.03,.24,indigo,gold).rotation.x=-.72
+  });
+  spin(body,'y',wet?6:-5);break
+ }
+ case 'flare':{
+  // A wheel of fire with a hollow center and curling rays.
+  each(9,(i,a)=>{
+   const ray=spellGroup(body);ray.rotation.z=a;
+   ribbon(ray,ember,gold,u=>[u*u*.58,.32+.86*u,.18-.56*u,.2,.04,.1]);
+   shard(ray,white,0,.48,.13,.06,.23,.05,0,-.22)
+  });
+  spellMesh(body,new THREE.TorusGeometry(.39,.105,6,28),gold);
+  spin(body,'z',-8);body.rotation.x=.43;break
+ }
+ case 'backdraft':case 'tide':case 'clap':{
+  const tide=kind==='tide',clap=kind==='clap';
+  const color=tide?'#319aff':clap?indigo:ember,shine=tide?ice:clap?'#fdffae':gold;
+  const count=tide?2:3;
+  each(count,(i,a)=>{
+   const m=crescent(body,1.26,1.32,color,shine,.48,tide?a:clap?.13:2*a);
+   m.position.z=clap?-i*.58:0;
+   if(clap)motion.push(t=>m.scale.setScalar(.83+.2*Math.sin(t*11-i)));
+   else if(tide)m.rotation.y=Math.PI;
+   else m.rotation.x=-.18
+  });
+  if(!clap)spin(body,'z',tide?-6:8);
+  if(tide)jet(spellGroup(g),aqua,white,2.45,.35,2);
+  if(clap)fork(body,0,0,.34,2.24,.65,gold,white);
+  break
+ }
+ case 'furnace':case 'fork':case 'sky':case 'tempest':{
+  const split=kind==='fork',sky=kind==='sky',red=kind==='furnace';
+  const color=red?ember:split?'#137aff':indigo,light=split?ice:gold;
+  const n=sky?3:split?2:red?4:5;
+  each(n,(i,a)=>{
+   const arm=spellGroup(body);arm.rotation.z=sky?i*.6-.6:a;
+   const f=fork(arm,0,0,.42,sky?1.8:2.55,sky?.54:split?1.13:.84,color,i%2?white:light);
+   motion.push(t=>f.scale.x=.84+.19*Math.sin(i*11+t*19));
+  });
+  if(sky){body.rotation.z=Math.PI/2;body.rotation.x=.32}
+  else spin(body,'z',split?1.7:red?6:-5);
+  if(red)jet(spellGroup(body),ember,gold,1.8,.32,3);
+  if(kind==='tempest')cinders(body,aqua,9,.78);
+  shard(body,white,0,0,-.1,.12,.1,.7);break
+ }
+ case 'glass':case 'star':{
+  const glass=kind==='glass';
+  each(glass?10:5,(i,a)=>{
+   const arm=spellGroup(body);arm.rotation.z=a;
+   const m=shard(arm,glass?(i%2?'#ff7850':'#75ebf2'):'#4f3541',0,.57,-.22,.19,.59,.14,glass?-.77:.17,.35);
+   shard(arm,glass?white:gold,0,.48,-.09,.085,.57,.1,glass?-.77:.17,.44);
+   if(glass)motion.push(t=>m.position.y=.55+.16*Math.sin(i+t*10))
+  });
+  if(!glass){shard(body,ember,0,0,0,.44,.44,.44);cinders(body,7,gold,.48)}
+  spin(body,'z',glass?8:-11);body.rotation.x=glass?.26:-.55;break
+ }
+ default:throw Error('Missing spell form for '+s.n)
+ }
+ const originX=p.x,originY=p.y;
+ let age=0,travel=0;
+ const sparks=[EL[s.els[0]].c,EL[s.els[2]].c];
+ return {g,upd(shot,dt,t,w,b){
+  age+=dt;
+  // Unfurl the wake as it leaves the hands. Long tails should never
+  // start behind the caster or collapse again on a reflected shot.
+  travel=Math.max(travel,Math.hypot(shot.x-originX,shot.y-originY));
+  g.scale.z=g.scale.x*Math.min(1,(travel+15)/98);
+  g.rotation.y=Math.atan2(-b.x,-b.z);
+  for(const animate of motion)animate(RM?0:age);
+  if(!RM&&!shot.locked){
+   if(kind==='flood'||kind==='whiteout'||kind==='boiler'){
+    puff({x:w.x+b.x*.45,y:w.y,z:w.z+b.z*.45,vx:b.x*2,vy:1.2,vz:b.z*2,
+     s0:.34,s1:1.1,life:.34,a:.5,c0:ice,c1:white,drag:1.8})
+   }else sparkW(w.x+b.x*.4,w.y,w.z+b.z*.4,sparks,2,82)
+  }
+ }}
+}
+// A fixed outer edge shows the hit area. The inner arc fills up to impact.
+// Effects are rooted to the marked surface, never to the victim's bones.
+const SEALS={
+ winter:['#215bd3','#93faff','ice'],
+ mire:['#5b3823','#8bead0','mud'],
+ magnet:['#4d2a91','#e3b1ff','magnet'],
+ coffin:['#8a3e25','#f2b25a','shatter'],
+ kiln:['#ae280e','#ffdc68','lava'],
+ static:['#1263c1','#f7ff74','zap'],
+ frost:['#2a9ac8','#edffff','ice'],
+ cage:['#693991','#ffe053','sand']
+};
+function sealVis(s,radius){
+ const kind=s.form,[base,light,fx]=SEALS[kind],root=new THREE.Group();
+ const R=radius*K,warn=spellGroup(root),rise=spellGroup(root),parts=[];
+ const ring=(parent,r,width,y,c,opacity=1)=>{
+  const m=spellMesh(parent,new THREE.RingGeometry(r-width,r,64),c,0,y,0,opacity);
+  m.rotation.x=-Math.PI/2;return m
  };
- return core
+ ring(warn,R,.115,0,base);
+ const veil=ring(warn,R-.1,R-.1,0,base,.22);
+ const timer=ring(warn,R,.06,.021,light);
+ const pulse=ring(warn,R-.15,.038,.03,light,.85);
+ for(let i=0;i<8;i++){
+  const mark=spellGroup(warn);
+  mark.rotation.y=i*Math.PI/4;
+  shard(mark,light,0,.033,R-.2,.07,.012,i%2?.09:.22)
+ }
+ const ice=kind==='winter'||kind==='frost'||kind==='static';
+ const n={winter:9,frost:12,static:6,mire:5,coffin:6,kiln:8,cage:7,magnet:4}[kind];
+ const rock=toon(kind==='magnet'?'#504264':base);
+ for(let i=0;i<n;i++){
+  const arm=spellGroup(rise),a=i*Math.PI*2/n;
+  arm.rotation.y=a;
+  const element=spellGroup(arm);
+  if(ice){
+   // Tall inward teeth, a low outward bloom, or a conductive crystal fork.
+   const h=(kind==='winter'?1.27:kind==='static'?.96:.63)*(i%2?.73:1);
+   const lean=kind==='winter'?-.32:kind==='frost'?.93:.22;
+   shard(element,i%2?'#528dee':'#22bedc',0,h*.79,0,.27,h,.27,lean);
+   shard(element,kind==='static'?light:'#dfffff',.035,h*.91,.06,.14,h*.97,.22,lean);
+   if(kind==='frost')shard(element,light,.18,.32,.12,.09,.57,.1,.58,-.49)
+  }else if(kind==='mire'){
+   spiral(element,'#563020','#dfaa65',.73,.16,0,1.27,4.8,.24);
+   spiral(element,'#237e84',light,.77,.2,.02,1.32,4.8,.04)
+  }else if(kind==='cage'){
+   spiral(element,'#845d46',light,.94,.67,0,2.08,2.18,.105);
+   for(let j=0;j<3;j++)shard(element,j===1?light:rock,0,j*.68+.17,.98,.083,.19,.09,0,.46)
+  }else{
+   const magnet=kind==='magnet',height=magnet?1.16:kind==='kiln'?.83:1.38;
+   const w=magnet?.38:kind==='coffin'?.46:.72;
+   spellMesh(element,new THREE.BoxGeometry(w,height,.27),rock,0,height*.5,0);
+   for(const side of [-1,1]){
+    spellMesh(element,new THREE.BoxGeometry(w+.012,.052,.29),light,0,height*(.51+.34*side),0);
+    if(magnet)shard(element,light,0,height*(.5+side*.46),-.12,.15,.13,.44)
+   }
+   shard(element,light,0,height*.5,.144,w*.2,height*.2,.04);
+   element.rotation.x=kind==='coffin'?-.19:.08
+  }
+  parts.push(element)
+ }
+ const band=ring(rise,1.06,.04,.42,light);
+ if(kind==='kiln'||kind==='magnet')ring(rise,1.09,.07,.89,light);
+ return {m:root,fx,light,animate(t,delay,life){
+  const u=Math.min(1,t/delay);
+  warn.visible=u<1;rise.visible=u>=1;
+  if(u<1){
+   timer.geometry.setDrawRange(0,6*Math.ceil(u*64));
+   pulse.scale.setScalar(1-u*.91);
+   veil.material.opacity=.2+.23*u;return
+  }
+  const elapsed=t-delay,fade=1-E3((elapsed-life+.24)/.24);
+  const up=E3(elapsed/.105);
+  band.scale.setScalar(.77+.98*(1-up));
+  rise.scale.set(1,Math.max(.001,up*fade),1);
+  if(!RM)rise.rotation.y=elapsed*(kind==='cage'?4:kind==='mire'?-3:0);
+  for(let i=0;i<parts.length;i++){
+   const m=parts[i],close=E3((elapsed-i%3*.022)/.15);
+   m.position.z=kind==='cage'?0:kind==='mire'?.76:kind==='frost'?.35+close*.56:
+    (kind==='winter'?1.16:.83)+(1-close)*(R-.94);
+   m.scale.y=RM?1:.98+.066*Math.sin(14*elapsed+i)
+  }
+ }}
 }
 function projVis(p){
  if(p.sp.tier===3){
@@ -1827,7 +2196,18 @@ const E={
  plasma(w,s){puff({add:1,x:w.x,y:w.y,z:w.z,s0:1,s1:5*s,life:.35,a:1,c0:'#ffffff',c1:'#ff3df0',drag:0});for(let i=0;i<20*s;i++){const a=R_()*6.28,v=2+R_()*4;puff({fl:1,x:w.x,y:w.y,z:w.z,vx:Math.cos(a)*v,vy:(R_()-.3)*3,vz:Math.sin(a)*v,s0:.8,s1:.1,life:.5,a:.9,c0:'#ff7af5',c1:'#5a1aff',drag:2.5})}sparkW(w.x,w.y,w.z,['#ff7af5','#ffffff'],20,380);if(w.y<1.6)decal('scorch',w.x,w.z,s,6)}
 };
 const IMPACT={fire:['flame'],water:['splash'],air:['gust'],lightning:['zap'],earth:['shatter'],steam:['steam','splash'],wildfire:['flame','gust'],plasma:['plasma','zap'],magma:['lava','shatter'],ice:['ice'],storm:['splash','zap'],mud:['mud','splash'],thunder:['zap'],sand:['sand'],magnet:['magnet']};
-function impactFX(p,x,y,h,s=1){const w=new THREE.Vector3(x*K,h*K,y*K),G=p.els.length===2&&p.els[0]===p.els[1];for(const e of IMPACT[vkOf(p.sp)])E[e](w,s*(G?1.3:1))}
+const fusionImpacts={
+ boiler:['flame','steam'],cinder:['flame','gust'],lance:['plasma','zap'],volcano:['lava','shatter'],
+ flood:['splash','steam'],reservoir:['splash','zap'],backdraft:['gust','flame'],tide:['gust','ice'],
+ clap:['gust','zap'],dust:['sand','gust'],furnace:['zap','lava'],fork:['zap','splash'],
+ sky:['zap','gust'],ram:['shatter','lava'],shale:['shatter','gust'],fault:['shatter','zap'],
+ whiteout:['ice','steam'],tempest:['zap','steam'],flare:['flame','plasma'],glass:['shatter','ice'],
+ star:['lava','magnet'],bog:['mud','zap']
+};
+function impactFX(p,x,y,h,s=1){
+ const w=W3(x,y,h),mix=fusionImpacts[p.sp.form],double=p.els.length===2&&p.els[0]===p.els[1];
+ for(const e of mix||IMPACT[vkOf(p.sp)])E[e](w,s*(mix?.72:double?1.3:1))
+}
 
 /* ----- clash reactions (spells meet in the air) ----- */
 function reactKey(a,b){for(const x of a.els)for(const y of b.els)if(x!==y&&REACT[pk(x,y)])return pk(x,y);return a.els[0]+'+'+b.els[0]}
@@ -2182,10 +2562,10 @@ function owned(f){if(brGuest())return false;return !NET.on||f===P||(NET.host&&f!
 const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
-function rec(f,more){const w=f.wall;return Object.assign({bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
+function rec(f,more){const w=f.wall;return Object.assign({seal:f.seal&&clock-f.seal.time<SEAL_DELAY?f.seal:undefined,bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),gd:f.guard?1:0,rc:f.recharging?1:0,
  mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,ls:f.sFrom||0,cs:f.cmbStep,cs0:f.cmbS0,sn:f.stance||0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
-function puppetPre(f,r){if(!r)return;f.pup=true;
+function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
  if(r.bn&&r.bn!==f.blinks){
   f.blinks=r.bn;vanishFx(f,r.x,r.y);f.z=r.z
@@ -2692,6 +3072,7 @@ function sparThink(dt){
  const x=dx/d,y=dy/d;
  ai.t-=dt;ai.guardT-=dt;ai.hold-=dt;ai.modeT-=dt;
  I.mx=I.my=0;I.guard=ai.guardT>0;I.altHeld=ai.hold>0;
+ if(avoidSeal(A,D))return;
  if(A.stun>0){ai.remaining=0;ai.t=Math.max(ai.t,.09);return}
  if(A.atk>=0){
   if(ai.remaining>0&&A.contact&&!A.buffer&&A.atkT>=STR[A.atk].hitAt+.07&&d<60&&A.sta>14){
@@ -3235,7 +3616,7 @@ function upd(f,o,dt,free){
   if(duel)endDuelStrike(f,Q);else if(f.atkT>=Q.dur){const s=f.atk,bf=f.buffer;f.atk=-1;f.buffer=false;f.chgOk=false;f.chg=0;
    if(s>=GA)f.punchCd=.11;else{f.comboT=.55;if(bf&&f.stun<=0&&f.hp>0)nextStrike(f,bf);else f.punchCd=.08}}}
  if(f.cast>0){f.cast-=dt;if(Math.random()<.7&&parts.length<MAXP&&f.spell){const a=Math.random()*7;parts.push({x:f.x+Math.cos(a)*22,y:f.y+Math.sin(a)*22,h:f.z+Math.random()*20,vx:0,vy:0,vh:220,t:.45,m:.45,c:C3(EL[f.spell.els[Math.floor(Math.random()*f.spell.els.length)]].c),g:0})}
-  if(f.cast<=0&&f.spell){castSpell(f,o,f.spell);f.spell=null;f.relT=.35}}
+  if(f.cast<=0&&f.spell){f.releaseSpell=f.spell;castSpell(f,o,f.spell);f.spell=null;f.relT=.35}}
  if(free)applyStance(f);
 }
 function tryHit(f,o,Q){
@@ -3346,7 +3727,7 @@ function wallMesh(w){
  scene.add(g);return g}
 function raiseWall(f){
  const el=f.q[0];if(f.mana<WCOST){if(f===P)txt(f.x,f.y,f.z+BODY+36,'Not enough mana','#d9c8ae');return}
- f.mana-=WCOST;f.q=[];f.wallCd=1;f.nWall=(f.nWall||0)+1;f.lWall=el;f.relT=.35;f.guard=false;
+ f.mana-=WCOST;f.q=[];f.wallCd=1;f.nWall=(f.nWall||0)+1;f.lWall=el;f.releaseSpell=null;f.relT=.35;f.guard=false;
  for(const o of walls)if(o.o===f&&!o.gone)o.t=Math.max(o.t,o.life-.25); // one wall each: the old one comes down
  const W=WALL[el],a=f.face,x=f.x+Math.cos(a)*62,y=f.y+Math.sin(a)*62;
  const w={el,o:f,x,y,rot:a+Math.PI/2,nx:Math.cos(a),ny:Math.sin(a),h:W.h,hp:W.hp,life:W.life,t:0,base:f.onG?f.z:0,hit:new Map(),gone:false};
@@ -3542,6 +3923,8 @@ function spellParry(f){
 // Reactions occur at the impact site, so queue order cannot change the floor.
 function tierFloor(p,x,y){
  const f=p.o,s=p.sp;
+ // An elevated trap should never leave a hazard on the floor below.
+ if(s.bind&&p.h>12)return;
  if(s.field)addField(s.field,x,y,f);
  if(!gOn||p.h>BODY+24)return;
  switch(s.floor){
@@ -3559,34 +3942,35 @@ function tierFloor(p,x,y){
 function spellBurn(t,seconds){
  if(seconds)t.burn=Math.max(t.burn,seconds*(t.guard?GUARD_FACTOR:1))
 }
+function tierStrike(u,p,secondary,a){
+ const s=p.sp,colors=s.els.map(e=>EL[e].c);
+ const scale=secondary ? .5 : 1,bonus=u.wet>0?(s.wetBonus||1):1;
+ // A boosted clash and wet bonus cannot stack into a lethal hit.
+ const damage=Math.min(43,p.dmg*bonus)*scale;
+ dmgF(u,damage*(u.guard?GUARD_FACTOR:1),p.o);
+ if(s.soak){u.wet=Math.max(u.wet,s.soak);u.burn=0}
+ if(!secondary)spellBurn(u,s.burn);
+ if(!u.guard){
+  interrupt(u,p.o);
+  u.stun=Math.max(u.stun,secondary ? .12 : s.stun||.18);
+  if(s.slow)u.slow=Math.max(u.slow,s.slow*scale);
+  if(s.bind&&!u.boss){
+   u.boundT=Math.max(u.boundT||0,s.bind*scale);
+   txt(u.x,u.y,u.z+BODY+25,'Bound',colors[0],true)
+  }
+  if(!secondary&&!u.boss){
+   if(s.launch){u.vz=Math.max(u.vz,s.launch);u.onG=false}
+   const force=s.kb||-(s.pull||0);
+   u.vx=Math.cos(a)*force;u.vy=Math.sin(a)*force
+  }
+ }
+ burst(u.x,u.y,u.z+30,colors,secondary?14:34,285);
+ shockBill(u.x,u.y,u.z+30,colors[0],secondary?1.4:2.5,.24)
+}
 function tierContact(t,p){
  const s=p.sp,x=t.x,y=t.y,z=t.z,colors=s.els.map(e=>EL[e].c);
  const a=Math.atan2(p.vy,p.vx);
- function strike(u,secondary){
-  const scale=secondary ? .5 : 1,bonus=u.wet>0?(s.wetBonus||1):1;
-  // A boosted clash and wet bonus cannot stack into a lethal hit.
-  const damage=Math.min(43,p.dmg*bonus)*scale;
-  dmgF(u,damage*(u.guard?GUARD_FACTOR:1),p.o);
-  if(s.soak){u.wet=Math.max(u.wet,s.soak);u.burn=0}
-  if(!secondary)spellBurn(u,s.burn);
-  if(!u.guard){
-   interrupt(u,p.o);
-   u.stun=Math.max(u.stun,secondary ? .12 : s.stun||.18);
-   if(s.slow)u.slow=Math.max(u.slow,s.slow*scale);
-   if(s.bind&&!u.boss){
-    u.boundT=Math.max(u.boundT||0,s.bind*scale);
-    txt(u.x,u.y,u.z+BODY+25,'Bound',colors[0],true)
-   }
-   if(!secondary&&!u.boss){
-    if(s.launch){u.vz=Math.max(u.vz,s.launch);u.onG=false}
-    const force=s.kb||-(s.pull||0);
-    u.vx=Math.cos(a)*force;u.vy=Math.sin(a)*force
-   }
-  }
-  burst(u.x,u.y,u.z+30,colors,secondary?14:34,285);
-  shockBill(u.x,u.y,u.z+30,colors[0],secondary?1.4:2.5,.24)
- }
- strike(t,false);
+ tierStrike(t,p,false,a);
  if(s.arc||s.splash){
   const targets=enemiesOf(p.o).filter(e=>e!==t&&!p.passed.has(e)&&
    Math.hypot(e.x-x,e.y-y,e.z-z)<=(s.arc||s.splash)&&(!inRoyale()||brVisible({x,y,z},e)))
@@ -3594,7 +3978,7 @@ function tierContact(t,p){
   if(s.splash)shock(x,y,z+3,colors[1],s.splash*K,true,.32);
   for(const e of s.arc?targets.slice(0,1):targets){
    if(s.arc)bolt(W3(x,y,z+30),W3(e.x,e.y,e.z+30),'#ffe757',.06,.22,.9,10);
-   if(!dodged(e))strike(e,true)
+   if(!dodged(e))tierStrike(e,p,true,a)
   }
  }
  tierFloor(p,x,y);impactFX(p,x,y,z+26,1.25);impact(.7)
@@ -3619,6 +4003,64 @@ const rad=t=>t.rad||FR;
 // the first enemy along an aim: the target if it's in reach, else the nearest in a cone
 function pickIn(f,o,a,R,cone){const t=tgtOf(f,o);if(t&&Math.hypot(t.x-f.x,t.y-f.y)<R+rad(t))return t;let best=null,bd=1e9;
  for(const e of enemiesOf(f)){const d=Math.hypot(e.x-f.x,e.y-f.y);if(d>R+rad(e))continue;if(Math.abs(angDiff(Math.atan2(e.y-f.y,e.x-f.x),a))>cone)continue;if(d<bd){bd=d;best=e}}return best}
+
+// Bind spells resolve once, like the opening pulse of Quicksand.
+// The target position is sampled on release. Nothing follows an escape.
+function castSeal(f,o,s){
+ if(f.pup)return; // A remote cast receives the actual mark from its owner.
+ const target=f===P&&!pLocked()?null:tgtOf(f,o);
+ const [x,y]=aimPoint(f,target,SEAL_RANGE,0);
+ const [z]=supportAt(x,y,target?.z??f.z);
+ f.seal={id:f.nCast,key:s.key,x,y,z,time:clock};
+ placeSeal(f,s,x,y,z,0)
+}
+function placeSeal(f,sp,x,y,z,age){
+ const vis=sealVis(sp,SEAL_RADIUS);
+ vis.m.position.copy(W3(x,y,z+2));
+ addH({k:'seal',sp,o:f,x,y,z,t:age,m:vis.m,vis,life:SEAL_DELAY+sp.bind});
+ castFX(f,vis.light);
+ vis.animate(age,SEAL_DELAY,sp.bind)
+}
+function receiveSeal(f,r){
+ const mark=r.seal;
+ if(!mark||mark.id===f.seenSeal||!S[mark.key]?.bind||
+  ![mark.x,mark.y,mark.z,mark.time].every(Number.isFinite))return;
+ f.seenSeal=mark.id;
+ const age=brGuest()?clamp(clock-mark.time,0,SEAL_DELAY):0;
+ placeSeal(f,S[mark.key],mark.x,mark.y,mark.z,age)
+}
+HK.seal=H=>{
+ const {o,sp,x,y,z,t,vis}=H;
+ vis.animate(t,SEAL_DELAY,sp.bind);
+ if(!H.erupt&&t>=SEAL_DELAY){
+  H.erupt=true;
+  const dist=e=>Math.hypot(e.x-x,e.y-y);
+  const inRange=enemiesOf(o).filter(e=>e.onG&&Math.abs(e.z-z)<STEP&&dist(e)<=SEAL_RADIUS)
+   .sort((a,b)=>dist(a)-dist(b));
+  // A jump or evade clears the entire pulse, including chained effects.
+  const caught=inRange.filter(e=>!dodged(e));
+  const p={sp,o,h:z,dmg:sp.dmg};
+  for(const [i,e] of caught.entries()){
+   const a=Math.atan2(e.y-o.y,e.x-o.x);
+   tierStrike(e,p,i>0,a);
+   if(i&&sp.chain)bolt(W3(caught[0].x,caught[0].y,z+27),W3(e.x,e.y,z+27),vis.light)
+  }
+  tierFloor(p,x,y);
+  shock(x,y,z+3,vis.light,SEAL_RADIUS*K,true,.32);
+  E[vis.fx](W3(x,y,z+9),.82);
+  if(caught.length)impact(.65);
+  if(sp.form==='magnet'&&caught[0]?.boundT>0)H.anchor=caught[0];
+  if(!RM&&['static','cage','magnet'].includes(sp.form)){
+   for(let i=0;i<5;i++){
+    const a=i*Math.PI*.4;
+    bolt(W3(x+Math.cos(a)*39,y+Math.sin(a)*39,z+3),W3(x,y,z+62),vis.light,.04,.27,.65,7)
+   }
+  }
+ }
+ // Magnetic jaws follow the pull. The damage area never moves.
+ if(H.anchor?.boundT>0)H.m.position.copy(W3(H.anchor.x,H.anchor.y,H.anchor.z+2));
+ if(t>=H.life)killH(H)
+};
 
 // FIRE+EARTH, Magma wave: a low molten wave that rolls along the ground, launches what it hits and leaves the ground burning
 HEAVY.magma=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group();
@@ -4006,6 +4448,7 @@ function heavyUpdate(dt){
  heavies=heavies.filter(H=>!H.dead)}
 function clearHeavies(){for(const H of heavies){if(H.m){scene.remove(H.m);disposeObj(H.m)}if(H.pend&&H.pend.ring){scene.remove(H.pend.ring);disposeObj(H.pend.ring)}if(H.list)for(const s of H.list){if(s.spike){scene.remove(s.spike);disposeObj(s.spike)}scene.remove(s.crack);disposeObj(s.crack)}}heavies=[]}
 function castSpell(f,o,sp){
+ if(sp.bind){castSeal(f,o,sp);return}
  if(sp.heavy){HEAVY[sp.heavy](f,o,sp);return}
  const n=sp.multi||1;
  for(let i=0;i<n;i++){const a=f.face+(i-(n-1)/2)*(sp.spread||0);
@@ -4102,6 +4545,22 @@ function updateStruggle(dt){
 const DIFF={easy:{th:.6,ct:.2,dg:.2,ag:.25,pref:300},normal:{th:.385,ct:.5,dg:.45,ag:.5,pref:260},hard:{th:.215,ct:.85,dg:.7,ag:.8,pref:230}};
 const ai={t:0,strafe:1,mode:'move',modeT:0,dodge:null,guardT:0,seen:-1,parryAt:null,stepAt:null,hold:0};
 const pick=()=>ORDER[Math.floor(Math.random()*5)];
+function avoidSeal(f,D){
+ if(!f.onG||f.atk>=0||f.cast>0||f.stun>0||f.boundT>0||f.dashT>0)return false;
+ for(const h of heavies){
+  if(h.k!=='seal'||h.erupt||h.t<.24||team(h.o)===team(f)||Math.abs(f.z-h.z)>=STEP||
+   Math.hypot(f.x-h.x,f.y-h.y)>SEAL_RADIUS)continue;
+  h.seen??=new Set();
+  if(h.seen.has(f))continue;
+  h.seen.add(f);
+  if(Math.random()>D.dg)continue;
+  f.ctl.guard=false;
+  if(f.dashCd<=0&&f.sta>=STA_DODGE&&!f.tired&&Math.random()<.5)f.ctl.dash=true;
+  else f.ctl.jump=true;
+  return true
+ }
+ return false
+}
 function aiThink(dt,f=A,o=P,brain=ai){
  const D=DIFF[diff];
  brain.t-=dt;brain.modeT-=dt;brain.guardT-=dt;
@@ -4117,6 +4576,7 @@ function aiThink(dt,f=A,o=P,brain=ai){
  const dc=Math.hypot(f.x,f.y);if(dc>(BOUND[mode]||AR)-90){mx-=f.x/dc*1.4;my-=f.y/dc*1.4}
  if(gOn){const h0=gHaz(f.x,f.y),ha=gHaz(f.x+mx*50,f.y+my*50);if(h0>.15||ha>.15){mx-=(gHaz(f.x+40,f.y)-gHaz(f.x-40,f.y))*4;my-=(gHaz(f.x,f.y+40)-gHaz(f.x,f.y-40))*4;if(h0>.3&&f.onG&&Math.random()<dt*2)f.ctl.jump=true}}
  f.ctl.mx=mx;f.ctl.my=my;f.ctl.guard=brain.guardT>0;brain.hold-=dt;f.ctl.altHeld=brain.hold>0;
+ if(avoidSeal(f,D))return;
  // read the player's strike as it starts: parry it, step aside, or just guard (it needs time to react)
  if(o.atk>=0&&o.atk<STR.length&&!o.hit&&o.atkN!==brain.seen&&d<150&&f.stun<=0){brain.seen=o.atkN;const left=STR[o.atk].hitAt/ATKS-o.atkT,r=Math.random(),react=left>.13;
   if(react&&r<D.ag*.3&&f.atk<0){brain.parryAt=left-.06;brain.guardT=0}else if(react&&r<D.ag*.3+D.dg*.45&&f.sta>STA_DODGE&&f.atk<0)brain.stepAt=Math.max(0,left-.14);else if(r<.15+D.ag*.5)brain.guardT=Math.max(brain.guardT,left+.25)}
@@ -4336,6 +4796,11 @@ function basePose(f,t,fwd,side,spd){
  if(f.guard)Object.assign(T,{lean:.12,hipY:.85,twist:0,sx0:-1.35,sz0:.75,e0:-2.15,sx1:-1.35,sz1:-.75,e1:-2.15,tx0:.4,k0:.6,tx1:-.4,k1:.6,hp:.15});
  if(f.cast>0&&f.spell){const k=1-f.cast/castTime(f.spell);Object.assign(T,{lean:-.08,twist:-.8,hipY:.82,sx0:.55+k*.2,sz0:.45,e0:-1.7,sx1:.35,sz1:-.6,e1:-1.8,tx0:.3,tz0:-.4,k0:.6,tx1:-.3,tz1:.4,k1:.6,hp:.1})}
  if(f.relT>0||(SG&&(SG.a.o===f||SG.b.o===f))){const j=SG?Math.sin(t*60)*.05:0;Object.assign(T,{lean:.22+j,twist:.15,hipY:.84,sx0:-1.55+j,sz0:.28,e0:-.08,sx1:-1.55-j,sz1:-.28,e1:-.08,tx0:.55,tz0:-.3,k0:.5,tx1:-.45,tz1:.3,k1:.4,hp:0})}
+ if(formGesture(f)==='press'){
+  const down=f.cast>0?E3((1-f.cast/castTime(f.spell)-.67)/.33):1;
+  Object.assign(T,{lean:.36*down,twist:0,sx0:-.86+.62*down,sx1:-.86+.62*down,
+   sz0:.22,sz1:-.22,e0:-1.69+1.37*down,e1:-1.69+1.37*down})
+ }
   if(f.atk>=0){const Q=ATK[f.atk],pz=f.atk>=GA?1:Q.pz,u=f.atkT/Q.dur,h=Q.hitAt/Q.dur,w=h*.62,ext=u<w?-.4*Math.sin(u/w*Math.PI/2):u<h?-.4+1.4*Math.sin((u-w)/(h-w)*Math.PI/2):1-((u-h)/(1-h))**2;
   if(pz===0)Object.assign(T,{lean:.25,twist:-.35+.75*ext,sx0:-.65-.95*ext,sz0:.3-.2*ext,e0:-2.05+2*ext,tx0:.5,k0:.45,tx1:-.5,k1:.35});
   if(pz===1)Object.assign(T,{lean:.28,twist:.4-1.1*ext,sx1:-1.05-.55*ext,sz1:-.12+.05*ext,e1:-1.55+1.5*ext,sx0:-.9,e0:-2.1,tx0:.55,k0:.4,tx1:-.55,k1:.35});
@@ -4490,7 +4955,7 @@ function syncModel(M,f,o,t,dt){
  const casting=f.cast>0&&f.spell;
  syncRechargeFX(M,f,t);
  if(!RM&&M.rig&&(M===models.P||M===models.A))strikeFX(M,f,dt);
- M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/castTime(f.spell);r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=.2+k*1.4+i*.25;r.rotation.z=t*6}});
+ M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/castTime(f.spell);r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=f.spell.bind?.08+(1-k)*(1.3+i*.24):.2+k*1.4+i*.25;r.rotation.z=t*6}});
  const auraOn=f.recharging||f.boundT>0||casting||(SG&&(SG.a.o===f||SG.b.o===f));
  M.aura.material.opacity+=((f.recharging?.23:auraOn?.55:0)-M.aura.material.opacity)*Math.min(1,dt*12);M.aura.visible=M.aura.material.opacity>.01;
  if(f.recharging){

@@ -125,7 +125,7 @@ async function main(){
   const src=fs.readFileSync(path.join(root,'index.html'),'utf8'),point=src.lastIndexOf('requestAnimationFrame(frame);');
   assert.ok(point>0);
   const html=src.slice(0,point).replace('return opt\n}', 'return {...opt,config:{iceServers:[]}}\n}')+'window.exercise='+exercise.toString()+
-   (process.env.WEBRTC?'':';('+localTransport.toString()+')()')+';window.game=()=>({BR,P,keys,state,diff,update,fx,showMenu,brConnect,render,drawHUD,ready:models.P.rig});'+src.slice(point+'requestAnimationFrame(frame);'.length);
+   (process.env.WEBRTC?'':';('+localTransport.toString()+')()')+';window.game=()=>({BR,P,keys,heavies,state,diff,update,fx,showMenu,brConnect,render,drawHUD,ready:models.P.rig});'+src.slice(point+'requestAnimationFrame(frame);'.length);
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.hostname==='signal.test')return r.fulfill({body:'client'+(++seq),headers:{'Access-Control-Allow-Origin':'*'}});
@@ -167,11 +167,26 @@ async function main(){
   await h.click('[data-level="easy"]');await h.click('#brstart');
   await g.waitForFunction(()=>game().state==='play');
   assert.deepEqual(await g.evaluate(()=>[game().P.slot,game().diff,game().BR.players.filter(f=>f.brBot).length]),[1,'easy',14]);
-  await g.evaluate(()=>{const {P,keys,update}=game();keys.KeyW=true;P.q=['fire','water','fire'];P.ctl.cast=true;update(.04)});
+  await g.evaluate(()=>{const {P,keys,update}=game();keys.KeyW=true;P.q=['water','air','water'];P.ctl.cast=true;update(.04)});
   await h.waitForFunction(()=>game().BR.players[1].ctl.cast);
   await h.evaluate(()=>{for(let i=0;i<15;i++)game().update(1/30)});
   await g.waitForFunction(()=>game().BR.snapshot?.time>.4);
   assert.equal(await g.evaluate(()=>{const {P,update}=game();update(.04);return P.mana<45&&Math.hypot(P.x,P.y)<1920}),true);
+  // The guest should see the host's fixed mark exactly once even when
+  // the caster keeps moving and we reuse the same room snapshot.
+  const center=await h.evaluate(()=>{
+   const {BR,update}=game();
+   for(let i=0;i<9;i++)update(1/30);
+   const seal=game().heavies.find(a=>a.o===BR.players[1]&&a.k==='seal');
+   return [seal.sp.n,seal.x,seal.y,seal.z]
+  });
+  assert.equal(center[0],'Winter Prison');
+  await g.waitForFunction(()=>game().BR.snapshot?.fighters[1].seal);
+  assert.deepEqual(await g.evaluate(()=>{
+   game().update(.02);game().update(.02);
+   const {P,heavies}=game();
+   return heavies.filter(a=>a.o===P&&a.k==='seal').map(a=>[a.sp.n,a.x,a.y,a.z])
+  }),[center]);
   await h.evaluate(()=>{const {BR,update}=game();for(const f of BR.players.slice(1))f.hp=0;update(.02)});
   await g.waitForFunction(()=>game().state==='over');
   await h.click('#again');await g.waitForFunction(()=>game().state==='play');
