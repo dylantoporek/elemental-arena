@@ -1028,21 +1028,6 @@ function exercise() {
     check(recovery('l',true,true).distanceTo(blocked)<.005,'no hook preparation on block');
     check(recovery('l',false,false).distanceTo(single)<.005,'no hook preparation on miss');
 
-    fresh();
-    const draw=renderer.render;
-    renderer.render=()=>cam.updateMatrixWorld();
-    try {
-      render(0,1/60);
-      const from=camPos.clone(),aim=camLook.clone();
-      P.y=43;A.y=-43;P.vy=175;
-      render(1/60,1/60);
-      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
-        'close range camera stays centered through changes in reach');
-      koT=1.8;A.hp=0;
-      render(9.5,1/60);
-      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
-        'knockout keeps the duel angle instead of orbiting through scenery');
-    } finally { renderer.render=draw; }
   }
 
   // Run the skinned fighter through every strike and fast link. Measure
@@ -1152,6 +1137,49 @@ function exercise() {
   }
   check(['loco:s','recharge','cast','shoot'].every(key=>poses.has(key)), 'run to spell transitions '+[...poses]);
   check(groundMin>-.045, 'grounded feet through landing and cast '+groundMin);
+
+  // The locked camera should follow the same shoulder all the way from
+  // spell range into contact, including the alternate combat animations.
+  {
+    const draw=renderer.render;
+    renderer.render=()=>cam.updateMatrixWorld();
+    try {
+      fresh(240);
+      render(0,1/60);
+      const shoulder=()=>camPos.clone().sub(new THREE.Vector3(P.x*K,P.z*K,P.y*K));
+      const offset=shoulder();
+      check(offset.z>Math.abs(offset.x) && offset.y>1.9,'behind player with a view of the ground');
+      for(const d of [181,130,90,32,26,86,160,240]){
+        P.y=d/2;A.y=-P.y;
+        render(1/60,1/60);
+        check(shoulder().distanceTo(offset)<.001,'consistent third-person offset at '+d);
+      }
+      fresh(26);
+      render(0,1/60);
+      const player=toScreen(P.x,P.y,PH),rival=toScreen(A.x,A.y,PH);
+      check(player.ok && rival.ok && Math.abs(player.x-rival.x)>.04*W,
+        'opponent visible past the player at melee range');
+      fresh(132);
+      render(0,1/60);
+      const from=camPos.clone(),aim=camLook.clone();
+      castSpell(P,A,S.fire);castSpell(A,P,S.water);
+      for(let i=0;i<30&&!SG;i++)tick(1);
+      check(!!SG,'fire and water enter a clash');
+      render(.2,1/60);
+      check(from.distanceTo(camPos)<.001 && aim.distanceTo(camLook)<.001,
+        'elemental clash keeps the normal lock-on view');
+      toggleLock();
+      cYaw=0;
+      render(.3,1/60);
+      check(!lockOn && Math.abs(camPos.x-P.x*K)<.001 && camPos.z>P.y*K,
+        'manual view remains available during the clash');
+      fresh(32);
+      render(0,1/60);
+      koT=1.8;A.hp=0;
+      render(9.5,1/60);
+      check(shoulder().distanceTo(offset)<.001,'no camera cut on knockout');
+    } finally { renderer.render=draw; }
+  }
 
   // Reproduce an aerial dash back into close combat. Run the real camera
   // and animation code without drawing the whole scene for every test frame.
