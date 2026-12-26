@@ -30,9 +30,9 @@ Proximity alone never triggers a fighting pose or cuts running speed. This appli
 
 With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
-Default combat jump height is 2.67 m. The shorter arc reduces airtime and horizontal reach. Use magic climbing to reach high branches in Boss Fight and Battle Royale. Default top sprint speeds are 6.7 m/s in duels and 5.8 m/s in group fights, with the run-up scaled to match. Race keeps the original heights and speeds for its hurdles and gaps.
+Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Race has shorter gaps, closer walls and lower hurdles to fit that jump. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
 
-Shift or Circle / B triggers an evade. In a duel, a neutral dodge just before a close melee hit lets you slip under a punch, lean away from a kick or lift your foot over a sweep. Hold a direction for a travelling dodge. A neutral dodge outside this window still steps back. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Shift or Circle / B triggers an evade. A neutral dodge just before a close melee hit lets you slip under a punch, lean away from a kick or lift your foot over a sweep. Hold a direction for a travelling dodge. A neutral dodge outside this window still steps back. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
@@ -93,27 +93,31 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 - Basic Fire and Water affect a 0.8 m patch. Glacier, Magma Wave and Quicksand share the regular ice, fire and mud rules. An active pit conducts at half shock damage. Fire dries it early, Water extends its life to at most 4.6 seconds, Earth hardens it and Glacier freezes it.
 - Casters take a quarter of their own floor fire damage, half their own electrical floor damage and half the slowdown from their own mud. Ice and steam affect everyone equally. The Colossus takes half terrain damage and has a two-second cooldown between ground shocks. Race uses temporary patches on individual platforms for up to two seconds.
 
-## Duel strikes
+## Melee strikes
 
 Tap Square or J once per hit. The first press selects a three-hit string using your aimed opponent's position. The moves stay in that order as you close in or land. You can redirect later strikes or stop after any hit. Triangle or U selects its own heavy when you begin the attack.
 
 | Starting position | Square / J | Triangle / U |
 | --- | --- | --- |
 | Close, up to 1.33 m | Snap jab → body hook → high kick | Driving knee |
-| Medium, up to 2.13 m | Rush cross → step-in elbow → crescent kick | Roundhouse |
-| Long, beyond 2.13 m | Flying kick → body hook → rising palm | Twin palm |
-| At least 0.4 m above | Diving heel → step-in elbow → low sweep | Hammer fist |
-| At least 0.4 m below | Skyward fist → driving knee → high kick | Rising knee |
+| Medium, up to 2.13 m | Sliding kick → spring knee → cartwheel heel | Turning back kick |
+| Long, beyond 2.13 m | Flying kick → spinning backfist → twin palm | Flying elbow |
+| At least 0.4 m above | Diving heel → falling elbow → twin stomp | Double hammer |
+| At least 0.4 m below | Skyward fist → rising instep → backflip kick | Spiral uppercut |
 
-Height takes priority over distance. Try the diving heel near the top of a jump, or time the skyward fist as an opponent descends. A high jump can clear the fist. A single guard covers every height. All five strings use the same timing, stamina costs and damage (5 + 8 + 10). The HUD shows the moves available at your current spacing.
+Height takes priority over distance. All five strings use the same strike timing, stamina costs and damage (5 + 8 + 10). The HUD shows the moves available at your current spacing.
+
+**Attacking from above.** Jump close to your opponent and tap Square or J near the top. Each hit or block sends you back into the air. Tap again for the falling elbow and once more to push off with both feet. A held guard still prevents damage and takes the normal stamina cost. A block gives the attacker the full recovery before the next strike. A miss or parry stops the rebound.
+
+**Attacking from below.** Catch a descending fighter with the skyward fist. A clean hit launches the opponent and carries you up after them. Tap again to kick them higher, then finish with a backflip kick. You can guard, parry or air-dash once the stun wears off. Three launches are the limit before landing. The Colossus stays grounded. A high jump can still clear the opening fist.
 
 A gold flash confirms a parry, including a spell vanish. A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. Reduced motion skips the afterimages, glints and arcs.
 
-In a duel, parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
 
 If you queue a follow-up just after a clean hit, the fighter starts turning into the next strike during recovery. A miss or block gives you the normal recovery. To see the difference in Practice, try one jab, then a jab followed by a second tap as the first lands.
 
-In a duel, a raised guard meets the incoming hand, elbow, knee or foot. A parry turns the attacking arm aside as the defender redirects it. Try holding guard against a knee, then timing a parry against a jab. For a close evade, tap dodge without a direction to time the slip or lean with the incoming strike. Holding a direction still takes a traveling step.
+A raised guard meets the incoming hand, elbow, knee or foot. A parry turns the attacking arm aside as the defender redirects it. Try holding guard against a knee, then timing a parry against a jab. For a close evade, tap dodge without a direction to time the slip or lean with the incoming strike. Holding a direction still takes a traveling step.
 
 The locked duel camera stays behind your fighter with a slight shoulder offset so you can see incoming spells. Closing to melee range or entering an elemental clash keeps the same perspective. It pans and pulls back to keep both fighters in view during sudden retreats, jumps and knockouts. Try stepping backward just after a high kick lands. Free camera still follows your manual aim. Light hits have a shorter pause than finishers. Use **Feel tuning → Impact pause** to adjust the length of the pause.
 
