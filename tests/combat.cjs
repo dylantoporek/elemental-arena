@@ -41,7 +41,7 @@ function exercise() {
   tick(15);
   P.ctl.punch = true;
   tick(16);
-  check(P.atk === SID['Rear straight'] && P.notice?.label === 'In rhythm', 'timed follow-up');
+  check(P.atk === SID['Wide cross'] && P.notice?.label === 'In rhythm', 'timed follow-up');
   tick(18);
   P.ctl.punch = true;
   tick(50);
@@ -556,7 +556,7 @@ function exercise() {
   pad.buttons[3].pressed = true;
   padPoll(1/60);
   tick(94);
-  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the overhand into range');
+  check(P.chgd && P.st.dmg > 8, 'held Triangle drives the rear uppercut into range');
   pad.buttons[3].pressed = false;
   padPoll(1/60);
 
@@ -753,6 +753,38 @@ function exercise() {
   tick(92);
   padKey('KeyU',false);
   check(Math.abs(origin-P.y-132)<.01, 'untargeted heavy still has a bounded forward rush');
+
+  // All four motions must stay aligned to the gameplay clock.
+  for (const q of STR) {
+    const {marks,frames}=q.motion;
+    check(marks.length===5 && marks[0]===0 && marks[4]===frames.length-1 &&
+      marks.every((k,i)=>Number.isFinite(k) && (!i || k>marks[i-1])),
+      q.n+' ordered motion keys');
+    check(frames.every(row=>row.length===15 && row.every(Number.isFinite)),
+      q.n+' finite shoulder, hip and arm targets');
+    const pose=sampleStrike(q,q.h),lo=frames[Math.floor(marks[2])],hi=frames[Math.ceil(marks[2])];
+    check(pose.align===1 && pose.row.every((v,i)=>Math.abs(v-lo[i]-(hi[i]-lo[i])*(marks[2]%1))<1e-8),
+      q.n+' reaches its motion key on contact');
+    check(sampleStrike(q,0).weight===0 && sampleStrike(q,1).weight===0,
+      q.n+' enters and leaves the base clip cleanly');
+  }
+  for (const [id,side] of [[CHAIN[2],'L'],[HEAVY_ID,'R']]) {
+    for (const player of [true,false]) {
+      fresh(32);
+      const [M,f,o]=player?[models.P,P,A]:[models.A,A,P];
+      startStrike(f,id);
+      const q=STR[id];
+      const height=u=>{
+        f.atkT=q.dur*u;
+        f.hit=u>=q.h;
+        for(let i=0;i<15;i++) syncModel(M,f,o,clock,1/60);
+        return M.bones['DEF-hand'+side].getWorldPosition(new THREE.Vector3()).y;
+      };
+      const load=height(q.wu*.73),contact=height(q.h),finish=height(q.ho);
+      check(contact>load+.12 && finish>contact+.025,
+        q.n+' rises through contact for '+(player?'player':'opponent')+' '+[load,contact,finish]);
+    }
+  }
 
   // Run the skinned fighter through every strike and fast link. Measure
   // in metres relative to the moving fighter, excluding deliberate travel.

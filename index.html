@@ -154,8 +154,8 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Circle left / right</dd>
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
 <dt><kbd>Shift</kbd></dt><dd>Step back, or hold a direction to evade that way. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
-<dt><kbd>J</kbd></dt><dd>Tap for jab, straight, then hook. Aim each blow with movement or release movement to use your lock.</dd>
-<dt><kbd>U</kbd></dt><dd>Rear overhand, at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
+<dt><kbd>J</kbd></dt><dd>Tap for jab, wide cross, then lead uppercut. Aim each blow with movement or release movement to use your lock.</dd>
+<dt><kbd>U</kbd></dt><dd>Rear uppercut, at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Blocking strikes costs stamina. An empty stamina bar breaks your guard.</dd>
 <dt><kbd>K</kbd> + <kbd>L</kbd></dt><dd>Wall of your first queued element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue up to three elements. A fourth replaces the oldest.</dd>
@@ -175,7 +175,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>Left stick</dt><dd>Move</dd>
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge</dd>
-<dt>□ / △</dt><dd>Light combo / overhand. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
+<dt>□ / △</dt><dd>Light combo / rear uppercut. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
 <dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick.</dd>
 <dt>D-pad ↑ → ← ↓, L1</dt><dd>Queue Fire, Water, Air, Earth; Lightning</dd>
 <dt>R2</dt><dd>Cast (mash during a clash)</dd>
@@ -234,6 +234,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <script src="js/peerjs.min.js"></script>
 <script src="js/GLTFLoader.js"></script>
 <script src="js/SkeletonUtils.js"></script>
+<script src="js/strike-motion.js"></script>
 <script>
 {
 /* ================= data ================= */
@@ -342,15 +343,15 @@ third(['earth','air','lightning'],'Storm Cage',24,445,'A ring of magnetic grit b
 // One shared hand-to-hand sequence. Keep the clip clock separate from
 // combat time so tuning attack speed doesn't move the impact pose.
 const STR=[
- {n:'Snap jab',dur:.3,h:.37,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',mana:6,hs:.075,pz:0,hand:'lead',clip:'Punch_Jab'},
- {n:'Rear straight',dur:.38,h:.42,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',mana:8,hs:.095,pz:1,hand:'rear',clip:'Punch_Cross'},
- {n:'Lead hook',dur:.42,h:.45,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.28,lunge:110,ht:'h',mana:9,hs:.11,pz:0,hand:'lead',clip:'Punch_Jab',curve:true},
- {n:'Overhand',dur:.46,h:.46,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',mana:9,hs:.12,pz:1,hand:'rear',clip:'Punch_Cross',curve:true,tint:'#ffbc47'}
+ {n:'Snap jab',motion:STRIKE_MOTION.jab,dur:.3,h:.37,dmg:5,sta:8,kb:60,stun:.32,range:68,arc:.5,lunge:120,ht:'h',mana:6,hs:.075,pz:0,hand:'lead',clip:'Punch_Jab'},
+ {n:'Wide cross',motion:STRIKE_MOTION.cross,dur:.38,h:.42,dmg:8,sta:11,kb:90,stun:.36,range:72,arc:.5,lunge:160,ht:'h',mana:8,hs:.095,pz:1,hand:'rear',clip:'Punch_Cross'},
+ {n:'Lead uppercut',motion:STRIKE_MOTION.leadRise,dur:.42,h:.45,dmg:10,sta:13,kb:80,launch:240,stun:.48,range:62,arc:.28,lunge:110,ht:'h',mana:9,hs:.11,pz:0,hand:'lead',clip:'Punch_Jab',rising:true},
+ {n:'Rear uppercut',motion:STRIKE_MOTION.rearRise,dur:.46,h:.46,dmg:8,sta:13,kb:540,stun:.42,range:64,arc:.5,lunge:170,ht:'m',mana:9,hs:.12,pz:1,hand:'rear',clip:'Punch_Cross',rising:true,tint:'#ffbc47'}
 ];
 for(const Q of STR){Q.hitAt=Q.dur*Q.h;Q.wu=Q.h*.55;Q.ho=Q.h+(1-Q.h)*.22;Q.stun=Math.max(Q.stun,Q.dur-Q.hitAt+.26)}
 const SID=Object.fromEntries(STR.map((Q,i)=>[Q.n,i]));
-const CHAIN=[SID['Snap jab'],SID['Rear straight'],SID['Lead hook']];
-const HEAVY_ID=SID.Overhand;
+const CHAIN=[SID['Snap jab'],SID['Wide cross'],SID['Lead uppercut']];
+const HEAVY_ID=SID['Rear uppercut'];
 const ATK=[...STR];
 
 /* ================= page reference ================= */
@@ -2798,7 +2799,7 @@ function spendMagic(f,cost){
 }
 // [contact distance, maximum forward step]. Longer steps bring the
 // fighter into range without extending the fist hitbox.
-const reach={'Snap jab':[31,33],'Rear straight':[34,37],'Lead hook':[28,31],'Overhand':[35,32]};
+const reach={'Snap jab':[31,33],'Wide cross':[34,37],'Lead uppercut':[28,31],'Rear uppercut':[35,32]};
 const CHARGE_TIME=.45,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=8;
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
 const fullHeavy=f=>f.chgOk&&f.chg>=CHARGE_TIME;
@@ -2869,7 +2870,7 @@ function advanceStrike(f,o,Q,from,to){
  if(dx*Math.cos(f.face)+dy*Math.sin(f.face)>0)travel=Math.min(travel,Math.max(0,gap-radius-23));
  f.stepTaken+=travel;
  f.x+=Math.cos(f.face)*travel;f.y+=Math.sin(f.face)*travel;
- if(!f.swingSound&&to>Q.hitAt*.62){f.swingSound=true;foley('swish',Q.curve?1.04:.72)}
+ if(!f.swingSound&&to>Q.hitAt*.62){f.swingSound=true;foley('swish',Q.rising?1.04:.72)}
 }
 function duelDefense(f,I,dt){
  f.bufferT=Math.max(0,(f.bufferT||0)-dt);
@@ -3198,21 +3199,62 @@ function punchTime(Q,u){
  if(u<Q.ho)return b+.07*(u-Q.h)/(Q.ho-Q.h);
  return b+.07+((left?.825:.99)-b-.07)*(u-Q.ho)/(1-Q.ho)
 }
-// Quaternius UAL2 Melee_Hook (CC0), right wrist relative to pelvis,
-// metres, frames 6 through 8 at half-frame intervals. Retain the
-// outside arc, shorten the backswing, and mirror for the lead hook.
-const hookPath=[[-.293,.619,-.537],[-.453,.681,-.322],[-.553,.669,-.071],[-.552,.571,.654],[-.029,.239,1.034]];
-function hookTarget(Q,u,z){
- const release=clamp((u-Q.wu)/(Q.h-Q.wu),0,1);
- const phase=4*(1-(1-release)**1.78);
- const i=Math.min(3,Math.floor(phase)),t=phase-i;
- const [x,y,d]=hookPath[i].map((a,k)=>a+(hookPath[i+1][k]-a)*t);
- const lead=Q.hand==='lead',forward=(d+.537)/1.571;
- // Drive across the jaw on the short hook, down through the body on
- // the overhand. Continue past centre briefly before drawing back.
- const through=E3((u-Q.h)/(Q.ho-Q.h));
- return [lead?-x-.14*through:x+.13*through,lead?1.37+.15*y:.98+y,
-         .18+(z-.18)*forward-.055*through]
+// Retime each take against the combat clock, including holds and fast links.
+function sampleStrike(Q,u){
+ const {marks,frames}=Q.motion;
+ const cuts=[0,Q.wu,Q.h,Q.ho,1];
+ let phase=0;
+ while(phase<3&&u>=cuts[phase+1])phase++;
+ const s=clamp((u-cuts[phase])/(cuts[phase+1]-cuts[phase]),0,1);
+ const t=marks[phase]+(marks[phase+1]-marks[phase])*s;
+ const i=Math.floor(t),a=frames[i],b=frames[i+1]||a;
+ const row=a.map((v,j)=>v+(b[j]-v)*(t-i));
+ const weight=E3(u/(Q.wu*.9))*(1-E3((u-Q.ho)/(1-Q.ho)));
+ const follow=phase===2?E3(s):phase===3?1-E3(s):0;
+ const release=phase===2?.27*follow:phase===3?1-.73*follow:0;
+ const align=(E3((u-Q.wu)/(Q.h-Q.wu))*(1-release))**1.35;
+ return {row,weight,align,follow}
+}
+// Measure the clip's current rotation first so the overlay doesn't double
+// its twist. The planted feet and the head stay aimed at the opponent.
+function strikeTwist(M,f,pose,w){
+ const b=M.bones,vec=new THREE.Vector3(),v=new THREE.Vector3();
+ function yaw(name){
+  b['DEF-'+name+'L'].getWorldPosition(vec);b['DEF-'+name+'R'].getWorldPosition(v);vec.sub(v);
+  return angDiff(Math.atan2(-vec.z,vec.x),f.yaw)
+ }
+ const pct=pose.weight*w;
+ const low=clamp(angDiff(clamp(pose.row[1],-.84,.68),yaw('thigh')),-.6,.6)*.60*pct;
+ M.root.rotation.y+=low;M.root.updateMatrixWorld(true);
+ const high=clamp(angDiff(clamp(pose.row[0],-1.2,1.19),yaw('upper_arm')),-1.2,1.2)*.86*pct;
+ rotW(b['DEF-spine001'],UPV,high*.48);rotW(b['DEF-spine003'],UPV,high*.52);
+ rotW(b['DEF-neck'],UPV,-(high+low)*.77*w)
+}
+function strikeArm(M,f,Q,nm,pose,w){
+ const {row:r,weight,align,follow}=pose,b=M.bones;
+ const left=nm==='L',active=(Q.hand==='lead')===left,sign=left?1:-1,j=left?3:9;
+ const v=(x,y,z)=>fr2w(M,f,[x,y,z],0,new THREE.Vector3());
+ let x=r[j],y=.932+r[j+1]+clamp(r[2]*.64,-.15,.045),z=r[j+2];
+ let ex=r[j+3],ey=.94+r[j+4]+r[2]*.45,ez=r[j+5];
+ if(active){
+  const gap=f.impactGap??(f.aimT?targetGap(f,f.aimT):1);
+  const tip=clamp(gap-.19,.53,left?.79:.86);
+  x+=(sign*.045-x)*align;
+  z+=(tip-z)*align;
+  const height=Q.rising?1.385:1.46;
+  if(Q.rising&&f.hit){y=height+.17*follow;z-=.085*follow}
+  else y+=(height-y)*align;
+  if(Q.motion===STRIKE_MOTION.cross){x*=1.06;ey+=.12}
+  ex=sign*Math.max(sign*ex,.18);
+  if(Q.rising){ey-=.15;ez+=.17}
+ }else{
+  x=clamp(x*sign,.115,.37)*sign;
+  z=clamp(z,.07,.48);y=clamp(y,.87,1.5)
+ }
+ const amt=weight*(active?1:.75);
+ const hand=fr2w(M,f,GUARD[left?0:1],-.22,_T3).lerp(v(x,y,z),amt);
+ const pole=v(sign*.47,.88,.03).lerp(v(ex+sign*.07,ey,ez),amt*.83);
+ ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,pole,w)
 }
 const targetGap=(f,o)=>(Math.hypot(o.x-f.x,o.y-f.y)-((o.rad||FR)-FR))*K;
 function stanceBody(M,f,dt,spd){
@@ -3224,19 +3266,20 @@ function stanceBody(M,f,dt,spd){
  M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*rate));
  const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
  const b=M.bones,Q=STR[f.atk],u=Q?strikePoseTime(f,Q):0;
+ const pose=Q?sampleStrike(Q,u):null;
  const swing=Q?E3((u-Q.wu)/(Q.h-Q.wu)):0;
  const load=Q?E3(u/Q.wu)*(1-swing):0;
  const extend=Q?swing*(1-E3((u-Q.ho)/(1-Q.ho))):0;
  const rear=Q?.hand==='rear'?1:-1;
  const entry=Q&&f.chargeAt!=null&&!f.hit?Math.sin(Math.PI*clamp((f.atkT-f.chargeAt)/(Q.hitAt-f.chargeAt),0,1)):0;
- const power=Q?.curve?1+chargeFraction(f)*.35:.52;
+ const power=Q?.rising?1+chargeFraction(f)*.35:.52;
  // The straight clips supply shoulder rotation. Add a counter-turn
  // in the wind-up and transfer the weight through the planted leg.
  let yw=rear*power*(.12*extend-.18*load),tw=rear*power*(.08*extend-.16*load);
  let ln=power*(.087*load+.12*extend)+.17*entry,rl=rear*power*(.08*load-.07*extend);
  let dp=.03+power*(.075*load+.02*extend)+.075*entry;
  const shift=rear*power*(.05*load-.04*extend);
- const drive=power*(-.045*load+.07*extend)+.095*entry;
+ let drive=power*(-.045*load+.07*extend)+.095*entry;
  // Both feet travel with the pelvis during a dodge. Never extrapolate
  // the walking targets from burst velocity (up to 500 world units/s).
  const evade=!Q&&f.evd>0;
@@ -3259,6 +3302,13 @@ function stanceBody(M,f,dt,spd){
   if(!Q){ln+=.062+breath*.017;tw+=.025*breath}
  }
  if(f.guard)dp+=.03;
+ if(pose){
+  const cross=Q.motion===STRIKE_MOTION.cross;
+  const drop=Q.rising?.128*(1-swing):(cross?.078:.03)*.85;
+  dp+=(drop-.55*pose.row[2]-.014)*pose.weight;
+  if(Q.rising){ln+=pose.weight*(.2-.42*swing);drive+=.08*swing*pose.weight}
+  if(cross)rl+=.15*pose.weight
+ }
  M.root.rotation.y+=yw*w;
  const local=M.root.rotation.y-f.yaw;
  M.pivot.position.x=(shift*Math.cos(local)-drive*Math.sin(local))*w;
@@ -3271,34 +3321,18 @@ function stanceBody(M,f,dt,spd){
  const turn=yw+tw;
  rotW(b['DEF-neck'],UPV,-clamp(turn,-1.06,1.06)*.76*w);
  rotW(b['DEF-neck'],L,-ln*.48*w);
- // A free hand stays close to the cheek. The striking arm follows
- // the clip until extension, then corrects for the opponent's distance.
+ if(pose)strikeTwist(M,f,pose,w);
  const G=f.guard?BLOCK:GUARD;
  for(const nm of ['L','R']){
-  const left=nm==='L',sign=left?1:-1,active=Q&&(Q.hand==='lead')===left;
+  if(pose){strikeArm(M,f,Q,nm,pose,w);continue}
+  const left=nm==='L',sign=left?1:-1;
   const hand=fr2w(M,f,G[left?0:1],-.25+yw+tw,_T3);
-  let armWeight=w,poleY=.92,poleX=.46;
   if(evade&&!f.guard){
    const reach=tuck*(left?.12:.43);
    hand.x-=f.stepDirX*reach;hand.z-=f.stepDirY*reach;hand.y-=reach*.57
   }
-  if(active){
-   const o=f.aimT;
-   const gap=f.impactGap??(o?targetGap(f,o):1);
-   const z=clamp(gap-.205,.5,left?.77:.84);
-   if(Q.curve){
-    const weight=clamp(load+extend,0,1);
-    hand.lerp(fr2w(M,f,hookTarget(Q,u,z),0,new THREE.Vector3()),weight);
-    poleY+=weight*(left?.42:.39);poleX+=weight*.32
-   }else{
-    armWeight*=.22+.78*extend;
-    hand.lerp(fr2w(M,f,[sign*.035,1.45,z],0,new THREE.Vector3()),extend)
-   }
-  }else if(Q){
-   hand.lerp(fr2w(M,f,[sign*.18,1.38,.24],0,new THREE.Vector3()),load+extend)
-  }
-  const pole=fr2w(M,f,[sign*poleX,poleY,.04],0,_P1);
-  ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,pole,armWeight)
+  const pole=fr2w(M,f,[sign*.46,.92,.04],0,_P1);
+  ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,pole,w)
  }
  const legW=w*(Q||f.evd>0?1:clamp((STEPV+(mode==='arena'?50:25)-spd)/40,0,1));
  const home=(left,F)=>{
@@ -4520,7 +4554,7 @@ function aiThink(dt,f=A,o=P,brain=ai){
   const s=Math.random()<.5?1:-1,vl=Math.hypot(inc.vx,inc.vy);brain.dodge=[-inc.vy/vl*s,inc.vx/vl*s];brain.mode='dodge';brain.modeT=.35;f.ctl.mx=brain.dodge[0];f.ctl.my=brain.dodge[1];return}
  if(gOn&&f.cast<=0&&f.mana>=20&&d>110&&o.onG&&Math.random()<.45+D.ag*.35){const wet=gAt('water',o.x,o.y)+gAt('mud',o.x,o.y);if(wet>.3){f.q=['lightning'];f.ctl.cast=true;return}}
  if(d<48){if(winded){if(Math.random()<.5){brain.guardT=.4;return}}
-  // a turtling player gets a charged overhand to crack the guard
+  // a turtling player gets a charged rear uppercut to crack the guard
   if(o.guard&&Math.random()<.3+D.ag*.4){f.ctl.alt=true;brain.hold=.5;return}
   if(Math.random()<.85){if(Math.random()<.2)f.ctl.alt=true;else f.ctl.punch=true}return}
  if(o.cast>0&&d<220&&Math.random()<D.ag){brain.mode='rush';brain.modeT=.5;if(d>100){f.ctl.mx=ux;f.ctl.my=uy;f.ctl.dash=true}return}
@@ -5060,7 +5094,7 @@ function duelHUD(){
  if(SG){hc.restore();return}
  const move=STR[P.atk],input=padOn?['□','△']:['J','U'];
  label(padOn?'LEFT STICK   AIM STRIKE':'WASD   AIM STRIKE',31,460,11,white);
- label('JAB   ›   STRAIGHT   ›   HOOK',31,486,12,gold);
+ label('JAB   ›   WIDE CROSS   ›   UPPERCUT',31,486,12,gold);
  label(input[0]+'   '+nextLight(P).n+'      '+input[1]+'   '+STR[HEAVY_ID].n,31,512,16);
  if(training())label((padOn?'Touchpad   ':'V   ')+DRILLS[drill]+(padOn?'     Create   Reset':'     R   Reset'),W-31,460,13,white,'right');
  if(underPressure(P,A)){

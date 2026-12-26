@@ -76,13 +76,13 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 
 ## Duel strikes
 
-All fighters use a single light chain of **jab → rear straight → lead hook**. Triangle or U always throws a **rear overhand**. Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
+All fighters use a single light chain of **snap jab → wide cross → lead uppercut**. Triangle or U always throws a **rear uppercut**. Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
 
 You can change direction between hits. A queued attack remembers the direction from the button press, even if you release the stick during recovery.
 
 Tap J or Square to step into a punch. The opening jab can connect from about 2.1 m against a stationary target. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
 
-Hold U or Triangle to charge the overhand. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+Hold U or Triangle to charge the rear uppercut. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
@@ -133,5 +133,5 @@ Each guest connects directly to the host (WebRTC, through [PeerJS](https://peerj
 
 - `js/three.min.js`, `js/GLTFLoader.js`, `js/SkeletonUtils.js`: [three.js](https://threejs.org/) r149, MIT licence.
 - `js/peerjs.min.js`: [PeerJS](https://peerjs.com/) 1.5.4, MIT licence.
-- The jab and straight use Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) clips on the existing rig. The hook and overhand adapt five pelvis-relative wrist samples from [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html), Melee_Hook, via the [Gridfall clip mapping](https://github.com/KunalSiyag/gridfall/blob/main/models/characters/anim/clips.json). Both animation libraries are CC0.
+- Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (CC0) provides the base punch clips. The game adapts the jab, cross and lead uppercut from the [Motifect Combat Motion Pack](https://motifect.itch.io/motifect-combat-motion-pack) and the rear uppercut from [Cosindra’s Free Combat Animations](https://cosindra.itch.io/free-combat-animations-ue5-manny). Both packs permit use in games. The game contains retimed joint targets for this fighter. Get the original animation files directly from their creators.
 - `assets/fighter.glb`: character model by Quaternius, CC0 (see `assets/LICENSE-fighter-CC0.txt`).
