@@ -1302,6 +1302,27 @@ function groundPose(M,f,dt){
 }
 // Keep a clean mixer pose and a separate displayed pose. A link can
 // start before the previous hand has returned, even on the same clip.
+// Capture the final on-screen pose, including late guard and foot fitting.
+// Only a transition reads it back. Never feed those corrections into a hold.
+function rememberPose(M,f,dt){
+ const flow=M.flow;
+ if(dt<=0)return;
+ flow.displayYaw=M.root.rotation.y-f.yaw;
+ flow.velocity??=new THREE.Vector3();
+ if(flow.previous)flow.velocity.subVectors(flow.offset,flow.previous).multiplyScalar(1/dt).clampLength(0,3.2);
+ else flow.previous=new THREE.Vector3();
+ flow.previous.copy(flow.offset);
+ for(const j of flow.joints){
+  const q=j.bone.quaternion;
+  j.delta??=new THREE.Quaternion();
+  if(j.display){
+   j.delta.copy(j.display).invert().multiply(q);
+   if(j.delta.w<0)j.delta.set(-j.delta.x,-j.delta.y,-j.delta.z,-j.delta.w);
+   j.display.copy(q)
+  }else j.display=q.clone()
+ }
+ flow.sampleDt=dt
+}
 function blendPose(M,f,dt,clip){
  const key=f.atk>=0?f.atkN:exchangeAction(f)||(f.evd>0?'step':f.guard?'block':clip);
  if(!M.flow||M.flow.owner!==f){
@@ -1318,8 +1339,17 @@ function blendPose(M,f,dt,clip){
  const flow=M.flow;
  if(flow.key!==key){
   flow.key=key;flow.time=0;
-  flow.enter=flow.offset.clone();flow.fromYaw=flow.yaw;
-  for(const j of flow.joints)j.from.copy(j.last)
+  flow.enter=flow.offset.clone();flow.fromYaw=flow.displayYaw??flow.yaw;
+  flow.carry=flow.velocity?.clone();
+  flow.sample=flow.sampleDt;
+  for(const j of flow.joints){
+   j.from.copy(j.display??j.last);
+   if(j.display){
+    j.last.copy(j.display);
+    j.turn??=new THREE.Quaternion();
+    j.turn.copy(j.delta)
+   }
+  }
  }
  flow.time+=dt;
  const attack=f.atk>=0&&STR[f.atk],fast=attack&&!f.hit;
@@ -1332,7 +1362,20 @@ function blendPose(M,f,dt,clip){
  const driving=close&&f.atk===CHAIN[2];
  for(const j of flow.joints){
   const q=j.bone.quaternion,weight=j.leg?legs:arms;
-  if(weight<1)q.slerp(j.from,1-weight);
+  if(weight<1){
+   // Carry the outgoing angular velocity briefly. Fade its contribution
+   // to zero before the next key, with a hard cap for sudden reversals.
+   if(j.turn&&flow.sample){
+    const u=flow.time/(j.leg?(f.evd>0?.06:.092):armTime);
+    const length=Math.hypot(j.turn.x,j.turn.y,j.turn.z);
+    if(length>1e-6){
+     const a=Math.min(.085,Math.atan2(length,j.turn.w)*flow.time*(1-u)**2/flow.sample);
+     const k=Math.sin(a)/length;
+     _iq.set(j.turn.x*k,j.turn.y*k,j.turn.z*k,Math.cos(a));
+     q.slerp(_pq.copy(j.from).multiply(_iq),1-weight)
+    }else q.slerp(j.from,1-weight)
+   }else q.slerp(j.from,1-weight)
+  }
   // Limit single-frame pole flips, but leave ordinary motion untouched.
   const angle=j.last.angleTo(q);
   const limit=dt*(driving&&j.leg?39:j.speed);
@@ -1342,6 +1385,7 @@ function blendPose(M,f,dt,clip){
  if(flow.enter&&exchanges()){
   const settle=E3(flow.time/(paired ? .06 : fast ? .067 : .095));
   M.pivot.position.lerp(flow.enter,1-settle);
+  if(flow.carry)M.pivot.position.addScaledVector(flow.carry,flow.time*(1-settle)**2);
   M.root.rotation.y+=(flow.fromYaw+f.yaw-M.root.rotation.y)*(1-settle);
   if(settle===1)flow.enter=null
  }
@@ -3497,6 +3541,20 @@ function animateExchange(M,f){
   hit=E3(phase/(fall?.48:deflect?.29:.27))*(1-E3((phase-(fall?.56:.32))/(fall?.44:.68)));
   // Lose balance, brace on a hand, then rise through a crouch.
   pose=fall?motionSample(fallTrack,phase):rest.map((v,i)=>v+(closeResponses[key][i]-v)*hit);
+  const line=contactLines.get(f.response.pair);
+  if(line&&!fall&&key!=='check'){
+   // Roll away from glancing blows. A block absorbs less of the turn.
+   // At a parry the attacking shoulder follows the deflecting forearm.
+   const redirect=key==='parry'||key==='turned';
+   const drive=redirect?(key==='parry'?1:-1)*E3((phase-.22)/.25)*(1-E3((phase-.47)/.53)):
+    hit*(deflect?.45:1);
+   const across=(line.oblique*.3+f.response.pair.side*.12)*drive;
+   pose[1]+=across*.33;
+   pose[2]+=across;
+   pose[4]+=across*.44;
+   pose[0]-=(line.high?.02:.055)*Math.abs(drive);
+   pose[5]-=(deflect?.025:.05)*drive
+  }
   if(f.response.pair&&!fall&&!deflect){
    // Load the back leg just after the shoulders turn, then push off it.
    const give=E3(phase/.4)*(1-E3((phase-.4)/.6));
@@ -5299,6 +5357,105 @@ function strikeFX(M,f,dt){
  strip.geometry.setDrawRange(0,(points.length-1)*12);
  pos.needsUpdate=colors.needsUpdate=true;strip.visible=true
 }
+// Both rigs are sampled before fitting either one. Only the displayed pose
+// changes here. Never turn the simulation, extend a hitbox or move a root.
+function jointAt(M,name){
+ return M.bones['DEF-'+name].getWorldPosition(new THREE.Vector3())
+}
+function strikeFit(M,f,other,o){
+ const flow=M.flow,q=STR[f.atk];
+ if(!q||!f.onG||!exchangeAction(f)||f.aimT!==o||o.dashT>0||o.evd>0||
+    (f.hit&&!f.contact)||(!f.hit&&(o.hp<=0||!o.onG)))return null;
+ const key=moveKey(f),t=strikePoseTime(f,q);
+ const weight=E3((t/q.h-.5)/.48)*(1-E3((t-q.h)/((1-q.h)*.4)));
+ if(!weight)return null;
+ // Freeze the contact point on impact. Do not chase knockback or pull
+ // the limb back towards the next pose of a falling opponent.
+ if(f.contact&&flow.fit?.seq===f.atkN)return {...flow.fit,weight};
+ const origin=M.root.position,delta=other.root.position.clone().sub(origin);
+ const bearing=Math.atan2(delta.x,delta.z),error=angDiff(bearing,f.yaw);
+ if(Math.abs(error)>1.15||delta.length()>1.65)return null;
+ const leg=key==='sweep',body=bodyStrike(key);
+ const target=leg?jointAt(other,'shinL').lerp(jointAt(other,'footL'),.68):
+   body?jointAt(other,'hips').lerp(jointAt(other,'head'),key==='hook'?.28:.43):
+   jointAt(other,'head');
+ const level=techniques[key].height*K;
+ target.y=origin.y+clamp(target.y-origin.y,level-.14,level+.12);
+ // Stop at the surface of the ribs, head or raised forearms.
+ delta.y=0;
+ const guarded=f.hit?f.blocked:o.guard;
+ target.addScaledVector(delta.normalize(),leg?-.06:guarded?-.245:body?-.16:-.135);
+ const fit={seq:f.atkN,key,target,turn:clamp(error,-.56,.56),weight};
+ if(f.contact)flow.fit=fit;
+ return fit
+}
+function alignStrike(M,fit){
+ if(!fit)return;
+ const {key,target,weight}=fit,tip=techniques[key].tip;
+ const end=jointAt(M,tip),side=tip.slice(-1),b=M.bones;
+ // For a bent strike, rotate the whole folded limb. A wrist or ankle
+ // solver would straighten it, losing the silhouette of the knee or elbow.
+ if(key==='knee'||key==='elbow'){
+  const base=(key==='knee'?'thigh':'upper_arm')+side;
+  const start=jointAt(M,base),from=end.sub(start).normalize();
+  const to=target.clone().sub(start).normalize(),axis=from.clone().cross(to);
+  if(axis.lengthSq()>1e-7)rotW(b['DEF-'+base],axis.normalize(),
+   Math.min(key==='knee'?.92:.53,from.angleTo(to))*weight);
+  return
+ }
+ const leg=key==='kick'||key==='sweep';
+ const upper=(leg?'thigh':'upper_arm')+side,mid=(leg?'shin':'forearm')+side;
+ const correction=target.clone().sub(end).clampLength(0,leg?.22:.19);
+ ik2(b['DEF-'+upper],b['DEF-'+mid],b['DEF-'+tip],end.add(correction),jointAt(M,mid),weight)
+}
+// Keep the ball of the supporting foot in world space as the hips turn.
+// Allow a real step on long drives, and release before recovery or a dodge.
+function supportFoot(M,f){
+ const flow=M.flow,key=exchangeAction(f),q=STR[f.atk];
+ const brace=!q&&f.response?.pair&&key&&key!=='fall'&&key!=='lift';
+ if(!f.onG||!key||(!q&&!brace)||f.dashT>0){flow.plant=null;return}
+ const phase=q?strikePoseTime(f,q):responsePhase(f.response);
+ const leg=key==='kick'||key==='sweep',knee=key==='knee';
+ const side=knee||brace?'R':'L';
+ const lead=q?phase/q.h:phase,back=q?(phase-q.h)/(1-q.h):phase;
+ const load=brace?1:E3((lead-(knee?.84:leg?.42:.48))/(knee?.14:.34));
+ const weight=load*(1-E3((back-(brace?.24:.32))/.46));
+ const id=q?f.atkN:f.response;
+ if(!weight){flow.plant=null;return}
+ const toe=jointAt(M,'toe'+side),ankle=jointAt(M,'foot'+side);
+ if(flow.plant?.id!==id){
+  if(toe.y-M.root.position.y>.12){flow.plant=null;return}
+  flow.plant={id,at:toe.clone()}
+ }
+ const shift=flow.plant.at.clone().sub(toe);
+ shift.y=0;
+ // Ease out of a plant that would drag the leg behind the pelvis.
+ const follow=1-E3((shift.length()-.115)/.22);
+ if(follow<=0){flow.plant=null;return}
+ const b=M.bones,dir=toe.sub(ankle);
+ const target=ankle.clone().add(shift.clampLength(0,.14));
+ ik2(b['DEF-thigh'+side],b['DEF-shin'+side],b['DEF-foot'+side],
+     target,jointAt(M,'shin'+side),weight*follow);
+ aimBone(b['DEF-foot'+side],jointAt(M,'toe'+side).sub(jointAt(M,'foot'+side)),dir)
+}
+function fitExchange(M,f,fit){
+ if(fit)M.root.rotation.y+=fit.turn*fit.weight;
+ supportFoot(M,f);
+ alignStrike(M,fit)
+}
+// Measure the incoming line once on the accepted hit. The guard, shoulders
+// and counter-turn share this sample even when a parry cancels the attack.
+const contactLines=new WeakMap();
+function receiveStrike(M,f,other,o){
+ const r=f.response,pair=r?.pair;
+ if(!pair||pair.seq!==o.atkN||r.kind==='turned'||contactLines.has(pair))return;
+ const tip=jointAt(other,techniques[pair.key].tip);
+ const side=new THREE.Vector3(Math.cos(f.yaw),0,-Math.sin(f.yaw));
+ const line=other.root.position.clone().sub(M.root.position).normalize();
+ const offset=tip.sub(M.root.position).dot(side);
+ const oblique=clamp(line.dot(side)+offset*1.7,-1,1);
+ contactLines.set(pair,{oblique,high:!bodyStrike(pair.key)})
+}
 // Fit the guard after both rigs have been sampled so the contact point
 // always comes from this frame, regardless of which fighter attacks.
 function meetGuard(M,f,other,o){
@@ -5387,7 +5544,6 @@ function syncModel(M,f,o,t,dt){
  M.shield.visible=f.guard&&mode!=='arena';M.shield.material.opacity=.28+Math.sin(t*20)*.06;
  const casting=f.cast>0&&f.spell;
  syncRechargeFX(M,f,t);
- if(!RM&&M.rig&&(M===models.P||M===models.A))strikeFX(M,f,dt);
  M.rings.forEach((r,i)=>{r.visible=casting&&i<f.spell.els.length;if(r.visible){const k=1-f.cast/castTime(f.spell);r.material.color.set(EL[f.spell.els[i]].c);r.scale.setScalar(.7+k*.7+i*.15);r.position.y=f.spell.bind?.08+(1-k)*(1.3+i*.24):.2+k*1.4+i*.25;r.rotation.z=t*6}});
  const auraOn=f.recharging||f.boundT>0||casting||(SG&&(SG.a.o===f||SG.b.o===f));
  M.aura.material.opacity+=((f.recharging?.23:auraOn?.55:0)-M.aura.material.opacity)*Math.min(1,dt*12);M.aura.visible=M.aura.material.opacity>.01;
@@ -5451,15 +5607,31 @@ function frameDuel(){
  if(back>0)cam.translateZ(back);
  if(pan||back>0)cam.updateMatrixWorld()
 }
+// Read trail positions only after the final contact and guard poses.
+function syncFighters(t,dt){
+ syncModel(models.P,P,A,t,dt);syncModel(models.A,A,P,t,dt);
+ if(mode==='arena'&&exchanges()&&models.P.rig&&models.A.rig){
+  const player=strikeFit(models.P,P,models.A,A),rival=strikeFit(models.A,A,models.P,P);
+  fitExchange(models.P,P,player);
+  fitExchange(models.A,A,rival);
+  receiveStrike(models.P,P,models.A,A);
+  receiveStrike(models.A,A,models.P,P);
+  meetGuard(models.P,P,models.A,A);
+  meetGuard(models.A,A,models.P,P);
+  rememberPose(models.P,P,dt);
+  rememberPose(models.A,A,dt)
+ }
+ if(!RM){
+  const elapsed=hitstop>0?dt*.04:dt;
+  if(models.P.rig)strikeFX(models.P,P,elapsed);
+  if(models.A.rig)strikeFX(models.A,A,elapsed)
+ }
+}
 function render(t,dt){
  if(!P)return;
  if(inRoyale())brRender();
  models.A.root.visible=mode==='arena'||partner();
- syncModel(models.P,P,A,t,dt);syncModel(models.A,A,P,t,dt);
- if(mode==='arena'&&exchanges()){
-  meetGuard(models.P,P,models.A,A);
-  meetGuard(models.A,A,models.P,P)
- }
+ syncFighters(t,dt);
  for(const a of allies)if(a.M.root.visible)syncModel(a.M,a,boss||P,t,dt);
  if(mode==='boss')groveFade(dt);
  for(const f of foes)if(f.M.root.visible){syncModel(f.M,f,P,t,dt);if(f.atk>=GA&&f.atkT<ATK[f.atk].hitAt){const k=.55+.45*Math.sin(t*28);f.M.gi.emissive.setRGB(.75*k,.12*k,.04*k)}}
