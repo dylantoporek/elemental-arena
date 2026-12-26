@@ -145,7 +145,7 @@ function exercise() {
       syncFighters(i/hz,1/hz);
       if (!P.hit && P.y-A.y < 26.01) stopped = true;
     }
-    check(P.st.dmg > 8 && stopped, 'rush arrives before palm contact at ' + hz + ' Hz');
+    check(P.st.dmg > 8 && stopped, 'rush arrives before heavy contact at ' + hz + ' Hz');
     check(RM || models.P.strikeFX.strip.visible, 'rush trail follows striking limb at ' + hz + ' Hz');
     padKey('KeyU',false);
   }
@@ -215,7 +215,7 @@ function exercise() {
       }
       check(!A.st.dmg && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
         'a mashing rival cannot steal a clean chain at ' + delay);
-      check(!underPressure(A,P) && A.punchCd <= A.stun, 'third hit does not extend priority');
+      check(!underPressure(A) && A.punchCd <= A.stun, 'third hit does not extend priority');
     }
   }
   // Try to steal the turn every tick, including slower links entered
@@ -241,7 +241,7 @@ function exercise() {
         const name = [rival?'rival':'player',hz].join(' ');
         check(!stoleTurn && !defender.st.dmg && attacker.st.combos === 1 &&
           attacker.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0), 'protected follow-ups ' + name);
-        check(!underPressure(defender,attacker) && defender.stun >= .3, 'finisher ends pressure ' + name);
+        check(!underPressure(defender) && defender.stun >= .3, 'finisher ends pressure ' + name);
       }
     }
     for (const edge of [false,true]) {
@@ -314,7 +314,7 @@ function exercise() {
       }
       tick(1);
     }
-    check(A.st.dmg === 5 && !underPressure(P,A) && !P.recoil, response + ' breaks pressure');
+    check(A.st.dmg === 5 && !underPressure(P) && !P.recoil, response + ' breaks pressure');
     if (response === 'parry') check(A.stun > 0 && P.st.blocks === 1, 'timed link can be parried');
     if (response === 'block') check(P.st.blocks === 1 && !A.stun, 'held guard blocks the link');
     if (response === 'dodge') check(P.st.dodges === 1, 'dodge evades the link');
@@ -647,7 +647,7 @@ function exercise() {
   startHorde();
   P.ctl.mx=1;
   for(let i=0;i<150;i++)upd(P,dummyT,1/120,true);
-  check(P.runT>.6 && Math.abs(P.vx-174)<.1, 'group sprint at two thirds of 261');
+  check(P.runT>.6 && Math.abs(P.vx-201)<.1, 'group sprint matches duel');
 
   // The same stick should let a player creep up close and run across open ground.
   fresh(260);
@@ -743,7 +743,7 @@ function exercise() {
     for (let i=0; i<120 && !P.hit; i++) tick(1);
     padKey('KeyU',false);
     const hp=target.hp;
-    check(hp < 30 && P.y-target.y >= 35 && P.y-target.y < 46,
+    check(hp < 30 && P.y-target.y >= 23 && P.y-target.y < 35,
       'Survival closes without passing through target '+STR[id].n);
     tap('KeyJ');
     tick(85);
@@ -1186,10 +1186,10 @@ function exercise() {
     const clocks={};
     for (const [form,distance,expected] of [
       ['close',32,['jab','hook','kick','knee']],
-      ['medium',54,['rush','elbow','crescent','round']],
-      ['long',66,['fly','hook','palm','thrust']],
-      ['above',48,['dive','elbow','sweep','hammer']],
-      ['below',48,['rise','knee','kick','sky']]
+      ['medium',54,['slide','piston','wheel','heel']],
+      ['long',66,['fly','backfist','thrust','spear']],
+      ['above',48,['dive','chop','stomp','hammer']],
+      ['below',48,['rise','instep','flipKick','spiral']]
     ]) {
       function setup() {
         fresh(distance);
@@ -1268,6 +1268,231 @@ function exercise() {
     check(cues(evadeArc)===1,'no repeated flashes in a volley');
     fx(.6);
     check(!ghosts.length && !cues(evadeArc),'dodge cues expire');
+  }
+
+  // Exercise the rendered skeleton. Verify which limb leads, the inversion
+  // on the cartwheel, and that both hands actually extend for the palm.
+  if(exchanges()){
+    const bone=name=>models.P.bones['DEF-'+name].getWorldPosition(new THREE.Vector3());
+    for(const [d,side] of [[54,'footL'],[73,'footR']]){
+      fresh(d);
+      for(let i=0;i<18;i++)syncFighters(i/60,1/60);
+      tap('KeyJ');
+      let count=0;
+      for(let n=0;n<100;n++){
+        tick(2);hitstop=0;syncFighters(clock,1/60);
+        if(P.atk<0||!P.contact||P.cmbStep===count)continue;
+        count++;
+        if(count===1)check(techniques[moveKey(P)].tip===side,'opening foot at '+d);
+        if(count<3){tap('KeyJ');continue}
+        if(d===54)check(bone('head').y<bone('hips').y && bone('handL').y<.24,
+          'a planted hand and inverted torso on the cartwheel');
+        else check(['handL','handR'].every(k=>bone(k).z<models.P.root.position.z-.46),
+          'both hands drive the long finisher');
+        break
+      }
+      check(count===3,'all three contacts animated at '+d);
+    }
+  }
+
+  // Read live altitude throughout the exchange, including between presses.
+  if(exchanges()){
+    for(const hz of [30,60,120]){
+      for(const form of ['above','below','guard']){
+        fresh(46,form==='guard'?1:0);
+        const fromBelow=form==='below',jumper=fromBelow?A:P;
+        jumper.onG=false;jumper.z=fromBelow?38:77;jumper.vz=0;
+        tap('KeyJ');
+        const contacts=[];
+        let landed=false,top=0,intermediate=0;
+        for(let i=0;i<hz*1.8;i++){
+          tick(1,1/hz);
+          if(contacts.length>0){
+            if(P.onG||fromBelow&&A.onG)landed=true;
+            top=Math.max(top,A.z);
+            intermediate=Math.max(intermediate,P.z);
+          }
+          if(!P.contact||P.atk<0||P.cmbStep<=contacts.length)continue;
+          contacts.push([Math.round(P.z),Math.round(A.z)]);
+          check(!P.onG && P.vz>0 && (!fromBelow||A.vz>0),form+' has upward impulse at hit '+contacts.length);
+          if(contacts.length===3)break;
+          tap('KeyJ')
+        }
+        const label=form+' '+hz+' Hz '+JSON.stringify(contacts);
+        check(!landed && contacts.length===3,'three uninterrupted airborne contacts '+label);
+        if(fromBelow){
+          check(contacts[1][1]>contacts[0][1]+12 && contacts[2][1]>contacts[1][1]+12,
+            'each hit carries the opponent higher '+label);
+          check(contacts[2][0]>55 && top>70,'attacker follows launch '+label);
+        }else check(intermediate>25,'attacker springs away '+label);
+        check(form==='guard'?A.st.blocks===3 && A.hp===100:P.st.dmg===23,'guard and damage '+label);
+        tick(hz*2,1/hz);
+        check(P.onG&&A.onG&&!A.juggled,'gravity and guard reset '+label);
+      }
+    }
+    fresh(46,1);
+    P.z=78;P.onG=false;tap('KeyJ');tick(15);
+    check(P.rebound && P.vz>0 && A.hp===100,'one blocked dive rebounds');
+    tick(95);
+    check(P.onG && P.nAtk===1,'rebound alone never queues a move');
+    fresh(95);
+    P.z=78;P.onG=false;tap('KeyJ');tick(16);
+    check(!P.rebound&&P.whiff&&P.vz<0,'missed dive keeps falling');
+    fresh(46);
+    A.z=78;A.onG=false;nextStrike(A,'l');tick(14);keys.KeyK=true;tick(8);
+    check(P.st.blocks===1 && !A.rebound && A.stun>0,'a parry ends the dive');
+    for(const action of ['guard','parry','dash']){
+      fresh(42);
+      P.z=42;P.onG=false;
+      nextStrike(A,'l');
+      for(let n=0;n<40&&!A.hit;n++)tick(1);
+      check(P.juggled===1&&P.hp===95,'first hit launches '+action);
+      A.ctl.punch=true;
+      let acted=false;
+      for(let n=0;n<100;n++){
+        if(action==='guard')keys.KeyK=true;
+        if(!acted&&A.cmbStep===2&&A.atkT>.10){
+          if(action==='parry')keys.KeyK=true;
+          if(action==='dash')P.ctl.dash=true;
+          acted=true
+        }
+        tick(1);
+        if(P.st.blocks||A.whiff||P.hp<95)break;
+      }
+      check(acted&&P.hp===95&&P.z>0,'aerial escape '+action+' '+[P.hp,P.z,A.cmbStep]);
+      if(action==='parry')check(A.stun>0,'aerial parry interrupts');
+      if(action==='guard')check(A.blocked&&!A.stun,'aerial guard stops relaunch');
+      if(action==='dash')check(A.whiff,'air dash escapes the second hit')
+    }
+  }
+
+  if(exchanges()){
+    for(const form of ['above','below']){
+      startHorde();spawnWave();hz.next=0;
+      const partner=foes[0];
+      partner.x=P.x;partner.y=P.y-48;
+      partner.stun=3;partner.hp=100;
+      lockOn=true;tgt=partner;
+      const jumper=form==='above'?P:partner;
+      jumper.z=form==='above'?77:38;jumper.onG=false;jumper.vz=0;
+      tap('KeyJ');
+      const points=[];
+      for(let i=0;i<185;i++){
+        tick(1);
+        if(P.atk<0||!P.hit||P.cmbStep<=points.length)continue;
+        points.push([P.chainForm,Math.round(P.z),Math.round(partner.z),partner.hp]);
+        if(points.length===3)break;
+        tap('KeyJ');
+      }
+      check(points.length===3&&partner.hp===77&&points.every(a=>a[0]===form),
+        'Survival aerial string '+form+' '+JSON.stringify(points));
+      check(form==='above'?points.every(a=>a[1]>0):points[2][2]>points[1][2],
+        'Survival height '+form+' '+JSON.stringify(points))
+    }
+  }
+  // Same player inputs, with terrain and autonomous decisions isolated.
+  // Keep the real mode update, fighter separation, impact and combo code.
+  if(exchanges()){
+    function setup(kind,d=54){
+      if(kind==='arena')fresh(d);
+      if(kind==='horde'){startHorde();spawnWave();hz.next=0}
+      if(kind==='boss'){startBoss();for(const f of allies)f.stun=10}
+      if(kind==='royale')startRoyale();
+      if(kind==='parkour')startParkour();
+      solids=[];introT=0;
+      const other=mode==='arena'?A:mode==='boss'?boss:mode==='parkour'?dummyT:foes[0];
+      Object.assign(P,{x:0,y:0,z:0,plat:null,face:-Math.PI/2,onG:true});
+      if(other!==dummyT)Object.assign(other,{x:0,y:-d-((other.rad||FR)-FR),stun:5});
+      for(const e of foes)e.stun=5;
+      if(multi()){tgt=other;lockOn=true}
+      return other
+    }
+    const examples={};
+    for(const kind of ['arena','horde','boss','royale','parkour']){
+      let other=setup(kind,240);
+      P.ctl.mx=1;
+      for(let n=0;n<120;n++)upd(P,other,1/120,true);
+      check(Math.abs(P.vx-201)<.1,kind+' shared sprint '+P.vx);
+      P.ctl.jump=true;upd(P,other,1/120,true);P.ctl.jump=false;
+      let peak=0;
+      for(let n=0;n<80;n++){upd(P,other,1/120,true);peak=Math.max(peak,P.z)}
+      check(peak>77&&peak<81,kind+' shared jump '+peak);
+      if(kind==='parkour')continue;
+      other=setup(kind);
+      keys.KeyD=true;tap('ShiftLeft');tick(1);keys.KeyD=false;
+      check(P.dashT===STEP_TIME&&P.dashCd===.4&&P.evd===STEP_EVADE&&P.sta===86,kind+' shared step');
+      for(const [form,d] of [['close',32],['medium',54],['long',72],['above',48],['below',48],['heavy',144]]){
+        if(kind==='boss'&&form==='below')continue; // immune to launches
+        other=setup(kind,d);
+        if(form==='above'){P.z=77;P.onG=false}
+        if(form==='below'){other.z=38;other.onG=false}
+        const heavy=form==='heavy';
+        if(heavy)padKey('KeyU',true);else tap('KeyJ');
+        const hits=[];
+        for(let n=0;n<145;n++){
+          tick(1);
+          if(!P.contact||P.atk<0||!heavy&&P.cmbStep<=hits.length)continue;
+          syncFighters(clock,1/60);
+          hits.push([n,moveKey(P),P.st.dmg,Math.round(P.sta)]);
+          if(heavy||hits.length===3)break;
+          tap('KeyJ');
+        }
+        padKey('KeyU',false);
+        const trace=JSON.stringify(hits);
+        examples[form]??=trace;
+        check(hits.length===(heavy?1:3)&&examples[form]===trace,kind+' '+form+' '+trace+' vs '+examples[form]);
+      }
+    }
+    for(const locked of [false,true]){
+      const attacker=setup('horde',36);
+      attacker.stun=0;attacker.face=Math.PI/2;
+      startAtk(attacker,GA);
+      attacker.atkT=ATK[GA].hitAt-.08;
+      lockOn=locked;tgt=locked?foes[1]:null;
+      tap('ShiftLeft');tick(1);
+      check(P.response?.kind==='lean'&&P.stepDirX===0&&P.stepDirY===0,
+        'neutral dodge reads incoming grunt with alternate lock '+locked);
+      tick(13);
+      check(P.hp===100&&P.st.dodges===1&&counterReady(P),'counter off an untargeted swing '+locked);
+    }
+    // Leave from the lip of each gap with normal sprint momentum.
+    startParkour();
+    const seg=RACE.seg[1], [x,y]=seg.t;
+    for(const edge of [300,640,960]){
+      Object.assign(P,{x:seg.a[0]+x*(edge-4),y:seg.a[1]+y*(edge-4),z:RACE.T,onG:true,
+        plat:null,runT:1,vx:x*201,vy:y*201,vz:0});
+      Object.assign(P.ctl,{mx:x,my:y,jump:true});
+      for(let i=0;i<110;i++){upd(P,dummyT,1/120,true);P.ctl.jump=false;if(P.onG)break}
+      check(P.onG && P.z===RACE.T, 'Race gap after '+edge+' at combat jump height '+P.z)
+    }
+    for(const [index,edge,side] of [[2,300,1],[3,240,-1]]){
+      for(const hz of [30,60,120]){
+        startParkour();
+        const {a,t,n}=RACE.seg[index];
+        const cross=index===3;
+        const lane=(cross?57:RACE.TW/2)-FR;
+        const u=side*(lane-7);
+        Object.assign(P,{x:a[0]+t[0]*edge+n[0]*u,y:a[1]+t[1]*edge+n[1]*u,z:RACE.T,
+         onG:true,plat:null,runT:1,vx:t[0]*201,vy:t[1]*201,vz:0});
+        let jumped=false,first=false,second=false,fin=0;
+        for(let i=0;i<hz*6;i++){
+          const dist=(P.x-a[0])*t[0]+(P.y-a[1])*t[1];
+          fin=dist;
+          const transfer=cross&&!jumped&&dist>=610;
+          if(transfer)jumped=true;
+          // Enter diagonally, jump across the gap, then steer back onto the track.
+          const angle=dist>(cross?1080:850)?-.47:jumped?(second?.25:Math.PI/4):.32*side;
+          P.ctl.mx=Math.cos(angle)*t[0]+Math.sin(angle)*n[0];P.ctl.my=Math.cos(angle)*t[1]+Math.sin(angle)*n[1];
+          P.ctl.jump=i===0||transfer;
+          upd(P,dummyT,1/hz,true);
+          if(P.wall){if(jumped)second=true;else first=true}
+          if(P.onG||P.z<RACE.T-190)break
+        }
+        check(first&&(!cross||second)&&P.onG&&P.z===RACE.T&&fin>(cross?1080:850),
+          'Race wall run '+index+' at '+hz+' Hz landed at '+fin+' height '+P.z);
+      }
+    }
+    fresh();
   }
 
   // Reproduce an aerial dash back into close combat. Run the real camera
@@ -1614,7 +1839,7 @@ function exercise() {
   const startHeight=P.z;
   tap('Space');let racePeak=0;
   for(let n=0;n<120;n++){tick(1);racePeak=Math.max(racePeak,(P.z-startHeight)*K)}
-  check(racePeak>3.85&&racePeak<4.05,'Race keeps its original jump height');
+  check(racePeak>2.55&&racePeak<2.70,'Race matches combat jump height '+racePeak);
   fresh();check(gOn&&!G.fire.some(Boolean)&&gCell(550,0)<0,'normal arena restored after mode changes');
   return passed;
 }
