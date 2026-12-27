@@ -35,7 +35,7 @@ function exercise(){
    for(const hz of [30,60,120]){
     contact(i,true);
     check(near(A.sta,100-[8.25,13.2,16.5,13.2,13.2][i]),'guard cost');
-    check(A.hp===100&&!!A.guard===(i!==4),'guard or break');
+    check(A.hp===A.maxHp&&!!A.guard===(i!==4),'guard or break');
     const before=A.y;
     for(let n=0;n<hz/5;n++)upd(A,P,1/hz,true);
     const travel=before-A.y;
@@ -55,14 +55,14 @@ function exercise(){
  check(!A.guardSlide&&A.y===-16,'dash cancels residual movement');
  setup();A.y=FR-AR+1;guardPush(A,0,-1,12);
  for(let i=0;i<25;i++)upd(A,P,1/120,true);
- check(near(A.y,FR-AR)&&A.hp===100,'slide stops at rim');
+ check(near(A.y,FR-AR)&&A.hp===A.maxHp,'slide stops at rim');
  for(const hz of [30,60,120]){
   setup();drill=1;
   for(let i=0;i<2*hz&&A.st.blocks<3;i++){
    if(i===0||P.contact&&!P.buffer)P.ctl.punch=true;
    advancePlay(1/hz)
   }
-  check(A.st.blocks===3&&A.hp===100,'three blocked lights at '+hz)
+  check(A.st.blocks===3&&A.hp===A.maxHp,'three blocked lights at '+hz)
  }
  setup();
  const view=new THREE.PerspectiveCamera(),target=new THREE.Vector3();
@@ -182,7 +182,7 @@ function exercise(){
   for(let i=0;i<Math.round(.06*hz);i++)advancePlay(1/hz);
   P.ctl.dash=true;
   for(let i=0;i<hz*.2&&!slipSlow;i++)advancePlay(1/hz);
-  check(near(slipSlow,SLIP_SLOW)&&counterReady(P)&&!parryFraction(P)&&P.hp===100,'slip reads impact '+hz);
+  check(near(slipSlow,SLIP_SLOW)&&counterReady(P)&&!parryFraction(P)&&P.hp===P.maxHp,'slip reads impact '+hz);
   const before=clock,arm=A.atkT,lean=P.response.left;
   for(let i=0;i<hz*.5;i++){
    advancePlay(1/hz);
@@ -213,7 +213,7 @@ function exercise(){
   }
   check(stepped&&A.whiff&&!A.buffer&&P.st.blocks===hit-1&&counterReady(P),'slip evades queued hit '+hit);
   for(let i=0;i<60;i++)update(1/120);
-  check(A.atkN===hit&&A.atk<0&&!A.comboT&&P.hp===100,'slip breaks string on hit '+hit)
+  check(A.atkN===hit&&A.atk<0&&!A.comboT&&P.hp===P.maxHp,'slip breaks string on hit '+hit)
  }
  // The player throws a jab, the opponent slips it. Test both directions
  // of the exchange, including canceling follow-through into a real guard.
@@ -235,7 +235,7 @@ function exercise(){
  }
  for(const answer of ['block','parry','mash']){
   missed();
-  for(let i=0;i<65&&!P.st.blocks&&P.hp===100;i++){
+  for(let i=0;i<65&&!P.st.blocks&&P.hp===P.maxHp;i++){
    if(answer==='block')keys.KeyK=true;
    if(answer==='parry'&&A.atk>=0)keys.KeyK=true;
    if(answer==='mash')P.ctl.punch=true;
@@ -244,8 +244,8 @@ function exercise(){
    if(!i&&answer==='block')check(P.guard&&P.punchCd>0,'instant guard during follow-through')
   }
   check(A.returning,'opponent uses rib counter '+answer);
-  if(answer==='mash')check(P.hp===95&&A.hp===100,'late counter beats fresh jab '+[P.hp,A.hp,P.atkT,A.atkT]);
-  else check(P.hp===100&&P.st.blocks===1&&(answer==='parry'?A.parried>0&&parryFraction(P)>0:A.blocked),'defend counter '+answer)
+  if(answer==='mash')check(P.hp===P.maxHp-5&&A.hp===A.maxHp,'late counter beats fresh jab '+[P.hp,A.hp,P.atkT,A.atkT]);
+  else check(P.hp===P.maxHp&&P.st.blocks===1&&(answer==='parry'?A.parried>0&&parryFraction(P)>0:A.blocked),'defend counter '+answer)
  }
  step(true);check(near(P.dashT,.17),'travel duration');
  tryHit(A,P,STR[CHAIN[0]]);

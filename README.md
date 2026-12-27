@@ -4,6 +4,8 @@ A browser prototype of a third-person fighting game that mixes hand-to-hand comb
 
 Open `index.html` through any web server (for example GitHub Pages) and play with a keyboard or a PS5 controller.
 
+A duel starts with **150 HP**, **100 stamina** and **40 magic** per fighter. Stamina and magic both cap at 100.
+
 ## Modes
 
 Choose **Elemental** or **Sparring**, then select **Easy**, **Normal** or **Hard** to start immediately. Use **Back to modes**, Escape or Circle to go back. Practice, Survival and Boss fight start directly. Battle Royale keeps its bot difficulty in the lobby. Online duels skip the AI prompt.
@@ -13,7 +15,7 @@ Choose **Elemental** or **Sparring**, then select **Easy**, **Normal** or **Hard
 - **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges. Your magic starts full and casting spells or walls costs you no magic here. Stamina, casting times and cooldowns still apply.
 - **Battle Royale** is a 16-fighter free-for-all. Play solo or invite up to 15 friends. Empty slots use the Elemental duel AI on Easy, Normal or Hard.
 - **Survival** pits you against waves of grunts. Co-op online.
-- **Boss fight** pits you and two AI allies against the Colossus in a forest with climbable trees. Co-op is available online.
+- **Boss fight** pits you and two AI allies against the 750 HP Colossus in a forest with climbable trees. Co-op is available online.
 
 The Colossus shifts with direct hits. On open ground the front of Tidal Wave pushes it about 0.8 m, or 1 m when charged. A weakened wave has half the push. The crash can give it a second, smaller push if it is still in range. The whole party shares a burst limit of 1.2 m that recovers at 0.6 m per second. After finishing a slam the Colossus briefly **braces**. A blocked wave deals reduced damage and leaves it in place.
 

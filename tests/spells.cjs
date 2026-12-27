@@ -79,7 +79,7 @@ function exercise(){
    check(direct<=max+.001,s.n+' hit cap '+direct+' vs '+max);
    if(!s.falloff&&s.heavy!=='tornado'&&!(guard&&s.heavy==='water'))
     check(near(direct,stats[+guard]),s.n+' card '+direct+' vs '+stats[+guard]);
-   hits.push([+direct.toFixed(2),+(100-A.hp).toFixed(2)])
+   hits.push([+direct.toFixed(2),+(A.maxHp-A.hp).toFixed(2)])
   }
   if(s.heavy==='fire'||s.heavy==='magma')
    check(hits[1][1]<hits[0][1]&&hits[0][1]<35,s.n+' lingering fire');
@@ -103,7 +103,7 @@ function exercise(){
   if(early){keys.KeyK=true;for(let i=0;i<12;i++)frame()}
   else{keys.KeyD=true;padKey('KeyK',true);padKey('KeyK',false)}
   castSpell(A,P,S.earth);frame();
-  check(early?near(P.hp,88.6)&&!P.blinks:P.blinks===1&&P.y>95&&P.hp===100,'keyboard guard '+early)
+  check(early?near(P.hp,P.maxHp-11.4)&&!P.blinks:P.blinks===1&&P.y>95&&P.hp===P.maxHp,'keyboard guard '+early)
  }
  fresh();P.x=AR-FR-1;P.guard=true;P.ctl.mx=1;P.pWin=.09;
  check(spellParry(P)&&Math.hypot(P.x,P.y)<=AR-FR&&Math.abs(P.y)>35,'rim fallback');
@@ -122,7 +122,7 @@ function exercise(){
   buttons:Array.from({length:18},(_,i)=>({pressed:i===5,value:i===5?1:0}))};
  Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[pad]});
  padPoll(1/60);castSpell(A,P,S.earth);frame();
- check(P.blinks===1&&P.y<-95&&P.hp===100,'guard button and left stick');
+ check(P.blinks===1&&P.y<-95&&P.hp===P.maxHp,'guard button and left stick');
  pad.buttons[5]={pressed:false,value:0};pad.axes[0]=0;padPoll(1/60);
  // Exercise the real rig through wind-up and release, including the
  // procedural gestures. A bad IK target can poison future animations.
@@ -156,10 +156,10 @@ function exercise(){
      if((escape==='dodge'&&i===0)||(escape==='late dodge'&&i===Math.floor(.38*hz)))P.ctl.dash=true;
      if(escape==='run')keys.KeyD=true;
      hitstop=0;update(1/hz);fx(1/hz);
-     if((i+1)/hz<SEAL_DELAY-1e-6)check(P.hp===100&&!P.boundT,s.n+' early trigger')
+     if((i+1)/hz<SEAL_DELAY-1e-6)check(P.hp===P.maxHp&&!P.boundT,s.n+' early trigger')
     }
     check(mark.erupt&&mark.x===x&&mark.y===y,s.n+' fixed position');
-    check(escape==='stay'?near(P.hp,100-s.dmg)&&P.boundT>0:P.hp===100&&!P.boundT,
+    check(escape==='stay'?near(P.hp,P.maxHp-s.dmg)&&P.boundT>0:P.hp===P.maxHp&&!P.boundT,
      s.n+' '+escape+' at '+hz+'Hz '+[P.hp,P.x,P.y,P.z,P.boundT]);
     const loss=P.hp;keys.KeyD=false;
     for(let i=0;i<110;i++)frame();
@@ -167,11 +167,11 @@ function exercise(){
    }
   }
   fresh();castSpell(P,A,s);A.x+=SEAL_RADIUS+1;heavyUpdate(.46);
-  check(A.hp===100&&!A.boundT,s.n+' outside warning');
+  check(A.hp===A.maxHp&&!A.boundT,s.n+' outside warning');
   fresh();castSpell(P,A,s);A.z=120;heavyUpdate(.46);
-  check(A.hp===100&&!A.boundT,s.n+' another floor');
+  check(A.hp===A.maxHp&&!A.boundT,s.n+' another floor');
   fresh(true);for(let i=0;i<14;i++)frame();castSpell(P,A,s);heavyUpdate(.46);
-  check(near(A.hp,100-s.dmg*.6)&&near(A.boundT,s.bind)&&!A.guardSlide,s.n+' guard reduces damage but still binds');
+  check(near(A.hp,A.maxHp-s.dmg*.6)&&near(A.boundT,s.bind)&&!A.guardSlide,s.n+' guard reduces damage but still binds');
   fresh();A.q=['air'];raiseWall(A);castSpell(P,A,s);heavyUpdate(.46);
   check(!proj.length&&walls[0].hp===WALL.air.hp&&A.boundT>0,s.n+' no projectile reflection');
   fresh(false,460);castSpell(P,A,s);heavyUpdate(.46);
@@ -209,12 +209,12 @@ function exercise(){
  const freeze=spellOf(['earth','air','water']);
  P.brTarget=tgt=one;lockOn=true;
  castSpell(P,one,freeze);heavyUpdate(.46);
- check(one.hp===82&&two.hp===91&&near(three.hp,94.6),'area hit and guarded splash');
+ check(one.hp===one.maxHp-18&&two.hp===two.maxHp-9&&near(three.hp,three.maxHp-5.4),'area hit and guarded splash');
  check(one.boundT===1&&two.boundT===.5&&three.boundT===.5&&!three.guardSlide,'guarded secondary is bound in place');
  for(let n=0;n<12;n++)upd(two,one,1/60,true);
  two.ctl.guard=true;two.ctl.mx=1;upd(two,one,1/60,true);
  castSpell(P,one,spellOf(['lightning','fire','lightning']));hitF(one,proj[0]);
- check(one.hp===53&&two.blinks===1&&two.hp===91&&near(three.hp,94.6),'arc vanish '+[one.hp,two.hp,three.hp,two.blinks,two.stun,two.guard,two.pWin]);
+ check(one.hp===one.maxHp-47&&two.blinks===1&&two.hp===two.maxHp-9&&near(three.hp,three.maxHp-5.4),'arc vanish '+[one.hp,two.hp,three.hp,two.blinks,two.stun,two.guard,two.pWin]);
  // A replay of the cast must show the original mark, even if the target
  // has moved by the time the next snapshot arrives.
  fresh();P.nCast=7;castSpell(P,A,freeze);const snapshot=rec(P);

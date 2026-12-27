@@ -95,7 +95,7 @@ function exercise(){
   return poses
  }
  const low=sample(0),high=sample(renderLevels.length-1);
- check(low.some(row=>row[2]<100),'replay includes contact');
+ check(low.some(row=>row[2]<FIGHTER_HP),'replay includes contact');
  check(low.every((row,i)=>row.every((x,j)=>close(x,high[i][j]))),'identical simulation and poses across quality levels');
  return count
 }

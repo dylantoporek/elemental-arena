@@ -25,7 +25,12 @@ function exercise() {
     P.y = distance/2;
     A.y = -P.y;
   }
+  style='mixed';start();
+  check([P,A].every(f=>f.maxHp===150 && f.hp===150 && f.hpLag===150 && f.sta===100 && f.mana===40),
+    'both duelists start with full health and stamina and 40 magic');
   fresh(42);
+  P.hp=0;A.hp=60;tick(1);
+  check([P,A].every(f=>f.hp===150 && f.hpLag===150), 'practice restores full health after an exchange');
   check(!stanceOn(A) && rigPick(A,0)[0] === 'Idle_Loop', 'duel opponent relaxes in reach');
   A.ctl.mx = 1;
   for (let n=0; n<18; n++) upd(A,P,1/60,true);
@@ -34,7 +39,7 @@ function exercise() {
     fresh(31);
     startStrike(P, i);
     tick(Math.ceil((move.hitAt + .05) * 120));
-    check(A.hp === 100 - move.dmg, move.n + ' should connect once');
+    check(A.hp === A.maxHp - move.dmg, move.n + ' should connect once');
   }
   fresh(35);
   P.ctl.punch = true;
@@ -45,12 +50,12 @@ function exercise() {
   tick(23);
   P.ctl.punch = true;
   tick(50);
-  check(P.st.combos === 1 && A.hp === 77, 'three-strike chain');
+  check(P.st.combos === 1 && A.hp === A.maxHp - 23, 'three-strike chain');
 
   fresh(32, 1);
   P.ctl.punch = true;
   tick(18);
-  check(A.st.blocks === 1 && A.sta < 100 && A.hp === 100, 'block');
+  check(A.st.blocks === 1 && A.sta < 100 && A.hp === A.maxHp, 'block');
   fresh(32, 1);
   P.ctl.alt = keys.KeyU = true;
   tick(94);
@@ -61,20 +66,20 @@ function exercise() {
   tick(18);
   keys.KeyK = true;
   tick(1);
-  check(A.stun > 0 && P.hp === 100 && P.notice?.label === 'Parry', 'guard on contact frame');
+  check(A.stun > 0 && P.hp === P.maxHp && P.notice?.label === 'Parry', 'guard on contact frame');
   fresh();
   nextStrike(A, 'l');
   tick(10);
   P.ctl.dash = true;
   tick(11);
-  check(P.hp === 100 && P.st.dodges === 1, 'timed neutral dodge');
+  check(P.hp === P.maxHp && P.st.dodges === 1, 'timed neutral dodge');
 
   fresh();
   P.ctl.punch = true;
   tick(3);
   keys.KeyK = true;
   tick(14);
-  check(P.guard && A.hp === 100 && P.notice?.label === 'Feint', 'feint');
+  check(P.guard && A.hp === A.maxHp && P.notice?.label === 'Feint', 'feint');
   check(STR.map(q=>q.sta).join()==='4,5,7,9'&&STA_DODGE===11,'shared stamina costs');
   fresh(32,1);
   tap('KeyJ');
@@ -86,12 +91,12 @@ function exercise() {
   fresh(140);
   P.ctl.punch = true;
   tick(26);
-  check(A.hp === 100 && P.whiff, 'opener out of range');
+  check(A.hp === A.maxHp && P.whiff, 'opener out of range');
   for (const hz of [30, 60, 90, 144]) {
     fresh(48);
     P.ctl.punch = true;
     tick(Math.ceil(hz*.18), 1/hz);
-    check(A.hp === 95 && Math.abs(P.y-2) < .01, 'medium opener closes to 26 units at ' + hz + ' Hz');
+    check(A.hp === A.maxHp-5 && Math.abs(P.y-2) < .01, 'medium opener closes to 26 units at ' + hz + ' Hz');
   }
 
   function tap(code) {
@@ -755,10 +760,10 @@ function exercise() {
     tick(68);
     check(A.notice?.label==='Jab'&&A.atk<0,'early Return jab cue');
     circle();tick(52);
-    check(P.hp<100&&!P.st.dodges&&!counterReady(P),'early slip cannot cover a later jab');
+    check(P.hp<P.maxHp&&!P.st.dodges&&!counterReady(P),'early slip cannot cover a later jab');
     fresh(32,2);
     tick(102);circle();tick(16);
-    check(P.y===16&&P.hp===100&&P.st.dodges===1&&counterReady(P),'timed Circle slips a Return jab in place');
+    check(P.y===16&&P.hp===P.maxHp&&P.st.dodges===1&&counterReady(P),'timed Circle slips a Return jab in place');
     fresh(38);
     pad.axes[0]=1;pad.buttons[1].pressed=true;padPoll(1/60);tick(2);
     pad.buttons[1].pressed=false;pad.axes[0]=.38;pad.axes[1]=-1;
@@ -1052,7 +1057,7 @@ function exercise() {
       if (defense==='parry') keys.KeyK=true;
       else tap('ShiftLeft');
       tick(10);
-      check(P.hp===100 && counterReady(P) && nextName(P)===(defense==='parry'?'Rising palm':'Rib counter'),
+      check(P.hp===P.maxHp && counterReady(P) && nextName(P)===(defense==='parry'?'Rising palm':'Rib counter'),
         defense+' opens counter');
       check(P.response?.kind===defense && Math.abs(P.y-16)<1, defense+' stays in range');
       if(defense==='parry'){
@@ -1184,7 +1189,7 @@ function exercise() {
           syncFighters(clock,1/hz);
         }
         const pair=o.response?.pair;
-        check(pair?.key===key && pair.seq===f.atkN && f.blocked && o.hp===100 && o.st.blocks===1,
+        check(pair?.key===key && pair.seq===f.atkN && f.blocked && o.hp===o.maxHp && o.st.blocks===1,
           label+' matches the blocked strike once');
         const tip=joint(m,techniques[key].tip);
         const gap=Math.min(...['handL','handR'].map(hand=>joint(r,hand).distanceTo(tip)));
@@ -1241,7 +1246,7 @@ function exercise() {
     A.x=18;A.y=P.y-15;
     impacts.push([P,A,STR[P.atk],0]);resolveDuel();
     syncFighters(clock,1/60);
-    check(P.whiff&&!A.response&&A.hp===100&&!strikeFit(models.P,P,models.A,A),
+    check(P.whiff&&!A.response&&A.hp===A.maxHp&&!strikeFit(models.P,P,models.A,A),
       'off-axis miss leaves defender untouched');
     fresh(24);
     startStrike(P,CHAIN[2]);
@@ -1660,19 +1665,19 @@ function exercise() {
       for(const d of [40,41,64,65,78,79,102,103,136,137]) {
         fresh(d);tap('KeyJ');tick(Math.ceil(.21*hz),1/hz);
         check(P.chainForm===(d<=40?'close':d<=64?'medium':'long') &&
-          A.hp===(d<=136?95:100),'entry boundary '+d+' at '+hz+' Hz');
+          A.hp===(d<=136?A.maxHp-5:A.maxHp),'entry boundary '+d+' at '+hz+' Hz');
       }
     }
     fresh(73,1);
     tap('KeyJ');tick(18);
-    check(A.st.blocks===1 && A.hp===100,'guard catches the flying kick');
+    check(A.st.blocks===1 && A.hp===A.maxHp,'guard catches the flying kick');
     fresh(73);
     nextStrike(A,'l');tick(10);P.ctl.dash=true;tick(14);
-    check(P.hp===100 && A.whiff && P.evd>0,'step dodges a committed flying kick');
+    check(P.hp===P.maxHp && A.whiff && P.evd>0,'step dodges a committed flying kick');
     fresh(32);
     A.z=78;A.onG=false;A.vz=0;
     tap('KeyJ');tick(17);
-    check(P.chainForm==='below' && P.whiff && A.hp===100,'a high jump clears the rising fist');
+    check(P.chainForm==='below' && P.whiff && A.hp===A.maxHp,'a high jump clears the rising fist');
   }
 
   // The flash confirms a parry, the afterimage marks the start of a dodge,
@@ -1753,14 +1758,14 @@ function exercise() {
             'each hit carries the opponent higher '+label);
           check(contacts[2][0]>55 && top>70,'attacker follows launch '+label);
         }else check(intermediate>25,'attacker springs away '+label);
-        check(form==='guard'?A.st.blocks===3 && A.hp===100:P.st.dmg===23,'guard and damage '+label);
+        check(form==='guard'?A.st.blocks===3 && A.hp===A.maxHp:P.st.dmg===23,'guard and damage '+label);
         tick(hz*2,1/hz);
         check(P.onG&&A.onG&&!A.juggled,'gravity and guard reset '+label);
       }
     }
     fresh(46,1);
     P.z=78;P.onG=false;tap('KeyJ');tick(15);
-    check(P.rebound && P.vz>0 && A.hp===100,'one blocked dive rebounds');
+    check(P.rebound && P.vz>0 && A.hp===A.maxHp,'one blocked dive rebounds');
     tick(95);
     check(P.onG && P.nAtk===1,'rebound alone never queues a move');
     fresh(95);
@@ -1774,7 +1779,7 @@ function exercise() {
       P.z=42;P.onG=false;
       nextStrike(A,'l');
       for(let n=0;n<40&&!A.hit;n++)tick(1);
-      check(P.juggled===1&&P.hp===95,'first hit launches '+action);
+      check(P.juggled===1&&P.hp===P.maxHp-5,'first hit launches '+action);
       A.ctl.punch=true;
       let acted=false;
       for(let n=0;n<100;n++){
@@ -1785,9 +1790,9 @@ function exercise() {
           acted=true
         }
         tick(1);
-        if(P.st.blocks||A.whiff||P.hp<95)break;
+        if(P.st.blocks||A.whiff||P.hp<P.maxHp-5)break;
       }
-      check(acted&&P.hp===95&&P.z>0,'aerial escape '+action+' '+[P.hp,P.z,A.cmbStep]);
+      check(acted&&P.hp===P.maxHp-5&&P.z>0,'aerial escape '+action+' '+[P.hp,P.z,A.cmbStep]);
       if(action==='parry')check(A.stun>0,'aerial parry interrupts');
       if(action==='guard')check(A.blocked&&!A.stun,'aerial guard stops relaunch');
       if(action==='dash')check(A.whiff,'air dash escapes the second hit')
@@ -1882,7 +1887,7 @@ function exercise() {
       check(P.response?.kind==='lean'&&P.stepDirX===0&&P.stepDirY===0,
         'neutral dodge reads incoming grunt with alternate lock '+locked);
       tick(13);
-      check(P.hp===100&&P.st.dodges===1&&counterReady(P),'counter off an untargeted swing '+locked);
+      check(P.hp===P.maxHp&&P.st.dodges===1&&counterReady(P),'counter off an untargeted swing '+locked);
     }
     fresh();
   }
@@ -2011,10 +2016,14 @@ function exercise() {
     start();
     introT = 0;
     tick(480);
-    check(P.hp < 100 && !A.nCast, 'sparring pressure on ' + diff);
+    check(P.hp < P.maxHp && !A.nCast, 'sparring pressure on ' + diff);
   }
   for (const [fn, expected] of [[startBoss,'boss'],[startHorde,'horde']]) {
     fn();
+    if(expected==='boss'){
+      check(boss.hp===750 && boss.hpLag===750 && boss.maxHp===750, 'Colossus starts with 750 HP');
+      check([P,...allies].every(f=>f.hp===150 && f.maxHp===150),'boss party starts at full fighter health');
+    }
     introT = 0;
     tick(10);
     drawHUD();
@@ -2025,6 +2034,12 @@ function exercise() {
     check(P.recharging, expected + ' supports charging');
     padKey('KeyC', false);
   }
+  check(P.hp===150, 'survival starts at full health');
+  spawnWave();hz.next=0;
+  check(foes.every(f=>f.hp===30 && f.maxHp===30),'survival grunts keep their health');
+  P.hp=139;for(const f of foes)f.hp=0;
+  hordeUpdate(1/60);
+  check(P.hp===150, 'wave recovery caps at fighter health');
   // Spell contacts. The left/right assignment and the update cadence
   // must not decide whether a physically overlapping spell reacts.
   function exchange(a,b,hz,d=240) {
@@ -2201,7 +2216,7 @@ function exercise() {
     if(kind==='charge')gAdd('water',0,0,60,1,P);
     gAdd(kind,0,0,60,1,own?A:P);
     const sm=gFeel(A,.1).sm;
-    return kind==='mud'?1-sm:100-A.hp;
+    return kind==='mud'?1-sm:A.maxHp-A.hp;
   }
   for(const [k,factor] of [['fire',.25],['charge',.5],['mud',.5]]){
     const other=exposure(k,false);

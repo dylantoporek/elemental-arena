@@ -61,7 +61,7 @@ function exercise(){
    check(boss.onG&&boss.z===0,'boss stays grounded')
   }
   check(near(boss.x,expected)&&near(boss.y,0),'wave '+hz+' '+blocked+' '+variant+' travel '+boss.x);
-  check(near(boss.hp,900-(crash?19:7)*(blocked?GUARD_FACTOR:1)*(variant==='weakened'?.5:1)),'wave damage '+boss.hp)
+  check(near(boss.hp,750-(crash?19:7)*(blocked?GUARD_FACTOR:1)*(variant==='weakened'?.5:1)),'wave damage '+boss.hp)
  }
  for(const hz of [30,60,120]){
   wave(hz);wave(hz,true,'',0);wave(hz,false,'charged',30);wave(hz,false,'weakened',12);
