@@ -1,9 +1,4 @@
-#ov .magic-choice{align-items:center;gap:.42cqw;margin-top:1cqw}
-.magic-choice span,.load-caption{font:600 11px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
-.magic-choice span{margin-right:.5cqw}
-#ov .magic-choice button{padding:0 .85cqw;min-height:32px;font-size:clamp(12px,1.1cqw,14px)}
-#ov #editLoadout{border-color:transparent;color:var(--acc);background:transparent}
-#ov #editLoadout:hover{text-decoration:underline}
+.load-caption{font:600 11px system-ui;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
 #loadout{
  --rim:#34484a;--sub:#afc4c4;--gold:#f5cb83;
  width:min(1080px,96vw);max-width:none;max-height:96dvh;padding:0;overflow:auto;

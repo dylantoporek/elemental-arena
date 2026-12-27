@@ -36,7 +36,7 @@ dd{margin:0;color:var(--mute)}
 ul{margin:0;padding-left:18px}li{margin-bottom:6px}
 li b{color:var(--ink)}
 section p{margin:6px 0 0;color:var(--mute)}
-svg{width:100%;max-width:300px;display:block;margin:0 auto}
+#cycle{width:100%;max-width:300px;display:block;margin:0 auto}
 .chip{display:inline-block;font-size:13px;font-weight:600;border-radius:99px;padding:1px 9px;color:#140c06}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin-top:10px}
 .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#1a140f}
@@ -62,7 +62,7 @@ header h1{font:600 16px Georgia,serif;letter-spacing:.06em}
 header p,.kicker{font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase}
 header p{display:flex;align-items:center;gap:17px}
 header button{font:inherit;color:var(--acc);letter-spacing:.1em;text-transform:uppercase;min-height:32px;padding:0 10px}
-.stage{border:1px solid var(--line);border-radius:4px;container-type:inline-size}
+.stage{width:100%;border:1px solid var(--line);border-radius:4px;container-type:inline-size}
 .stage:fullscreen{margin:auto;width:100vw;height:100vh;border:0}
 #ov{padding:0 5%;background:linear-gradient(90deg,#081013fc 0%,#081014ed 25%,#0912138c 49%,#08101400 73%);place-items:center start;text-align:left}
 #ovBody{width:min(440px,43cqw);padding:2cqw 0}
@@ -76,21 +76,37 @@ button{font:600 14px system-ui,sans-serif}
 #ov button{font-size:clamp(12px,1.25cqw,16px);min-height:clamp(31px,3.45cqw,43px);padding:0 1.4cqw;background:#0f1e21b0;border-color:#fff3cd45}
 #ov button.on{color:#f9cf84;border-color:#f9cf84;background:#eaca8315}
 #ov button:hover{border-color:#f9d796;color:#fff}
-#ov .extra button,#ov #diff button{min-height:26px;padding:0;background:transparent;font-size:clamp(12px,1.16cqw,15px);border:none;color:#c3c7bf}
-#ov #diff button.on,#ov .extra button:hover,#ov #diff button:hover{color:var(--acc);text-decoration:underline;text-underline-offset:5px}
-#ov .extra,#ov #diff{gap:2.1cqw}
 #ov button.go{background:var(--acc);color:#142022;padding:0 2cqw;border:0}
-#ov #go{width:min(31cqw,340px);text-align:left;margin:1.4cqw 0 .9cqw;min-height:4cqw;font-size:clamp(15px,1.6cqw,21px)}
 #ov button.go:hover{background:#ffe1a3}
+#ov [hidden]{display:none!important}
+#ov{overflow-y:auto;align-items:safe center}
 #ov .mp h3{display:none}
-#online{margin-top:.6cqw;color:var(--acc);font-size:14px}
+#home,#diff{max-width:405px}
+.mode-grid,.levels{display:grid;gap:clamp(6px,.76cqw,11px);grid-template-columns:1fr 1fr}
+#ov :is(.mode-grid,.levels) button{display:flex;align-items:center;gap:clamp(7px,.85cqw,13px);min-height:clamp(36px,4.45cqw,56px);padding:0 1.16cqw;text-align:left;background:linear-gradient(110deg,#172a2cde,#142323ac);border-color:#b1c9bb4a}
+#ov .mode-grid svg{width:clamp(16px,1.85cqw,22px);display:block;flex-shrink:0;stroke:var(--acc);stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#ov :is(.mode-grid,.levels) button:is(:hover,:focus-visible,.padf):enabled{color:#ffdfaa;border-color:var(--acc);background:linear-gradient(110deg,#694f2c99,#3f301f66)}
+#ov button:disabled{opacity:.48;cursor:default}
+.menu-tools{display:flex;gap:2cqw;align-items:baseline;margin-top:1cqw}
+#ov .menu-tools button,#ov #modeBack{color:var(--acc);padding:0 2px;border:none;background:none;min-height:32px;font-size:clamp(12px,1.2cqw,15px)}
+#ov .menu-tools button:hover,#ov #modeBack:hover{text-decoration:underline;text-underline-offset:4px}
+#online:after{content:"+";margin-left:.5em}
+#online[aria-expanded=true]:after{content:"−"}
+#ov #diff p{max-width:34ch;margin:0 0 1.8cqw}
+#ov .levels{grid-template-columns:1fr}
+#ov .levels button:after{content:"→";margin-left:auto;color:var(--acc)}
+#ov .levels button:before{content:"";width:5px;height:14px;transform:skew(-16deg);background:var(--acc);margin-right:15px}
+#ov [data-d=normal]:before{box-shadow:7px 0 var(--acc)}
+#ov [data-d=hard]:before{box-shadow:7px 0 var(--acc),14px 0 var(--acc)}
+#modeBack{margin-top:1.1cqw}
+#mp{font-size:clamp(12px,1.2cqw,15px)}
 summary{cursor:pointer}
 .mp{margin-top:.4cqw;padding-top:.5cqw}
 .help{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;font-size:13px;margin:18px 0;color:var(--mute)}
 .help b{color:var(--acc);margin-right:5px}
 section h2,#tune summary{font:normal 27px Georgia,serif}
-@container (max-width:850px){#ovBody{width:53cqw}#ov h2{font-size:5.2cqw;margin:6px 0 14px}#ov #go{margin:8px 0}#ov p{margin:6px 0}}
-@container (max-width:660px){#ovBody{width:94%}#ov{background:#081014bb}#ov h2{font-size:30px}#ov h2 br{display:none}.kicker{display:none}}
+@container (max-width:850px){#ovBody{width:53cqw}#ov h2{font-size:5.2cqw;margin:6px 0 14px}#ov p{margin:6px 0}}
+@container (max-width:660px){#ovBody{width:94%}#ov{background:#081014bb}#ov h2{font-size:30px}#ov h2 br{display:none}#home .kicker{display:none}}
 @media(max-width:660px){header p{display:none}.stage:has(#ov:not([hidden])){min-height:385px}}
 #bookFilters,.damage,#spells header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #bookFilters select{background:#102126;border:1px solid var(--line);color:var(--ink);padding:8px;font:inherit}
@@ -146,41 +162,53 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
   <div class="load-footer">
    <span id="loadTip"></span>
    <button id="loadCancel">Cancel</button>
-   <button id="loadSave" class="go">Save &amp; use bars</button>
+   <button id="loadSave" class="go">Save loadout</button>
   </div>
  </div>
 </dialog>
 <div id="ov">
  <div id="ovBody">
-  <div class="kicker">01 &nbsp; / &nbsp; Autumn court</div>
-  <h2>Elemental<br>Arena</h2>
-  <div class="row choices">
-   <button data-style="melee">Sparring</button><button data-style="mixed">Elemental</button><button data-style="practice">Practice</button>
+  <div id="home">
+   <div class="kicker">01 &nbsp; / &nbsp; Autumn court</div>
+   <h2>Elemental<br> Arena</h2>
+   <div id="modes" class="mode-grid" role="group" aria-label="Game modes">
+    <button data-style="mixed"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2C14 9 3 11 5 17a7.5 7.5 0 0 0 14-1q.7-4-3-8l-1 4q-3-3-2-10ZM10 21q-2-3 2-7 4 4 2 7"/></svg><span>Elemental</span></button>
+    <button data-style="melee"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11V7q0-3 4-2V4q2-2 4 0 2-2 4 1 4-1 4 2v8l-3 4v2H8v-2l-4-5ZM4 11h6l3 3M8 5v4m4-5v5m4-4v4M8 18h9"/></svg>Sparring</button>
+    <button id="hdgo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2q4 3 9 3-1 12-9 17Q4 17 3 5q5 0 9-3Zm0 5-3 4 3 5 3-5Z"/></svg>Survival</button>
+    <button id="bfgo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 4 5 4 4-2 4 2 5-4-2 9-2 5-5 4-5-4-2-5Zm4 8 3 1m7-1-3 1m-4 4h4"/></svg>Boss fight</button>
+    <button id="brgo"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 6 6 5 4-8 4 8 6-5-3 11H5ZM6 20h12"/></svg>Battle Royale</button>
+    <button data-style="practice"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/></svg>Practice</button>
+   </div>
+   <div class="menu-tools">
+    <button id="editLoadout">Edit loadout</button>
+    <button id="online" aria-controls="mp" aria-expanded="false">Play together</button>
+   </div>
+   <div id="mp" class="mp" hidden></div>
+   <p class="note" id="touch" hidden>This prototype needs a keyboard or controller.</p>
   </div>
-  <p id="hint">Your rival fights hand to hand. You can still cast spells.</p>
-  <div class="row" id="diff">
-   <button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button>
+  <div id="diff" hidden>
+   <div class="kicker">Duel &nbsp; / &nbsp; Choose difficulty</div>
+   <h2 id="duelTitle"></h2>
+   <p id="hint"></p>
+   <div class="levels" role="group" aria-label="Choose difficulty">
+    <button data-d="easy">Easy</button>
+    <button data-d="normal">Normal</button>
+    <button data-d="hard">Hard</button>
+   </div>
+   <button id="modeBack">← Back to modes</button>
   </div>
-  <div class="row magic-choice" role="group" aria-label="Magic controls">
-   <span>Magic</span><button data-magic="queue">Queue</button><button data-magic="bars">Bars</button>
-   <button id="editLoadout">Edit loadout →</button>
-  </div>
-  <button class="go" id="go">Fight ↵</button>
-  <div class="row extra"><button id="brgo">Battle Royale</button><button id="hdgo">Survival</button><button id="pkgo">Race</button><button id="bfgo">Boss fight</button></div>
-  <details id="online"><summary>Play together</summary><div id="mp" class="mp"></div></details>
-  <p class="note" id="touch" hidden>This prototype needs a keyboard.</p>
  </div>
 </div>
 </div>
 
 <p id="storageNote" role="status" hidden>Browser storage is unavailable. Your loadout will last until you reload.</p>
 <div class="help">
-<span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span id="castHelp"><b>1–5 + L</b> Cast</span><span><b>P</b> Pause</span>
+<span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span id="castHelp"><b>Arrows</b> Bar &nbsp; <b>1–5</b> Cast</span><span><b>P</b> Pause</span>
 </div>
 <div class="grid">
 <section class="wide" id="tune">
 <details><summary>Feel tuning</summary>
-<p>Adjust the timing, movement and camera during a match. Your browser saves these settings locally.</p>
+<p>Adjust movement, timing, camera and fighter outfits during a match. Your browser saves these settings locally.</p>
 <p><a style="color:#f6d18a" href="?combat=ce" id="switchMoves">Play the C + E fallback (offline)</a> · Switching reloads the game. Online and Battle Royale use close combat.</p>
 <p>Press <kbd>Y</kbd> during a fight to compare weighted and original impacts. Guard pushback stays on in both. In two-player rooms the host sets pause timing.</p>
 <div class="tune" id="tuneBody"></div>
@@ -189,7 +217,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </section>
 <section>
 <h2>Controls</h2>
-<p><b>Spell bars</b> are optional. Open Edit loadout to pick five spells for each D-pad direction. Hold R2 and tap □, △, ○, ✕ or L1 to cast. On keyboard, use arrow keys to switch bars and 1–5 to cast. Move with WASD. Hold guard with a slot to raise a wall of its first element. Choose Queue for the original controls below.</p>
+<p>Open <b>Edit loadout</b> to pick five spells for each D-pad direction. Hold R2 and tap □, △, ○, ✕ or L1 to cast. On keyboard, use arrow keys to switch bars and 1–5 to cast. Move with WASD. Hold guard with a slot to raise a wall of its first element.</p>
 <p>In a duel, tap the next strike on impact as the timing bar reaches green. A timed link shortens recovery and restores four stamina. Tap guard early in a wind-up to feint.</p>
 <dl>
 <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Move toward / away from your rival</dd>
@@ -199,16 +227,14 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. After a parry or close evade, tap light to counter to the ribs, then elbow and sweep.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 3.4 m.</dd>
 <dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
-<dt><kbd>K</kbd> + <kbd>L</kbd></dt><dd>Wall of your first queued element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
-<dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Queue up to three elements. A fourth replaces the oldest.</dd>
-<dt><kbd>L</kbd></dt><dd>Cast. During a clash, mash it.</dd>
-<dt><kbd>C</kbd></dt><dd>Tap to clear the queue. Hold while grounded to stand still and recover magic and stamina at twice the normal rate. Release to move.</dd>
+<dt><kbd>K</kbd> + <kbd>1–5</kbd></dt><dd>Raise a wall using the spell’s first element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
+<dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Cast from the active bar. Switch bars with the arrow keys.</dd>
+<dt><kbd>L</kbd></dt><dd>Tap repeatedly during a clash.</dd>
+<dt><kbd>C</kbd></dt><dd>Hold while grounded to stand still and recover magic and stamina at twice the normal rate. Release to move.</dd>
 <dt><kbd>V</kbd> / <kbd>R</kbd></dt><dd>Change practice drill or reset positions. Try Close cast to practice dodging Earth.</dd>
 <dt><kbd>M</kbd></dt><dd>Toggle duel sound.</dd>
 <dt><kbd>Q</kbd> <kbd>E</kbd> / drag</dt><dd>Look around when unlocked. In Survival, Boss and Battle Royale, Q and E switch locked targets.</dd>
 <dt><kbd>Tab</kbd></dt><dd>Lock on / release. Fights start locked on to the rival; released, the camera follows where you run and you face where you move.</dd>
-<dt><kbd>T</kbd></dt><dd>Race: back to your last checkpoint</dd>
-<dt><kbd>R</kbd></dt><dd>Race: restart the lap</dd>
 <dt><kbd>P</kbd> / <kbd>Esc</kbd></dt><dd>Pause. In a Battle Royale room, press twice to leave. The host closes the room for everyone.</dd>
 </dl>
 <h3>Controller (PS5 DualSense, Xbox and most others)</h3>
@@ -219,11 +245,11 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>✕ / ○</dt><dd>Jump / dodge</dd>
 <dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
 <dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick.</dd>
-<dt>D-pad ↑ → ← ↓, L1</dt><dd>Queue Fire, Water, Air, Earth; Lightning</dd>
-<dt>R2</dt><dd>Cast (mash during a clash)</dd>
-<dt>L2 / LT</dt><dd>Tap to clear the queue. Hold to recharge magic and stamina at 2× speed while stationary.</dd>
+<dt>D-pad</dt><dd>Select a spell bar.</dd>
+<dt>R2 + □, △, ○, ✕ or L1</dt><dd>Cast a spell. Hold R1 as well to raise a wall. Tap □ repeatedly during a clash.</dd>
+<dt>L2 / LT</dt><dd>Hold to recharge magic and stamina at 2× speed while stationary.</dd>
 <dt>R3</dt><dd>Lock on / release</dd>
-<dt>Touchpad / Create</dt><dd>Practice (locked) — cycle drills / reset. Race — last checkpoint / restart.</dd>
+<dt>Touchpad / Create</dt><dd>In Practice, cycle drills or reset positions while locked on.</dd>
 <dt>Options</dt><dd>Pause</dd>
 </dl>
 </section>
@@ -259,7 +285,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </section>
 <section class="wide">
 <h2>Spell book</h2>
-<p>Queue up to three elements in any order. Repeating one twice makes it dominant. Three matching elements summon a dragon for 50 magic. All other triples cost 60.</p>
+<p>Equip any spell in your loadout. Repeating one twice makes it dominant. Three matching elements summon a dragon for 50 magic. All other triples cost 60.</p>
 <p>Compare direct damage against one player. Volleys show their full total. Paired numbers below each card follow the same order, unguarded / guarded. Burns and terrain are extra. A timed vanish avoids the hit.</p>
 <p>Binding spells mark the ground at release, up to 12 m away. Jump, dodge or run clear before the ring fills. Holding guard reduces damage but still leaves you trapped. The nearest caught enemy takes full damage. Others in the circle take half.</p>
 <div id="bookFilters">
@@ -500,10 +526,6 @@ function setMagicMode(enabled){
  if(enabled!==bars.enabled){
   P.q=[];P.ctl.cast=false;P.ctl.quick=null;
   bars.enable(enabled)
- }
- for(const b of ovBody.querySelectorAll('[data-magic]')){
-  const on=enabled===(b.dataset.magic==='bars');
-  b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
  }
  document.getElementById('castHelp').innerHTML=enabled?'<b>Arrows</b> Bar &nbsp; <b>1–5</b> Cast':'<b>1–5 + L</b> Cast'
 }
@@ -835,11 +857,9 @@ function brVisible(f,e){
  return true
 }
 
-let mode='arena',solids=[],pkT=0,cYaw=0,cPitch=.3,drag=null;
-const BOUND={arena:AR,horde:AR,parkour:1500,boss:820,royale:brRadius};
-const course=new THREE.Group();course.visible=false;scene.add(course);
-const COURSE=[],ROUTE=[],pkS={cp:null,t:0,run:false,done:false,best:null,beam:null};let CPN=0;
-// a solid: box {x,y,w,d} | cyl {x,y,r} | ring {r0,r1}; top/bot are heights in px. mv = {ax,ay,az,sp,ph} oscillation, vent = launch speed
+let mode='arena',solids=[],cYaw=0,cPitch=.3,drag=null;
+const BOUND={arena:AR,horde:AR,boss:820,royale:brRadius};
+// a solid: box {x,y,w,d} | cyl {x,y,r} | ring {r0,r1}; top/bot are heights in px.
 function loc(s,x,y){const dx=x-s.x,dy=y-s.y;if(!s.rot)return[dx,dy];const c=Math.cos(s.rot),n=Math.sin(s.rot);return[dx*c+dy*n,-dx*n+dy*c]}
 function inFoot(s,x,y,m){if(s.k==='box'){const[lx,ly]=loc(s,x,y);return Math.abs(lx)<=s.w/2+m&&Math.abs(ly)<=s.d/2+m}const d=Math.hypot(x-s.x,y-s.y);return s.k==='cyl'?d<=s.r+m:d>=s.r0-m&&d<=s.r1+m}
 function supportAt(x,y,z){let g=0,b=null;for(const s of solids){if(s.top>z+STEP||s.top<=g)continue;if(inFoot(s,x,y,6)){g=s.top;b=s}}return[g,b]}
@@ -853,108 +873,6 @@ function pushOut(f){f.touch=null;for(const s of solids){if(s.br&&(f.wall?.up||f.
   if(s.k==='cyl'){if(d>=s.r+FR)continue;nx=dx/d;ny=dy/d;pen=s.r+FR-d}
   else{if(d<=s.r0-FR||d>=s.r1+FR)continue;const inn=d-(s.r0-FR),out=s.r1+FR-d;if(inn<out){nx=-dx/d;ny=-dy/d;pen=inn}else{nx=dx/d;ny=dy/d;pen=out}}}
  f.x+=nx*pen;f.y+=ny*pen;const vn=f.vx*nx+f.vy*ny;if(vn<0){f.vx-=vn*nx;f.vy-=vn*ny}if(s.wr||((inRoyale()||mode==='boss')&&!s.br))f.touch={s,nx,ny}}}
-function ventFX(f){burst(f.x,f.y,f.z+6,['#e9fff8','#7fe8d0'],26,260,-.5,0);shock(f.x,f.y,f.z+4,'#bff7ea',1.8,true,.35);for(let i=0;i<10;i++)puff({x:f.x*K+(Math.random()-.5),y:f.z*K+.3,z:f.y*K+(Math.random()-.5),vy:7+Math.random()*3,s0:.5,s1:1.6,life:.7,a:.5,c0:'#e9fff8',drag:2})}
-{
- const FWu=RW+1.2;
- const gr=new THREE.Mesh(new THREE.RingGeometry(FWu,47,96,1),toon('#5e4440'));gr.rotation.x=-Math.PI/2;gr.position.y=-.012;gr.receiveShadow=true;course.add(gr);
- const rockM=toon('#5a4048');
- for(let i=0;i<70;i++){const a=i/70*Math.PI*2+Math.random()*.05,r=46+Math.random()*1.5,z=1+Math.random()*1.8;const m=part(new THREE.DodecahedronGeometry(z),rockM,course,Math.cos(a)*r,z*.45,Math.sin(a)*r,.04);m.rotation.set(Math.random()*3,Math.random()*3,0)}
-}
-/* ================= race course =================
-   A lap of five raised straights around the arena: hurdles, gaps, wall-runs over drops, and a gauntlet, with
-   sentries beside the track firing elemental bolts. Fall off (or get knocked out) and you go back to the last
-   checkpoint. Everything here is built in track terms: segment i, distance s along it, sideways u (+ = outward). */
-const RACE={T:150,TW:260,seg:[],pads:[],start:null,sentries:[],bolts:[]};
-{
- const T=RACE.T,TW=RACE.TW,N=5,AP=900,L=2*AP*Math.tan(Math.PI/N),R=AP/Math.cos(Math.PI/N);
- const M={slab:toon('#6e5046'),slabTop:toon('#7e5c4c'),edge:toon('#4a3430'),hurdle:toon('#7a4e2e'),stripe:new THREE.MeshBasicMaterial({color:'#ffcf4a'}),
-  wall:toon('#4e4262'),rune:new THREE.MeshBasicMaterial({color:'#7ff6ff'}),pylon:toon('#8d6a50'),cp:toon('#9a8a7a'),cpTop:new THREE.MeshBasicMaterial({color:'#4ff0dd'}),
-  barrier:toon('#9b5a3c'),tower:toon('#6c5a66'),start:new THREE.MeshBasicMaterial({color:'#ffe08a'})};
- const V=[...Array(N)].map((_,i)=>{const a=Math.PI/2+(i+.5)*2*Math.PI/N;return[Math.cos(a)*R,Math.sin(a)*R]});
- for(let i=0;i<N;i++){const[a,b]=[V[i],V[(i+1)%N]],h=Math.atan2(b[1]-a[1],b[0]-a[0]),t=[Math.cos(h),Math.sin(h)];let n=[t[1],-t[0]];
-  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(n[0]*mx+n[1]*my<0)n=[-n[0],-n[1]];RACE.seg.push({a,h,t,n,L})}
- const at=(i,s,u)=>{const g=RACE.seg[i];return[g.a[0]+g.t[0]*s+g.n[0]*u,g.a[1]+g.t[1]*s+g.n[1]*u]};
- const solid=(s,mat,ol=.03)=>{const hh=(s.top-s.bot)*K;
-  const geo=s.k==='box'?new THREE.BoxGeometry(s.w*K,hh,s.d*K):new THREE.CylinderGeometry(s.r*K,s.r*K*(s.taper||1),hh,24);
-  s.m=part(geo,mat,course,s.x*K,(s.top+s.bot)/2*K,s.y*K,ol);if(s.rot)s.m.rotation.y=-s.rot;s.m.castShadow=s.m.receiveShadow=true;
-  s.x0=s.x;s.y0=s.y;s.top0=s.top;s.bot0=s.bot;s.dx=s.dy=s.dz=0;COURSE.push(s);return s};
- // a box spanning s0..s1 along segment i and u0..u1 across it
- const box=(i,s0,s1,u0,u1,bot,top,mat,extra)=>{const[x,y]=at(i,(s0+s1)/2,(u0+u1)/2);return solid(Object.assign({k:'box',x,y,w:s1-s0,d:u1-u0,rot:RACE.seg[i].h,bot,top},extra||{}),mat)};
- const deco=(geo,mat,i,s,u,hgt,ol=0)=>{const[x,y]=at(i,s,u);const m=part(geo,mat,course,x*K,hgt*K,y*K,ol);m.rotation.y=-RACE.seg[i].h;return m};
- const slab=(i,s0,s1)=>{box(i,s0,s1,-TW/2,TW/2,T-36,T,M.slab);deco(new THREE.BoxGeometry((s1-s0)*K,.03,(TW-24)*K),M.slabTop,i,(s0+s1)/2,0,T+.5);
-  for(let s=s0+60;s<s1-30;s+=280)for(const u of[-TW/2+30,TW/2-30])deco(new THREE.CylinderGeometry(.35,.5,(T-36)*K,8),M.pylon,i,s,u,(T-36)/2,.03)};
- const hurdle=(i,s,hgt,u0=-TW/2,u1=TW/2)=>{box(i,s-13,s+13,u0,u1,T,T+hgt,M.hurdle);deco(new THREE.BoxGeometry(26*K,.05,(u1-u0)*K),M.stripe,i,s,(u0+u1)/2,T+hgt+1)};
- const wall=(i,s0,s1,side,offset=TW/2)=>{const u0=side>0?offset:-offset-34,u1=u0+34;box(i,s0,s1,u0,u1,T-190,T+250,M.wall,{wr:true});
-  for(const hh of[T+30,T+150])deco(new THREE.BoxGeometry((s1-s0-40)*K,.12,(36)*K),M.rune,i,(s0+s1)/2,(u0+u1)/2,hh)};
- const sentry=(i,s,side,el)=>{const u=side*(TW/2+95),[x,y]=at(i,s,u);solid({k:'cyl',x,y,r:34,taper:1.25,bot:0,top:T+90},M.tower);
-  const g=new THREE.Group();g.position.set(x*K,(T+125)*K,y*K);course.add(g);
-  const eye=new THREE.Mesh(new THREE.OctahedronGeometry(.62),new THREE.MeshBasicMaterial({color:EL[el].c}));g.add(eye);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,8,30),toon('#3a2e38'));g.add(ring);
-  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:EL[el].c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5}));glow.scale.setScalar(2.4);g.add(glow);
-  RACE.sentries.push({x,y,h:T+125,el,g,eye,ring,glow,cd:1+RACE.sentries.length*.37,charge:0})};
- const pad=(i,cp)=>{const[x,y]=V[i],s=solid({k:'cyl',x,y,r:165,bot:T-36,top:T,cp},M.cp);
-  const top=new THREE.Mesh(new THREE.CylinderGeometry(165*K*.84,165*K*.84,.04,32),cp?M.cpTop:M.start);top.position.y=(T-s.bot)*K/2+.02;s.m.add(top);
-  deco(new THREE.CylinderGeometry(.6,.9,(T-36)*K,10),M.pylon,i,0,0,(T-36)/2,.03);RACE.pads.push(s);return s};
- // corners: the start/finish pad, then four checkpoints
- RACE.start=pad(0,0);for(let i=1;i<N;i++)pad(i,i);CPN=N-1;
- {const[x,y]=V[0],g=RACE.seg[0];for(const sd of[-1,1]){const px=x+g.n[0]*sd*150,py=y+g.n[1]*sd*150;part(new THREE.CylinderGeometry(.22,.26,5.4,8),M.edge,course,px*K,(T+80)*K,py*K,.03)}
-  const bar=part(new THREE.BoxGeometry(.3,.5,300*K),M.start,course,x*K,(T+160)*K,y*K,.03);bar.rotation.y=-g.h}
- // 0: warm-up hurdles
- slab(0,0,L);hurdle(0,330,40);hurdle(0,560,50);hurdle(0,790,40);hurdle(0,1000,46);hurdle(0,1046,46);
- // 1: gaps, with a fire sentry outside
- slab(1,0,300);slab(1,380,640);slab(1,730,960);slab(1,1060,L);sentry(1,700,1,'fire');
- // 2: a wall-run over a long drop on the outside, then hurdles under a water sentry
- slab(2,0,330);wall(2,290,890,1);slab(2,850,L);hurdle(2,1000,44);hurdle(2,1150,44);sentry(2,1070,-1,'water');
- // 3: inset the two walls so a diagonal wall jump reaches the second run.
- slab(3,0,260);wall(3,220,760,-1,57);wall(3,490,1120,1,57);slab(3,1080,L);sentry(3,1180,-1,'lightning');
- // 4: the gauntlet: staggered barriers and hurdles with sentries on both sides
- slab(4,0,L);box(4,280,320,-TW/2,0,T,T+110,M.barrier);box(4,520,560,0,TW/2,T,T+110,M.barrier);box(4,760,800,-TW/2,0,T,T+110,M.barrier);hurdle(4,980,46);
- sentry(4,420,1,'air');sentry(4,860,-1,'earth');
-}
-const BOLT={fire:{v:560,r:16,dmg:8,kb:300,stun:.2},water:{v:470,r:26,dmg:4,kb:560,stun:.15},lightning:{v:950,r:12,dmg:6,kb:180,stun:.45},air:{v:620,r:34,dmg:2,kb:480,stun:.1},earth:{v:390,r:30,dmg:10,kb:380,stun:.35}};
-const boltGeo=new THREE.SphereGeometry(1,16,12);
-function sentryUpdate(dt){
- const live=state==='play'&&!pkS.done&&P.hp>0&&P.z>RACE.T-120;
- for(const S of RACE.sentries){
-  const dx=P.x-S.x,dy=P.y-S.y,dz=P.z+30-S.h,d=Math.hypot(dx,dy);
-  S.g.rotation.y=Math.atan2(dx,dy);S.ring.rotation.x=Math.PI/2+Math.sin(pkT*2)*.2;S.eye.rotation.y+=dt*(1+S.charge*8);
-  S.cd-=dt;
-  if(S.charge>0){S.charge+=dt/.75;if(S.charge>=1){S.charge=0;S.cd=2.1+Math.random()*.9;fireBolt(S)}}
-  else if(live&&S.cd<=0&&d<900&&d>120)S.charge=.001;
-  const k=S.charge;S.eye.scale.setScalar(1+k*.6);S.glow.material.opacity=.45+k*.55+Math.sin(pkT*30)*k*.2;S.glow.scale.setScalar(2.4+k*3);
-  if(k>.05&&Math.random()<.5)burst(S.x,S.y,S.h,[EL[S.el].c],1,60,0,0);
- }
- for(const b of RACE.bolts){b.t+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.h+=b.vh*dt;b.m.position.set(b.x*K,b.h*K,b.y*K);b.m.scale.setScalar(b.r*K*(1+Math.sin(b.t*30)*.1));
-  if(Math.random()<.8)puff({x:b.x*K,y:b.h*K,z:b.y*K,vy:.2,s0:b.r*K*1.4,s1:b.r*K*.4,life:.35,a:.7,c0:EL[b.el].c,drag:4});
-  const hx=P.x-b.x,hy=P.y-b.y,hz=P.z+30-b.h;
-  if(wallVsBolt(b)){b.dead=true}
-  else if(Math.hypot(hx,hy)<b.r+FR&&Math.abs(hz)<b.r+30&&P.hp>0){b.dead=true;boltHit(b)}
-  else if(b.t>2.6||b.h<0||COURSE.some(s=>s!==b.src&&b.h<s.top&&b.h>s.bot&&inFoot(s,b.x,b.y,0))){b.dead=true;burst(b.x,b.y,b.h,[EL[b.el].c,'#ffffff'],14,180)}
-  if(b.dead)course.remove(b.m)}
- RACE.bolts=RACE.bolts.filter(b=>!b.dead);
-}
-function fireBolt(S){
- const B=BOLT[S.el];
- // lead the runner a little: aim where they'll be when the bolt gets there
- let tx=P.x,ty=P.y,tz=P.z+30;for(let i=0;i<3;i++){const tt=Math.hypot(tx-S.x,ty-S.y,tz-S.h)/B.v;tx=P.x+P.vx*tt*.8;ty=P.y+P.vy*tt*.8;tz=P.z+30+(P.onG?0:P.vz*tt*.4)}
- const dx=tx-S.x,dy=ty-S.y,dh=tz-S.h,l=Math.hypot(dx,dy,dh)||1;
- const m=new THREE.Mesh(boltGeo,new THREE.MeshBasicMaterial({color:EL[S.el].c}));course.add(m);
- const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:EL[S.el].c,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.85}));g.scale.setScalar(3.2);m.add(g);
- RACE.bolts.push({x:S.x,y:S.y,h:S.h,vx:dx/l*B.v,vy:dy/l*B.v,vh:dh/l*B.v,r:B.r,el:S.el,t:0,m,src:COURSE.find(s=>s.k==='cyl'&&s.x===S.x&&s.y===S.y)});
- shock(S.x,S.y,S.h,EL[S.el].c,1.4,false,.25);
-}
-function boltHit(b){
- if(P.blinkT>0||spellParry(P))return;
- const B=BOLT[b.el],l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l,blk=P.guard&&Math.cos(Math.atan2(-uy,-ux)-P.face)>.2;
- burst(P.x,P.y,P.z+30,[EL[b.el].c,'#ffffff'],26,260);shock(P.x,P.y,P.z+30,EL[b.el].c,blk?1.4:2.2,false,.3);
- if(blk){txt(P.x,P.y,P.z+BODY+30,'Blocked!','#bff7ea',true);dmgF(P,B.dmg*.15,null,true);spellGuard(P,B.dmg,ux,uy);return}
- pkS.hits++;
- // on a wall a hit doesn't throw you off: it burns a chunk of your magic, so a second one might
- if(P.wall){dmgF(P,B.dmg);P.mana=Math.max(0,P.mana-30);txt(P.x,P.y,P.z+BODY+30,'-30 magic','#7ab4ff',true);impact(.25);return}
- P.wall=null;P.wrCd=.4;dmgF(P,B.dmg);P.vx+=ux*B.kb;P.vy+=uy*B.kb;if(B.kb>350)P.vz=Math.max(P.vz,200),P.onG=false;P.stun=Math.max(P.stun,B.stun);impact(.35);
- if(P.hp<=0){txt(P.x,P.y,P.z+BODY+40,'Knocked out!','#ff9a8a',true);pkS.fallT=.6}
-}
-
 /* ================= boss grove: a big forest clearing with climbable trees ================= */
 const GROVE=[],GTREES=[],GB={},grove=new THREE.Group();grove.visible=false;scene.add(grove);
 {const _mr=Math.random;{let sd=20251222;Math.random=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -980,7 +898,7 @@ const GROVE=[],GTREES=[],GB={},grove=new THREE.Group();grove.visible=false;scene
  // a boulder you can climb onto
  function rock(x,y,r,top){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),rockM);m.scale.set(r*K*1.05,top*K*.62,r*K*1.05);m.position.set(x*K,top*K*.42,y*K);m.rotation.y=Math.random()*3;m.castShadow=true;m.receiveShadow=true;grove.add(m);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(r*K*.86,r*K*.95,8*K,9),rockTop);cap.position.set(x*K,(top-4)*K,y*K);grove.add(cap);add({k:'cyl',x,y,r,top,bot:0})}
- // a rock ridge: run up its face (it takes magic, like the race walls)
+ // a rock ridge: run up its face (it takes magic, like climbing trees)
  function ridge(x,y,w,rot,top){const m=new THREE.Mesh(new THREE.BoxGeometry(w*K,top*K,46*K),rockM);m.position.set(x*K,top/2*K,y*K);m.rotation.y=-rot;m.castShadow=true;m.receiveShadow=true;grove.add(m);
   const moss=new THREE.Mesh(new THREE.BoxGeometry(w*K*1.01,10*K,48*K),mossM);moss.position.set(x*K,(top-5)*K,y*K);moss.rotation.y=-rot;grove.add(moss);
   for(const sd of[-1,1]){const st=new THREE.Mesh(new THREE.BoxGeometry(w*K*.9,4*K,1*K),new THREE.MeshBasicMaterial({color:'#9ff8ff',transparent:true,opacity:.35}));st.position.set((x-Math.sin(rot)*sd*23.6)*K,top*.55*K,(y+Math.cos(rot)*sd*23.6)*K);st.rotation.y=-rot;grove.add(st)}
@@ -999,77 +917,35 @@ function groveFade(dt){const cx=cam.position.x/K,cy=cam.position.z/K,dx=P.x-cx,d
  for(const T of GTREES){const u=clamp(((T.x-cx)*dx+(T.y-cy)*dy)/L2,0,1),ex=cx+dx*u-T.x,ey=cy+dy*u-T.y,hit=u>0&&u<.97&&Math.hypot(ex,ey)<T.r+70;
   const perched=P.z>T.top-65&&Math.hypot(P.x-T.x,P.y-T.y)<140;
   const o=(hit||perched) ? .18 : 1;if(Math.abs(T.o-o)<.01)continue;T.o+=(o-T.o)*Math.min(1,dt*10);for(const m of T.mats){m.opacity=T.o;m.depthWrite=T.o>.9}}}
-function startParkour(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='parkour';groundForMode();solids=COURSE;course.visible=true;state='play';ov.hidden=true;introT=0;
- for(const b of RACE.bolts)course.remove(b.m);RACE.bolts=[];RACE.sentries.forEach((S,i)=>{S.cd=1.5+i*.37;S.charge=0});
- Object.assign(pkS,{cp:RACE.start,t:0,run:false,done:false,falls:0,hits:0,fallT:0});
- toCheckpoint(true);P.mana=100;pkT=0;camHold=0;
- bigTxt('Race','#ffe08a',1.2);netStarted();
-}
-function toCheckpoint(quiet){const c=pkS.cp;if(!c)return;const g=RACE.seg[c.cp%RACE.seg.length];
- P.x=c.x+g.t[0]*40;P.y=c.y+g.t[1]*40;P.z=c.top;P.vx=P.vy=P.vz=0;P.onG=true;P.plat=c;P.hp=100;P.hpLag=100;P.stun=P.burn=P.floorBurn=0;P.wall=null;P.mana=100;
- P.face=g.h;P.yaw=Math.atan2(Math.cos(g.h),Math.sin(g.h));cYaw=Math.atan2(-g.t[0],-g.t[1]);cPitch=.3;camInit=true;pkS.fallT=0;
- if(!quiet)shock(P.x,P.y,P.z+2,'#4ff0dd',1.6,true,.3)}
-function pkUpdate(dt){
- if(!pkS.run&&!pkS.done&&(Math.hypot(P.vx,P.vy)>20||!P.onG))pkS.run=true;
- if(pkS.run&&!pkS.done)pkS.t+=dt;
- sentryUpdate(dt);
- // fell off the track, or knocked out: back to the last checkpoint
- if(pkS.fallT>0){pkS.fallT-=dt;if(pkS.fallT<=0)toCheckpoint()}
- else if(P.hp<=0||P.z<RACE.T-170||(P.onG&&P.z<RACE.T-40)){pkS.falls++;pkS.fallT=.45;txt(P.x,P.y,P.z+BODY+30,'Fell!','#ffffff',true)}
- const s=P.onG&&P.plat;
- if(s&&s.cp&&s.cp===pkS.cp.cp+1){pkS.cp=s;txt(s.x,s.y,s.top+BODY+30,'Checkpoint '+s.cp+'/'+CPN,'#4ff0dd',true);shock(s.x,s.y,s.top+2,'#4ff0dd',2.4,true,.4)}
- if(s===RACE.start&&pkS.cp.cp===CPN&&!pkS.done){pkS.done=true;pkS.best=pkS.best==null?pkS.t:Math.min(pkS.best,pkS.t);bigTxt('Finish!','#ffe08a',2.2);burst(s.x,s.y,s.top+40,['#ffe08a','#ffffff','#4ff0dd'],80,360);shock(s.x,s.y,s.top+2,'#ffe08a',4,true,.6)}
-}
-// wall-running: jump into a marked wall while moving and you run along it. It burns magic the whole time, and much
-// faster if you stop pushing forward, so you can't hang there. Jump to kick off; out of magic and you drop.
-function wallRun(f,I,dt){
- if(f.onG){f.wall=null;return}
- const c=f.touch;
- if(f.wall&&(!c||c.s!==f.wall.s)){f.wall=null;f.wrCd=.15}
- if(!f.wall){
-  if(!(c&&c.s.wr&&f.stun<=0&&f.mana>4&&(f.wrCd<=0||c.s!==f.lastWall)))return;
-  if(c.s.climb){if(-(I.mx*c.nx+I.my*c.ny)<.55)return;
-   f.wall={s:c.s,nx:c.nx,ny:c.ny,up:true,dir:1};f.lastWall=c.s;f.vz=Math.max(f.vz,180);f.flip=-1;f.airDash=true;
-   burst(f.x-c.nx*FR,f.y-c.ny*FR,f.z+20,['#7ff6ff','#ffffff'],14,160);return}
-  const tx=-c.ny,ty=c.nx,al=f.vx*tx+f.vy*ty;if(Math.abs(al)<110)return;
-  f.wall={s:c.s,nx:c.nx,ny:c.ny,dir:Math.sign(al)};f.lastWall=c.s;f.vz=clamp(f.vz,60,170);f.flip=-1;f.airDash=true;f.wallN=(f.wallN||0)+1;
-  burst(f.x-c.nx*FR,f.y-c.ny*FR,f.z+20,['#7ff6ff','#ffffff'],14,160);shock(f.x-c.nx*FR,f.y-c.ny*FR,f.z+28,'#7ff6ff',1.2,false,.22)}
- if(f.wall.up){const w=f.wall,s=w.s,dx=f.x-s.x,dy=f.y-s.y,d=Math.hypot(dx,dy)||1;w.nx=dx/d;w.ny=dy/d;
-  const pin=-(I.mx*w.nx+I.my*w.ny),go=pin>.3,tin=-I.mx*w.ny+I.my*w.nx;
-  // held against the trunk; left/right input slowly circles it
-  const ang=Math.atan2(w.ny,w.nx)+tin*dt*1.3;w.nx=Math.cos(ang);w.ny=Math.sin(ang);f.x=s.x+w.nx*(s.r+FR-2);f.y=s.y+w.ny*(s.r+FR-2);
-  f.vx=-w.nx*40;f.vy=-w.ny*40;f.face=Math.atan2(-w.ny,-w.nx);
-  const tv=go?300:-70;f.vz+=(tv-f.vz)*Math.min(1,dt*8);f.vz+=GRAV*dt; // the update applies gravity afterwards
-  f.mana-=dt*(go?22:65);
-  if(Math.random()<.6)parts.push({x:f.x-w.nx*FR,y:f.y-w.ny*FR,h:f.z+Math.random()*20,vx:0,vy:0,vh:-60,t:.35,m:.35,c:C3(Math.random()<.5?'#c9a27e':'#ffffff'),g:0});
-  if(f.z+BODY*.35>=s.top){f.wall=null;f.wrCd=.3;f.vz=380;f.vx=-w.nx*130;f.vy=-w.ny*130} // over the top: hop onto it
-  else if(f.mana<=0){f.mana=0;f.wall=null;f.wrCd=.6;f.vx+=w.nx*90;f.vy+=w.ny*90;txt(f.x,f.y,f.z+BODY+30,'Out of magic!','#7ab4ff',true)}
-  return}
- const w=f.wall,tx=-w.ny*w.dir,ty=w.nx*w.dir,push=I.mx*tx+I.my*ty;let al=f.vx*tx+f.vy*ty;
- const tgt=push>.3?340:0;al+=(tgt-al)*Math.min(1,dt*(tgt>0?6:2.5));
- f.vx=tx*al-w.nx*60;f.vy=ty*al-w.ny*60;f.face=Math.atan2(ty,tx);
- const run=al>150,g=run?.09:.6;f.vz+=GRAV*dt*(1-g);if(f.vz<(run?-90:-260))f.vz=run?-90:-260; // the update applies full gravity afterwards
- f.mana-=dt*(run?20:65);
- if(Math.random()<.6)parts.push({x:f.x-w.nx*FR,y:f.y-w.ny*FR,h:f.z+6+Math.random()*20,vx:-tx*60,vy:-ty*60,vh:40,t:.35,m:.35,c:C3(Math.random()<.5?'#7ff6ff':'#ffffff'),g:0});
- if(f.mana<=0){f.mana=0;f.wall=null;f.wrCd=.6;f.vx+=w.nx*90;f.vy+=w.ny*90;txt(f.x,f.y,f.z+BODY+30,'Out of magic!','#7ab4ff',true)}
-}
 const fmtT=t=>{const m=Math.floor(t/60),s=t-m*60;return(m?m+':':'')+(m&&s<10?'0':'')+s.toFixed(1)};
-function drawPK(){
- drawYou();
- outText('RACE',W-30,34,30,'#ffe08a','right',5);
- outText(`Checkpoint ${pkS.cp?pkS.cp.cp:0}/${CPN}`,W-30,62,22,'#4ff0dd','right',4);
- outText(`Falls ${pkS.falls||0} · Hits ${pkS.hits||0}`,W-30,86,20,'#e8dcc6','right',4);
- outText(fmtT(pkS.t),W/2,52,40,pkS.done?'#ffe08a':'#ffffff','center',6);
- if(pkS.best!=null)outText('Best '+fmtT(pkS.best),W/2,78,20,'#e8dcc6','center',4);
- if(pkS.done)outText('Press R to race again',W/2,H-62,24,'#ffffff','center',5);
-}
 stage.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))return;if((mode!=='arena'||!lockOn)&&state==='play'){drag={x:e.clientX,y:e.clientY};try{stage.setPointerCapture(e.pointerId)}catch(_){}}});
 stage.addEventListener('pointermove',e=>{if(!drag)return;cYaw-=(e.clientX-drag.x)*.008;cPitch=clamp(cPitch+(e.clientY-drag.y)*.006,.05,1.2);drag.x=e.clientX;drag.y=e.clientY});
 addEventListener('pointerup',()=>drag=null);
 
 /* ----- fighter rig ----- */
+// Combine rigid details on the same bone. Preserve the original positions,
+// normals, toon colors and shadows. Moving ribbons stay on their own pivots.
+function batchTrim(group,material){
+ const pieces=group.children.filter(m=>m.isMesh);
+ if(pieces.length<2)return;
+ const positions=[],normals=[],colors=[],indices=[];
+ for(const mesh of pieces){
+  mesh.updateMatrix();
+  const geo=mesh.geometry.applyMatrix4(mesh.matrix),offset=positions.length/3;
+  positions.push(...geo.attributes.position.array);
+  normals.push(...geo.attributes.normal.array);
+  for(let i=0;i<geo.attributes.position.count;i++)mesh.material.color.toArray(colors,colors.length);
+  for(const i of geo.index.array)indices.push(offset+i);
+  group.remove(mesh)
+ }
+ const geo=new THREE.BufferGeometry();
+ for(const [name,data] of [['position',positions],['normal',normals],['color',colors]])
+  geo.setAttribute(name,new THREE.Float32BufferAttribute(data,3));
+ geo.setIndex(indices);
+ const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;group.add(mesh)
+}
 function courtKit(bones,inner,o){
+ const trim=toon('#ffffff',{vertexColors:true});
  const cloth=toon(o.gi2),sash=toon(o.band),coat=toon(o.gi),hair=toon(o.hair),bronze=toon('#b67935');
  const sphere=(root,material,x,y,z,w,h,d)=>{
   const mesh=part(new THREE.SphereGeometry(1,12,9),material,root,x,y,z,0);
@@ -1114,7 +990,9 @@ function courtKit(bones,inner,o){
   for(let i=0;i<3;i++)band(fore,i===0?bronze:sash,.113+i*.046,.069-.004*i,.015);
   band(shin,cloth,len*.7,.074,.19);
   for(let i=0;i<3;i++)band(shin,i===0?bronze:coat,len*.53+i*.064,.081-.006*i,.017);
+  for(const group of [arm,fore,shin])batchTrim(group,trim)
  }
+ for(const group of [inner,neck,spine])batchTrim(group,trim);
  return [-1,1].map(side=>{
   const tail=new THREE.Group();tail.position.set(side*.042,-.09,-.125);neck.add(tail);
   part(new THREE.BoxGeometry(.058,.008,side<0?.45:.3),side<0?coat:sash,tail,0,0,side<0?-.225:-.15,0);
@@ -1531,6 +1409,15 @@ function bruteKit(M,o,bones){
 let HUNCH=.45;
 function rigShape(M){if(!M.shape)return;for(const [b,s] of M.shape)b.scale.setScalar(s);for(const [b,a] of M.hunch)rigTurn(b,KX,a)}
 const wardrobe=createNationWardrobe();
+let nationLooks=false,nationsRequested=false;
+function setNationLooks(enabled){
+ if(nationLooks!==!!enabled)clearIdleEchoes();
+ nationLooks=!!enabled;
+ if(nationLooks&&!nationsRequested&&THREE.GLTFLoader&&THREE.SkeletonUtils){
+  nationsRequested=true;
+  wardrobe.load()
+ }
+}
 // Roles are absolute, whereas P is always this browser's fighter.
 function fighterNation(f){
  if(inRoyale())return f.brBot?null:f.nation;
@@ -1543,7 +1430,6 @@ function fighterNation(f){
 function rigLoad(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
  new THREE.GLTFLoader().load('assets/fighter.glb',g=>{try{RIG={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a]))};rigSwapAll()}catch(e){console.warn('rigged fighters failed; keeping the simple ones',e);RIG=null}},undefined,e=>console.warn('fighter model failed to load; keeping the simple fighters',e));
- wardrobe.load();
 }
 const PAL={P:{gi:'#137773',gi2:'#192e39',hair:'#152632',band:'#e7b560',skin:'#ac6845',eye:'#56d1cb',glow:'#4ff0dd'},A:{gi:'#af3c20',gi2:'#37242a',hair:'#4a2530',band:'#efe0b4',skin:'#d08a5f',eye:'#e99245',glow:'#ff5c7a'}};
 const models={P:makeFighter(PAL.P),A:makeFighter(PAL.A)};
@@ -1558,7 +1444,7 @@ const GA=ATK.push({dur:.73,hitAt:.45,dmg:5,kb:150,range:62,stun:.32,lunge:80,man
 const BA=ATK.push({dur:1.0,hitAt:.6,dmg:18,kb:520,launch:320,range:96,stun:.7,lunge:110,mana:0,big:true,arc:.35})-1; // the boss's ground-shaking slam
 const team=f=>f.team!=null?f.team:f===P?0:1;
 const multi=()=>mode==='horde'||mode==='boss'||inRoyale();
-function FIGHTERS(){if(inRoyale())return BR.players.filter(f=>f.hp>0);const pa=partner()&&A.hp>0&&mode!=='arena'?[A]:[];return mode==='parkour'?[P,...pa]:mode==='boss'?[P,...pa,...allies.filter(a=>a.hp>0),...(boss&&boss.hp>0?[boss]:[])]:mode==='horde'?[P,...pa,...foes.filter(f=>f.hp>0)]:mode==='arena'?[P,A]:[P]}
+function FIGHTERS(){if(inRoyale())return BR.players.filter(f=>f.hp>0);const pa=partner()&&A.hp>0&&mode!=='arena'?[A]:[];return mode==='boss'?[P,...pa,...allies.filter(a=>a.hp>0),...(boss&&boss.hp>0?[boss]:[])]:mode==='horde'?[P,...pa,...foes.filter(f=>f.hp>0)]:mode==='arena'?[P,A]:[P]}
 function spawnWave(){
  hz.wave++;const n=Math.min(2+hz.wave,6);foes.forEach(f=>f.M.root.visible=false);foes=[];
  for(let i=0;i<n;i++){const a=Math.atan2(-P.y,-P.x)+(i-(n-1)/2)*.6,r=AR-45,e=ORDER[(hz.wave+i)%5];
@@ -1609,7 +1495,7 @@ const ALLY_MODELS=ALLY_PAL.map(o=>{const M=makeFighter(o);M.root.visible=false;r
 const BOSS_PAL={body:'brute',bulk:1.3,hood:'#231a2c',skin:'#7d6a86',leather:'#2f2433',gi:'#2a2230',gi2:'#1a141e',hair:'#0e0b10',band:'#ffd04a',eye:'#ffcf3a',glow:'#ffd04a'};
 let BOSS_MODEL=(()=>{const M=makeFighter(BOSS_PAL);M.root.visible=false;M.root.scale.setScalar(2.1);return M})();
 function startBoss(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='boss';groundForMode();solids=GROVE;course.visible=false;grove.visible=true;ARENA_OBJS.forEach(o=>o.visible=false);
+ if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='boss';groundForMode();solids=GROVE;grove.visible=true;ARENA_OBJS.forEach(o=>o.visible=false);
  state='play';ov.hidden=true;introT=0;
  P.x=0;P.y=320;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.36;camInit=true;camHold=0;
  allies=ALLY_MODELS.map((M,i)=>{const f=mk(['Ren','Sora'][i],ALLY_PAL[i].gi,i?130:-130,350);
@@ -1621,7 +1507,7 @@ function startBoss(){
  bigTxt('Boss fight','#ffe08a',1.4);netStarted();
 }
 function bossThink(B,dt){
- const ai=B.ai,I=B.ctl;I.mx=I.my=0;
+ const ai=B.ai,I=B.ctl;I.mx=I.my=0;I.guard=false;
  ai.t-=dt;ai.cast-=dt;ai.slamCd-=dt;ai.tgT-=dt;B.mana=100; // its magic never runs dry
  const live=[P,...(partner()?[A]:[]),...allies].filter(f=>f.hp>0);if(!live.length)return;
  // it goes after whoever hurt it lately, otherwise whoever is closest, and re-picks every few seconds
@@ -1629,7 +1515,13 @@ function bossThink(B,dt){
   const near=live.reduce((a,b)=>Math.hypot(a.x-B.x,a.y-B.y)<=Math.hypot(b.x-B.x,b.y-B.y)?a:b);
   ai.tg=B.aggro&&B.aggro.hp>0&&Math.random()<.6?B.aggro:near;B.aggro=null}
  if(!ai.rage&&B.hp<B.maxHp*.5){ai.rage=true;B.spdK=.95;bigTxt('Enraged!','#ff5c5c',1.4);shock(B.x,B.y,B.z+50,'#ff5c5c',5,false,.5);impact(1)}
+ // Only a completed slam gives the Colossus time to plant its feet.
+ if(B.stun>0)ai.brace=0;
  if(B.stun>0||B.atk>=0||B.cast>0)return;
+ if(ai.brace>0){
+  ai.brace=Math.max(0,ai.brace-dt);
+  if(B.onG){B.vx=B.vy=0;I.guard=true;return}
+ }
  const T=ai.tg,dx=T.x-B.x,dy=T.y-B.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;
  const crowd=live.filter(f=>Math.hypot(f.x-B.x,f.y-B.y)<180&&Math.abs(f.z-B.z)<100).length,high=T.z-B.z>70;
  if(ai.cast<=0){let e=null;
@@ -1709,7 +1601,7 @@ function drawBoss(){
  for(const [i,a] of allies.entries()){if(a.hp<=0)continue;const s=toScreen(a.x,a.y,a.z+BODY+24);if(!s.ok)continue;hc.fillStyle=ALLY_PAL[i].glow;hc.strokeStyle='#140a0b';hc.lineWidth=3;hc.beginPath();hc.moveTo(s.x-7,s.y-10);hc.lineTo(s.x+7,s.y-10);hc.lineTo(s.x,s.y);hc.closePath();hc.stroke();hc.fill()}
  if(B.hp>0&&B.atk===BA&&B.atkT<ATK[BA].hitAt){const s=toScreen(B.x,B.y,B.z+B.tall+40);if(s.ok)outText('!',s.x,s.y-34,44,'#ff5c5c','center',6)}
  {const o=toScreen(B.x,B.y,B.z+B.tall+30);if(o.ok&&B.hp>0){const bw=130,bx=o.x-bw/2,by=o.y;
-  outText(B.name+(B.ai.rage?' · Enraged':''),o.x,by-6,16,B.ai.rage?'#ff6a6a':'#ffe08a','center',4);
+  outText(B.name+(B.ai.rage?' · Enraged':'')+(B.guard?' · Braced':''),o.x,by-6,16,B.ai.rage?'#ff6a6a':'#ffe08a','center',4);
   hc.fillStyle='#140a0bdd';hc.fillRect(bx-2,by-2,bw+4,12);hc.fillStyle='#ffd1a8';hc.fillRect(bx,by,bw*Math.max(0,B.hpLag)/B.maxHp,8);hc.fillStyle='#d8344f';hc.fillRect(bx,by,bw*Math.max(0,B.hp)/B.maxHp,8);
   hc.fillStyle='#140a0b';hc.fillRect(bx+bw/2-1,by,2,8)}}
 }
@@ -1727,7 +1619,7 @@ function toggleLock(){
  else{tgt=null;const t=pickTarget();if(t){lockOn=true;tgt=t}}
 }
 function startHorde(){
- if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='horde';groundForMode();ARENA_OBJS.forEach(o=>{if(o.userData.courtTree)o.visible=false});solids=[];course.visible=false;state='play';ov.hidden=true;introT=0;
+ if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='horde';groundForMode();ARENA_OBJS.forEach(o=>{if(o.userData.courtTree)o.visible=false});solids=[];state='play';ov.hidden=true;introT=0;
  P.x=0;P.y=60;P.face=-Math.PI/2;P.yaw=Math.PI;P.mana=60;cYaw=0;cPitch=.3;camInit=true;lockOn=false;tgt=null;camHold=0;
  Object.assign(hz,{wave:0,kills:0,next:1.2});bigTxt('Survive','#ffe08a',1.2);netStarted();
 }
@@ -1740,7 +1632,7 @@ function staBar(x,f,flip){const v=clamp((f.sta??100)/100,0,1);hc.save();if(flip)
  hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,184,9);hc.fillStyle=f.tired?(Math.floor(performance.now()/150)%2?'#ff9a6a':'#a0503a'):'#f2d36b';hc.fillRect(0,0,180*v,5);hc.restore()}
 const nextLight=f=>STR[CHAIN[(f.comboT>0||f.atk>=0)&&f.cmbStep<CHAIN.length?f.cmbStep:0]];
 function drawCombo(){
- if(mode==='parkour'||SG)return;
+ if(SG)return;
  const entry=entryMoves(P);
  outText((padOn?'□ ':'J ')+nextName(P,entry)+'     '+(padOn?'△ ':'U ')+heavyName(P,entry),W/2-240,H-62,15,'#ffe08a','left',4)
 }
@@ -2408,8 +2300,7 @@ function fieldMesh(z){
  if(z.k==='magma'||z.k==='mud'){const inner=new THREE.Mesh(new THREE.CircleGeometry(z.r*K*.6,32),new THREE.MeshBasicMaterial({map:softTex,color:z.k==='magma'?'#ffd060':'#3a2410',transparent:true,opacity:0,depthWrite:false,blending:z.k==='magma'?THREE.AdditiveBlending:THREE.NormalBlending}));inner.rotation.x=-Math.PI/2;inner.position.y=.005;g.add(inner);g.userData.inner=inner}
  scene.add(g);return g}
 function fieldTick(z,dt){
- if(z.platform){z.x=z.platform.x+z.dx;z.y=z.platform.y+z.dy;z.mesh.position.set(z.x*K,z.platform.top*K+.03,z.y*K)}
- const groundY=(z.platform?.top||0)*K,x=z.x*K,zz=z.y*K,R=z.r*K,fade=Math.min(1,z.t/.8),rnd=()=>{const a=R_()*6.28,r=Math.sqrt(R_())*R;return[x+Math.cos(a)*r,zz+Math.sin(a)*r]};
+ const groundY=0,x=z.x*K,zz=z.y*K,R=z.r*K,fade=Math.min(1,z.t/.8),rnd=()=>{const a=R_()*6.28,r=Math.sqrt(R_())*R;return[x+Math.cos(a)*r,zz+Math.sin(a)*r]};
  z.acc=(z.acc||0)+dt;
  switch(z.k){
  case'steam':if(R_()<dt*10*fade){const[a,b]=rnd();puff({x:a,y:groundY+.3+R_()*1.2,z:b,vy:.25,s0:1.5,s1:3.2,life:2.2,a:.32*fade,c0:'#ffffff',drag:.5,hold:.4})}break;
@@ -2460,10 +2351,47 @@ function disposeGhost(g){
  // SkeletonUtils clones the skeleton but shares the source geometry.
  g.g.traverse(c=>{if(c.isSkinnedMesh)c.skeleton.dispose()})
 }
+// Keep up to four expired silhouettes for the duelists. Copy the current pose
+// into a private skeleton instead of cloning the whole fighter every 110 ms.
+const idleEchoes=[];
+function clearIdleEchoes(){
+ for(const echo of idleEchoes)disposeGhost(echo);
+ idleEchoes.length=0
+}
+function retireGhost(e){
+ if(e.source&&idleEchoes.length<4&&e.outfit===e.source.outfit){
+  scene.remove(e.g);idleEchoes.push(e)
+ }else disposeGhost(e)
+}
 function ghost(M,f,a=.32,life=.3,color=M.glow){
- const g=M.rig?THREE.SkeletonUtils.clone(M.root):M.root.clone(true),mat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:a,depthWrite:false});
- g.traverse(c=>{if(c.isMesh||c.isSprite){if(c.userData.outline||c.material.blending===THREE.AdditiveBlending)c.visible=false;else{c.material=mat;c.castShadow=false}}});
- scene.add(g);ghosts.push({g,mat,t:life,m:life,a});
+ const reuse=M.rig&&(f===P||f===A);
+ const index=reuse?idleEchoes.findIndex(e=>e.source===M&&e.outfit===M.outfit):-1;
+ let echo;
+ if(index>=0)echo=idleEchoes.splice(index,1)[0];
+ else{
+  const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});
+  const g=M.rig?new THREE.Group():M.root.clone(true);
+  echo={g,mat};
+  if(M.rig){
+   const body=THREE.SkeletonUtils.clone(M.pivot);
+   g.add(body);
+   const src=[M.root],dst=[g];
+   M.pivot.traverse(c=>src.push(c));
+   body.traverse(c=>dst.push(c));
+   echo.pose=src.map((c,i)=>[c,dst[i]]);
+   if(reuse){echo.source=M;echo.outfit=M.outfit}
+  }
+  g.traverse(c=>{if(c.isMesh||c.isSprite){
+   if(c.userData.outline||c.material.blending===THREE.AdditiveBlending)c.visible=false;
+   else{c.material=mat;c.castShadow=false}
+  }})
+ }
+ if(echo.pose)for(const [src,dst] of echo.pose){
+  dst.position.copy(src.position);dst.quaternion.copy(src.quaternion);dst.scale.copy(src.scale)
+ }
+ echo.mat.color.set(color);echo.mat.opacity=a;
+ echo.t=echo.m=life;echo.a=a;
+ scene.add(echo.g);ghosts.push(echo)
 }
 
 // Only the 3D drawing buffer adapts. Keep the HUD, CSS layout and camera
@@ -2569,9 +2497,9 @@ for(const k of GL)gOwner[k]=[];
 // Keep the same tile resolution in the larger boss grove. Resize only
 // when switching between maps, never during a round.
 function groundForMode(){
- gOn=mode!=='parkour';
+ gOn=true;
  GC=inRoyale()?25:15;
- const radius=mode==='parkour'?AR:BOUND[mode];
+ const radius=BOUND[mode];
  const size=Math.ceil(radius*2/GC)+2;
  gPlane.visible=gGlow.visible=gOn;
  gPlane.position.y=mode==='boss'?.07:.02;
@@ -2617,12 +2545,6 @@ function gEarth(x,y,rad,s,source){pitContact('earth',x,y,rad,source);const c0=gC
   if(G.fire[c]>.05){G.fire[c]=Math.max(0,G.fire[c]-s*1.5);gNote('smother',c,s)}}}
 // what a spell does to the floor where it ends (hit, wall, clash)
 function residue(ps,x,y,k=1,midair=false){
- if(mode==='parkour'&&!midair){
-  for(const p of ps){
-   if(p.sp===S.fire)addField('magma',x,y,p.o);
-   if(p.sp===S.water)for(const z of fields)if(z.k==='magma'&&Math.hypot(z.x-x,z.y-y)<z.r+24)z.t=0
-  }
- }
  if(!gOn)return;[x,y]=inside(x,y,12);let air=0;
  for(const p of ps){
   // Triple spells deposit once on a clean impact. Cancelling against
@@ -2764,6 +2686,7 @@ function clearWorld(){
  for(const p of proj)projDispose(p);clearHeavies();
  for(const q of puffs){q.s.visible=false;q.pool.push(q.s)}puffs=[];for(const d of debris)scene.remove(d.o);debris=[];for(const d of decals)disposeDecal(d);decals=[];for(const x of bolts){scene.remove(x.B.g);x.B.mo.dispose();x.B.mi.dispose()}bolts=[];
  for(const z of fields)disposeObj(z.mesh);for(const s of shocks){scene.remove(s.m);s.m.material.dispose()}for(const g of ghosts)disposeGhost(g);
+ clearIdleEchoes();
  for(const mesh of slipstreams)mesh.visible=false;
  if(SG)endBeams();SG=null;
 }
@@ -2780,7 +2703,7 @@ function reset(){
 function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
  if(training())P.mana=100;
  if(!NET.on){P.y=training()?16:55;A.y=-P.y}
- P.face=-Math.PI/2;A.face=Math.PI/2;camInit=true;camHold=0;solids=[];course.visible=false;state='play';ov.hidden=true;introT=training()?0:1.15;netStarted()}
+ P.face=-Math.PI/2;A.face=Math.PI/2;camInit=true;camHold=0;solids=[];state='play';ov.hidden=true;introT=training()?0:1.15;netStarted()}
 
 /* ================= multiplayer: two players over the page's live room =================
  Each game owns its own fighter (and decides the damage it takes); the host's game also owns
@@ -2858,7 +2781,7 @@ function netTick(){if(!NET.rm)return;
  if(!NET.rp&&A&&A.pup){A.pup=false;A.recharging=false;A.seen=null}
  if(!NET.host){NET.w=og?og.w:null;
   if(NET.w){if(NET.w.s==='menu'&&state!=='menu'&&state!=='pause'){NET.e=NET.w.e;showMenu()}
-   else if((NET.w.s==='play')&&NET.w.e!==NET.e){NET.e=NET.w.e;NET.follow=true;({arena:start,horde:startHorde,parkour:startParkour,boss:startBoss})[NET.w.m]();NET.follow=false}}}
+   else if((NET.w.s==='play')&&NET.w.e!==NET.e){NET.e=NET.w.e;NET.follow=true;({arena:start,horde:startHorde,boss:startBoss})[NET.w.m]?.();NET.follow=false}}}
  if(was!==NET.on&&state==='menu')bindMenu()}
 // after a mode starts: the host moves the game number on; the guest takes the other spawn
 function netStarted(){NET.vote=false;if(!NET.rm)return;
@@ -2867,7 +2790,7 @@ function netStarted(){NET.vote=false;if(!NET.rm)return;
   if(mode==='arena'){P.x=0;P.y=-190;A.x=0;A.y=190;P.yaw=0;A.yaw=Math.PI;P.face=Math.PI/2;A.face=-Math.PI/2}
   else if(mode==='horde'){P.x=90;P.y=60}
   else if(mode==='boss'){P.x=60;P.y=330}
-  else if(mode==='parkour'){P.x+=Math.cos(P.face+Math.PI/2)*45;P.y+=Math.sin(P.face+Math.PI/2)*45}}
+ }
  if(mode!=='arena'){A.team=0;A.name='Partner'}}
 
 /* When the game isn't inside Claude, two browsers connect directly with PeerJS (WebRTC).
@@ -2911,36 +2834,82 @@ function mpHTML(){
  if(!NET.ready)return'<h3>Play together</h3><p>Checking for multiplayer…</p>';
  if(!NET.R)return"<h3>Play together</h3><p>Multiplayer couldn't load here. Check your internet connection and reload the page.</p>";
  const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
- if(!NET.rm)return`<h3>Play together</h3><p>Two players: Fight is one against the other; Multi-enemy, Race and Boss fight are co-op.</p><div class="row"><button id="mpnew">Create a room</button><input id="mpcode" maxlength="4" placeholder="CODE"><button id="mpjoin">Join</button></div>${NET.err?'<p>'+esc(NET.err)+'</p>':''}${NET.status?'<p>'+esc(NET.status)+'</p>':''}`;
+ if(!NET.rm)return`<h3>Play together</h3><p>Duel a friend or team up for Survival and Boss fight.</p><div class="row"><button id="mpnew">Create a room</button><input id="mpcode" maxlength="4" placeholder="CODE"><button id="mpjoin">Join</button></div>${NET.err?'<p>'+esc(NET.err)+'</p>':''}${NET.status?'<p>'+esc(NET.status)+'</p>':''}`;
  const who=NET.on?(NET.host?'Your partner is here. Pick a mode above to start for both of you.':'Connected. The host picks the mode; you\'ll join it automatically.'):(NET.host?'Waiting for your partner to join with this code…':'Waiting for the host…');
  return`<h3>Play together</h3><div class="row" style="align-items:center"><span>Room</span><span class="code">${esc(NET.code)}</span><span>· you are ${NET.host?'the host (P1)':'P2'}</span><button id="mpleave">Leave</button></div><p>${who}</p>`}
-function bindMP(){const box=document.getElementById('mp');if(!box)return;box.parentElement.open=!!(NET.rm||NET.status||NET.err);box.innerHTML=mpHTML();
+function bindMP(){
+ const box=document.getElementById('mp'),button=document.getElementById('online');
+ const expand=open=>{box.hidden=!open;button.setAttribute('aria-expanded',String(open))};
+ button.onclick=()=>expand(box.hidden);
+ expand(!!(NET.rm||NET.status||NET.err)||!box.hidden);
+ box.innerHTML=mpHTML();
  const nb=document.getElementById('mpnew');if(nb)nb.onclick=()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ';let c='';for(let i=0;i<4;i++)c+=L[Math.floor(Math.random()*L.length)];netJoin(c,true)};
  const jb=document.getElementById('mpjoin'),ci=document.getElementById('mpcode');if(jb)jb.onclick=()=>{const c=(ci.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)netJoin(c,false);else{NET.err='Codes are 4 letters.';bindMenu()}};
  if(ci)ci.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')jb.click()};
  const lb=document.getElementById('mpleave');if(lb)lb.onclick=netLeave;
- // the guest doesn't pick modes
- const g=NET.rm&&!NET.host;for(const id of['go','hdgo','pkgo','bfgo']){const b=document.getElementById(id);if(b)b.disabled=g}}
-function showMenu(){brLeave();reset();mode='arena';groundForMode();course.visible=false;solids=[];menuPose();state='menu';ovBody.innerHTML=menuHTML;ov.hidden=false;bindMenu()}
+}
+function showMenu(){brLeave();reset();mode='arena';groundForMode();solids=[];menuPose();state='menu';ovBody.innerHTML=menuHTML;ov.hidden=false;bindMenu()}
+// Follow the two-column mode grid vertically and use a single step
+// on the difficulty screen, in rooms and in the pause/results menus.
+function menuButtons(){
+ return [...ovBody.querySelectorAll('button,summary')].filter(b=>b.offsetParent&&!b.disabled)
+}
+function moveMenuFocus(buttons,dir,vertical){
+ if(!buttons.length)return;
+ const i=buttons.indexOf(document.activeElement);
+ const grid=vertical&&!NET.rm&&buttons[i]?.closest('#modes,.menu-tools');
+ const step=grid?2:1;
+ const next=i<0?0:(i+dir*step+buttons.length)%buttons.length;
+ ovBody.querySelectorAll('.padf').forEach(b=>b.classList.remove('padf'));
+ const target=buttons[next];
+ target.focus();
+ if(padOn)target.classList.add('padf')
+}
+function difficulty(button){
+ const panel=document.getElementById('diff');
+ document.getElementById('duelTitle').textContent=button.textContent;
+ document.getElementById('hint').textContent=button.dataset.style==='mixed'?
+  'Face a rival who uses both melee attacks and spells.':'Your rival fights hand to hand. You can still cast spells.';
+ document.getElementById('home').hidden=true;
+ panel.hidden=false;
+ const selected=panel.querySelector('[data-d="'+diff+'"]');
+ selected.focus({preventScroll:true});
+ if(padOn)selected.classList.add('padf');
+ document.getElementById('modeBack').onclick=()=>{
+  panel.querySelectorAll('.padf').forEach(b=>b.classList.remove('padf'));
+  panel.hidden=true;
+  document.getElementById('home').hidden=false;
+  button.focus({preventScroll:true})
+ };
+ for(const level of panel.querySelectorAll('[data-d]'))level.onclick=()=>{
+  if(state!=='menu'||panel.hidden||NET.rm)return;
+  diff=level.dataset.d;
+  style=button.dataset.style;
+  start()
+ }
+}
 function bindMenu(){
+ const home=document.getElementById('home');
+ if(state!=='menu'||!home)return;
  setMagicMode(bars.enabled);
- for(const b of ovBody.querySelectorAll('[data-magic]'))b.onclick=()=>setMagicMode(b.dataset.magic==='bars');
- const edit=document.getElementById('editLoadout');if(edit)edit.onclick=openLoadout;
- ovBody.querySelectorAll('[data-style]').forEach(b=>{
-  b.classList.toggle('on',b.dataset.style===style);
-  b.setAttribute('aria-pressed',String(b.dataset.style===style));
-  b.disabled=!!NET.rm;
-  b.onclick=()=>{style=b.dataset.style;bindMenu()}
- });
- const hint=document.getElementById('hint');
- if(hint)hint.textContent=NET.rm?'The host chooses a mode for both players.':style==='melee'?'Your rival fights hand to hand. You can still cast spells.':style==='practice'?'Unlimited magic. V changes drills and R resets the exchange.':'Fight a rival who mixes strikes with elemental spells.';
- ovBody.querySelectorAll('[data-d]').forEach(b=>{b.classList.toggle('on',b.dataset.d===diff);b.setAttribute('aria-pressed',String(b.dataset.d===diff));
- b.parentElement.style.display=style==='practice'||NET.rm?'none':'flex';b.onclick=()=>{diff=b.dataset.d;bindMenu()}});
- const royal=document.getElementById('brgo');
- if(royal)royal.onclick=()=>{if(NET.rm){document.getElementById('online').open=true;document.getElementById('hint').textContent='Leave the two-player room to open Battle Royale.'}else brMenu()};
- const go=document.getElementById('go');if(go){go.onclick=start;go.textContent=(NET.rm?'Duel':style==='practice'?'Start practice':'Fight')+'   ↵'}const pg=document.getElementById('pkgo');if(pg)pg.onclick=startParkour;const hg=document.getElementById('hdgo');if(hg)hg.onclick=startHorde;const bg=document.getElementById('bfgo');if(bg)bg.onclick=startBoss;
+ document.getElementById('editLoadout').onclick=openLoadout;
+ const room=!!NET.rm,guest=room&&!NET.host;
+ const modes=document.getElementById('modes');
+ for(const b of modes.querySelectorAll('button')){
+  const id=b.dataset.style;
+  b.hidden=room&&(id==='melee'||id==='practice'||b.id==='brgo');
+  b.disabled=guest;
+  if(id==='mixed')b.querySelector('span').textContent=room?'Duel':'Elemental';
+  if(id)b.onclick=()=>{
+   if(NET.rm||id==='practice'){style=id;start()}
+   else difficulty(b)
+  }
+ }
+ document.getElementById('brgo').onclick=()=>brMenu();
+ document.getElementById('hdgo').onclick=startHorde;
+ document.getElementById('bfgo').onclick=startBoss;
  bindMP();
- const t=document.getElementById('touch');if(t)t.hidden=!matchMedia('(pointer:coarse)').matches;
+ document.getElementById('touch').hidden=!matchMedia('(pointer:coarse)').matches
 }
 function pause(on){
  if(inRoyale()&&BR.lobby){
@@ -2966,7 +2935,7 @@ function gameOver0(){
   ov.hidden=false;document.getElementById('again').onclick=startBoss;document.getElementById('menu').onclick=showMenu;return}
  if(mode==='horde'){state='over';ovBody.innerHTML=`<h2>Overwhelmed</h2><p>You reached wave ${hz.wave} and knocked out ${hz.kills} foe${hz.kills===1?'':'s'} in ${clock.toFixed(1)}s. Damage dealt ${Math.round(P.st.dmg)} · attacks blocked ${P.st.blocks} · dodged ${P.st.dodges}.</p><div class="row"><button class="go" id="again">Retry (R)</button><button id="menu">Menu</button></div>`;ov.hidden=false;document.getElementById('again').onclick=startHorde;document.getElementById('menu').onclick=showMenu;return}
  state='over';const win=A.hp<=0&&P.hp>0;
- ovBody.innerHTML=`<h2>${win?'Victory':'Defeat'}</h2><p>Damage dealt ${Math.round(P.st.dmg)} · taken ${Math.round(A.st.dmg)} · clashes won ${P.st.won} of ${P.st.clash} · full combos ${P.st.combos} · casts interrupted ${P.st.intr} · attacks dodged ${P.st.dodges}<br>Fight time ${clock.toFixed(1)}s on ${diff}.</p><div class="row"><button class="go" id="again">Rematch (R)</button><button id="menu">Change difficulty</button></div>`;
+ ovBody.innerHTML=`<h2>${win?'Victory':'Defeat'}</h2><p>Damage dealt ${Math.round(P.st.dmg)} · taken ${Math.round(A.st.dmg)} · clashes won ${P.st.won} of ${P.st.clash} · full combos ${P.st.combos} · casts interrupted ${P.st.intr} · attacks dodged ${P.st.dodges}<br>Fight time ${clock.toFixed(1)}s${NET.rm?'':' on '+diff}.</p><div class="row"><button class="go" id="again">Rematch (R)</button><button id="menu">Menu</button></div>`;
  ov.hidden=false;document.getElementById('again').onclick=start;document.getElementById('menu').onclick=showMenu;
 }
 
@@ -2979,12 +2948,25 @@ addEventListener('keydown',e=>{
  if(bars.editing)return;
  if(e.target.closest?.('input,textarea,select')&&!(state==='play'&&e.target.type==='range'&&/^(Key|Digit|Shift)/.test(c)))return;
  if(state==='lobby'){if(c==='Escape')showMenu();return}
- if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Tab'].includes(c))e.preventDefault();
+ if(state==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Tab'].includes(c))e.preventDefault();
  if(state==='over'&&inRoyale()&&(c==='KeyR'||c==='Enter')){document.getElementById('again')?.click();return}
- if(state==='menu'&&c==='Enter'){if(e.target.closest?.('button:not([data-style]):not([data-d]),summary'))return;e.preventDefault();start();return}
+ if(state==='menu'){
+  if(e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();return}
+  if(c.startsWith('Arrow')){
+   e.preventDefault();
+   moveMenuFocus(menuButtons(),c==='ArrowUp'||c==='ArrowLeft'?-1:1,c==='ArrowUp'||c==='ArrowDown');
+   return
+  }
+  const panel=document.getElementById('diff');
+  if(c==='Escape'&&!panel.hidden)document.getElementById('modeBack').click();
+  if(c==='Enter'&&!e.target.closest?.('button,summary')){
+   e.preventDefault();
+   if(!e.repeat)(panel.hidden?ovBody.querySelector('#modes button:not([hidden]):enabled'):
+    panel.querySelector('[data-d="'+diff+'"]'))?.click()
+  }
+  return
+ }
  if(state==='over'&&(c==='KeyR'||c==='Enter')){if(NET.rm&&!NET.host)return;(mode==='horde'?startHorde:mode==='boss'?startBoss:start)();return}
- if(state==='play'&&mode==='parkour'&&c==='KeyR'){if(!(NET.rm&&!NET.host))startParkour();return}
- if(state==='play'&&mode==='parkour'&&c==='KeyT'){toCheckpoint();return}
  if(spectating()){if(['KeyQ','ArrowLeft','Digit3'].includes(c)&&!e.repeat){specCycle(-1);return}if(['KeyE','ArrowRight','Digit2'].includes(c)&&!e.repeat){specCycle(1);return}
   if(restartShown()&&(c==='KeyR'||c==='Space')&&!e.repeat){document.getElementById('midRestart').click();return}}
  if(state==='play'&&mode==='arena'&&!e.repeat){
@@ -3037,7 +3019,7 @@ document.addEventListener('visibilitychange',()=>{
 /* ================= effects ================= */
 function burst(x,y,h,cols,n,sp,up=.3,grav=1){for(let i=0;i<n&&parts.length<MAXP;i++){const a=Math.random()*7,s=sp*(.3+Math.random());parts.push({x,y,h,vx:Math.cos(a)*s,vy:Math.sin(a)*s,vh:(Math.random()-up)*sp,t:.45+Math.random()*.45,m:.9,c:C3(cols[i%cols.length]),g:grav})}}
 function txt(x,y,h,s,c,bg){if(inRoyale()){const f=brObserver();if(Math.hypot(x-f.x,y-f.y)>480)return;}texts.push({x,y,h,s,c,t:bg?1.3:.85,m:bg?1.3:.85,big:bg})}
-function inside(x,y,m){if(mode==='parkour')return[x,y];const d=Math.hypot(x,y),lim=(BOUND[mode]||AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
+function inside(x,y,m){const d=Math.hypot(x,y),lim=(BOUND[mode]||AR)-m;return d>lim?[x/d*lim,y/d*lim]:[x,y]}
 // Use a single ground representation. Material zones retain their
 // timer-based implementation on maps without a terrain grid.
 const TILE_DEPOSITS={mud:['mud',.62],ice:['ice',.65],magma:['fire',.82]};
@@ -3046,16 +3028,11 @@ function addField(k,x,y,source=null,amount=null){
  if(gOn&&tile){gAdd(tile[0],x,y,F.r,amount??tile[1],source);return}
  const z={k,x,y,r:F.r,t:F.t,m:F.t};
  z.o=source;
- if(mode==='parkour'){
-  const floor=COURSE.filter(s=>!s.wallRef&&inFoot(s,x,y,0)).sort((a,b)=>b.top-a.top)[0];
-  if(!floor)return;
-  z.platform=floor;z.dx=x-floor.x;z.dy=y-floor.y;z.t=z.m=Math.min(2,F.t)
- }
- z.mesh=fieldMesh(z);if(z.platform)z.mesh.position.y=z.platform.top*K+.03;
+ z.mesh=fieldMesh(z);
  fields.push(z);if(fields.length>8){disposeObj(fields[0].mesh);fields.shift()}}
 function dmgF(f,d,src,quiet){if(inRoyale()&&!brGuest()&&src&&src!==f&&d>0)brContact(f,src);if(!quiet)f.recharging=false;if(owned(f))f.hp=Math.max(0,f.hp-d);if(src&&src!==f)src.st.dmg+=d;if(!quiet){if(f.parried){f.parried=f.pWin=f.stun=0}f.hitHeight=null;f.hurt=.2;f.hitN=(f.hitN||0)+1;if(mode!=='arena'||!src||src.atk<0)txt(f.x+(Math.random()*24-12),f.y,f.z+BODY+12,Math.round(d),'#ffffff')}}
 function interrupt(f,by){if(f.boss)return;if(f.cast>0){f.cast=0;f.spell=null;txt(f.x,f.y,f.z+BODY+40,'Interrupted!','#ffd27a',true);if(by)by.st.intr++}}
-function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,PLASMA_DAMAGE);f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300);f.stun=Math.max(f.stun,.4)}}}
+function blast(x,y,h){impact(1.3);for(const f of FIGHTERS()){const d=Math.hypot(f.x-x,f.y-y);if(d<110&&f.z<70&&!dodged(f)){dmgF(f,PLASMA_DAMAGE);if(f.boss)shiftColossus(f,f.x-x,f.y-y,14);else{f.vx+=(f.x-x)/(d||1)*480;f.vy+=(f.y-y)/(d||1)*480;f.vz=Math.max(f.vz,300)}f.stun=Math.max(f.stun,.4)}}}
 
 /* ================= fighters ================= */
 function readMovement(I){
@@ -3559,13 +3536,26 @@ function pushFinisher(f,o,ux,uy){
 // A new hit carries only the unspent distance, capped at 60 cm for volleys.
 function guardPush(f,dx,dy,distance){
  if(f.boss||f.hp<=0)return;
+ f.guardSlide=impactSlide(f,f.guardSlide,dx,dy,distance,18)
+}
+// All attackers share the same displacement allowance. A full burst moves
+// the boss at most 1.2 m, then it regains 0.6 m per second of game time.
+function shiftColossus(f,dx,dy,distance){
+ if(!f.boss||f.pup||f.guard||f.hp<=0)return;
+ const cap=36,available=Math.min(cap,(f.pushLeft??cap)+18*(clock-(f.lastPush??clock)));
+ const step=Math.min(distance,available);
+ if(step<=0)return;
+ f.lastPush=clock;f.pushLeft=available-step;
+ f.recoil=impactSlide(f,f.recoil,dx,dy,step,cap)
+}
+function impactSlide(f,old,dx,dy,distance,cap){
  let length=Math.hypot(dx,dy);
  if(!length){dx=-Math.cos(f.face);dy=-Math.sin(f.face);length=1}
  const ux=dx/length,uy=dy/length;
- const old=f.guardSlide,remaining=old?(1-old.t)**2:0;
+ const remaining=old?(1-old.t)**2:0;
  const x=ux*distance+(old?.x||0)*remaining,y=uy*distance+(old?.y||0)*remaining;
- const scale=18/Math.max(18,Math.hypot(x,y));
- f.guardSlide={x:x*scale,y:y*scale,t:0,duration:.095+distance*.004};
+ const scale=cap/Math.max(cap,Math.hypot(x,y));
+ return {x:x*scale,y:y*scale,t:0,duration:.095+distance*.004};
 }
 function advanceGuard(f,dt){
  const slide=f.guardSlide;
@@ -3580,7 +3570,7 @@ function advanceRecoil(f,dt){
  const push=f.recoil;
  if(!push)return;
  const from=push.t;
- push.t=Math.min(1,from+dt/FINISH_TIME);
+ push.t=Math.min(1,from+dt/(push.duration??FINISH_TIME));
  const travel=(1-from)**2-(1-push.t)**2;
  f.x+=push.x*travel;f.y+=push.y*travel;
  if(push.t>=1)f.recoil=null
@@ -3737,7 +3727,7 @@ function startStrike(f,id,dir=null,replayForm=null){const Q=STR[id];
  f.attackDir=dir;f.chgOk=id===HEAVY_ID;f.chg=0;f.chgd=false;
  spend(f,Q.sta);startAtk(f,id,replayForm)}
 // Distance still selects the close evade, independently of the running pose.
-function foesNear(f,r){if(mode==='parkour')return false;if(mode==='arena'){const o=f===P?A:P;return Math.hypot(o.x-f.x,o.y-f.y)<r}
+function foesNear(f,r){if(mode==='arena'){const o=f===P?A:P;return Math.hypot(o.x-f.x,o.y-f.y)<r}
  for(const e of enemiesOf(f))if(e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR)<r)return true;return false}
 
 /* ---- the body: a two-bone reach solver (shoulder-elbow-fist, hip-knee-foot) plus stepping feet ---- */
@@ -4640,7 +4630,7 @@ function upd(f,o,dt,free){
  // can clear the line of fire even if the evade window ends before contact.
  const commitAim=f.cast>0&&(f.spell?.tier===3?f.cast<=.24:striker(f)&&f.cast<=.18&&!f.spell?.heavy);
  if(!f.pup){
-  if(!commitAim&&(mode==='parkour'||(f===P&&!pLocked())||(inRoyale()&&!f.brTarget))){
+  if(!commitAim&&((f===P&&!pLocked())||(inRoyale()&&!f.brTarget))){
    const mx=f.ctl.mx,my=f.ctl.my;
    if((mx||my)&&f.atk<0&&f.stun<=0)f.face=lerpAng(f.face,Math.atan2(my,mx),1-Math.exp(-14*dt))
   }else if(!commitAim&&!(striker(f)&&f.atk>=0)){
@@ -4656,7 +4646,7 @@ function upd(f,o,dt,free){
  if(f.burn>0||f.floorBurn>0){dmgF(f,BURN_DPS*dt*(f.burn>0?1:f.floorBurnScale),null,true);if(Math.random()<.6&&parts.length<MAXP)parts.push({x:f.x+Math.random()*24-12,y:f.y+Math.random()*24-12,h:f.z+15+Math.random()*35,vx:0,vy:0,vh:90,t:.4,m:.4,c:C3(Math.random()<.5?'#ff7a2e':'#ffd23a'),g:0})}
  let sm=1,ice=false;
  if(ground&&!spellSafe(f))for(const z of fields){
-  if(z.t<=0||z.platform&&f.plat!==z.platform||Math.hypot(f.x-z.x,f.y-z.y)>=z.r)continue;
+  if(z.t<=0||Math.hypot(f.x-z.x,f.y-z.y)>=z.r)continue;
   const F=FIELD[z.k];
   if(F.slow)sm=Math.min(sm,z.k==='mud'&&z.o===f?(1+F.slow)/2:F.slow);
   if(F.dps)dmgF(f,F.dps*dt*(z.o===f?.25:1),null,true);
@@ -4700,7 +4690,7 @@ function upd(f,o,dt,free){
   if(ground&&m>0&&hs>base*.67&&f.dashT<=0&&(mx*f.vx+my*f.vy)/hs<-.35&&f.skid<=0){f.skid=.24;f.runT=0;burst(f.x,f.y,f.z+3,['#d9b48e','#c9a27e'],10,120,.1)}
   const jump=JUMPV;
   if(f.wall&&I.jump){const w=f.wall;f.vz=jump*.92;f.vx+=w.nx*380;f.vy+=w.ny*380;f.wall=null;f.wrCd=.25;f.jumpN=(f.jumpN||0)+1;f.take=.14;f.airDash=true;burst(f.x-w.nx*FR,f.y-w.ny*FR,f.z+20,['#7ff6ff','#ffffff'],16,200);shock(f.x,f.y,f.z+28,'#7ff6ff',1.4,false,.25)}
-  if(I.jump&&ground&&!f.guard&&f.atk<0){f.jumpN=(f.jumpN||0)+1;f.take=.14;if(f.runT>.6)f.flip=0;f.vz=jump;f.airDash=true;if(f.plat&&f.plat.mv&&dt>0){f.vx+=f.plat.dx/dt;f.vy+=f.plat.dy/dt}burst(f.x,f.y,f.z+2,['#c9a27e'],10,110,.1)}
+  if(I.jump&&ground&&!f.guard&&f.atk<0){f.jumpN=(f.jumpN||0)+1;f.take=.14;if(f.runT>.6)f.flip=0;f.vz=jump;f.airDash=true;burst(f.x,f.y,f.z+2,['#c9a27e'],10,110,.1)}
   // near an enemy on the ground, dodging is a quick step: sideways, back, or in; you can't be hit for most of it
   if(I.dash&&f.dashCd<=0&&!f.guard&&ground&&striker(f)&&f.atk<0&&foesNear(f,340)&&(f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
    // A neutral dodge reads the incoming swing even in free look or
@@ -4723,7 +4713,7 @@ function upd(f,o,dt,free){
    }
    f.dashT=STEP_TIME;f.evd=STEP_EVADE;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=.40;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
   if(I.dash&&(!standard||f.atk<0)&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(!standard||f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
-   if(m===0){const b=mode==='parkour'||(f===P&&!pLocked())||(inRoyale()&&!f.brTarget)?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
+   if(m===0){const b=(f===P&&!pLocked())||(inRoyale()&&!f.brTarget)?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
    if(!ground){f.airDash=false;f.vz=Math.max(f.vz,80);f.wall=null;f.wrCd=.3}
    if(standard)markLaunch(f);
    f.vx=mx*DASHV;f.vy=my*DASHV;f.dashT=.17;f.dashWas=1;f.dashN=(f.dashN||0)+1;if(ground&&!standard)f.rollT=.5;f.runT=0;f.dashCd=DASHCD;f.atk=-1;burst(f.x,f.y,f.z+25,['#ffffff'],14,160);shock(f.x,f.y,f.z+30,'#ffffff',1.3,false,.25)}
@@ -4755,17 +4745,22 @@ function upd(f,o,dt,free){
  }
  if(f.dashWas&&f.dashT<=0){f.dashWas=0;if(f.onG&&f.hp>0){f.skid=.16;burst(f.x,f.y,f.z+3,['#d9b48e','#ffffff'],8,110,.1)}}
  if(f.atk>=0&&f.chgOk&&!f.hit&&standard)f.vx=f.vy=0;
- if(f.onG&&f.plat&&f.plat.mv){f.x+=f.plat.dx;f.y+=f.plat.dy;f.z+=f.plat.dz}
+ if(f.boss&&f.recoil){
+  // Preserve sideways motion, but don't walk straight through a hit.
+  const {x,y}=f.recoil;
+  const into=Math.min(0,x*f.vx+y*f.vy)/(x*x+y*y||1);
+  if(f.guard)f.recoil=null;
+  else{f.vx-=x*into;f.vy-=y*into}
+ }
  f.x+=f.vx*dt;f.y+=f.vy*dt;
  if(f.guardSlide)advanceGuard(f,dt);
  if(f.recoil)advanceRecoil(f,dt);
- if(solids.length){pushOut(f);if(mode==='parkour'&&f===P)wallRun(f,I,dt);else if((mode==='boss'&&f===P||inRoyale())&&!f.pup)manaClimb(f,I,dt)}
+ if(solids.length){pushOut(f);if((mode==='boss'&&f===P||inRoyale())&&!f.pup)manaClimb(f,I,dt)}
  const d=Math.hypot(f.x,f.y),lim=BOUND[mode]-FR;
  if(d>lim){const nx=f.x/d,ny=f.y/d;f.x=nx*lim;f.y=ny*lim;const vn=f.vx*nx+f.vy*ny;if(vn>0){if(vn>420&&f.stun>0){dmgF(f,4);txt(f.x,f.y,f.z+BODY+40,'Wall slam!','#ffb08a',true);shock(f.x,f.y,f.z+30,'#ffffff',2.2,false);burst(f.x,f.y,f.z+30,['#c9a27e','#ffffff'],30,260);impact(.6)}f.vx-=vn*nx*1.4;f.vy-=vn*ny*1.4}}
  // vertical: stand on the highest surface under your feet, step up small ledges, fall off big ones
  const [gz,gs]=supportAt(f.x,f.y,f.z);
  if(f.onG&&f.vz<=0){if(f.z-gz<=STEP){f.z=gz;f.plat=gs}else f.onG=false}
- if(f.onG&&f.plat&&f.plat.vent&&f.stun<=0){f.vz=f.plat.vent;f.onG=false;f.airDash=true;ventFX(f)}
  // Holding a hammer overhead arrests the descent during the finite charge.
  const hang=f.chainForm==='above'&&f.chgOk&&f.atk===HEAVY_ID&&
   f.ctl.altHeld&&!f.hit&&f.chg<CHARGE_TIME&&!f.onG;
@@ -4815,7 +4810,9 @@ function upd(f,o,dt,free){
    else{
     if(multi()&&(inRoyale()||f===P||f.ally||f.boss||(f===A&&NET.on))){if(f.boss){shock(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,3,'#c9a27e',3.6,true,.4);burst(f.x+Math.cos(f.face)*60,f.y+Math.sin(f.face)*60,10,['#c9a27e','#ffffff'],30,300);impact(.6)}for(const e of (mode==='horde'?foes:enemiesOf(f)))if(e.hp>0){const dx=e.x-f.x,dy=e.y-f.y;if(Math.hypot(dx,dy)<Q.range+10+((e.rad||FR)-FR)&&Math.cos(Math.atan2(dy,dx)-f.face)>(Q.arc??.35))tryHit(f,e,Q)}}else if(!(f===P&&!pLocked())||Math.cos(Math.atan2(o.y-f.y,o.x-f.x)-f.face)>(Q.arc??.35))tryHit(f,o,Q)}
   }
-  if(standard)endStrike(f,Q);else if(f.atkT>=Q.dur){const s=f.atk,bf=f.buffer;f.atk=-1;f.buffer=false;f.chgOk=false;f.chg=0;
+  if(standard)endStrike(f,Q);else if(f.atkT>=Q.dur){const s=f.atk,bf=f.buffer;
+   if(f.boss&&s===BA&&owner())f.ai.brace=.52;
+   f.atk=-1;f.buffer=false;f.chgOk=false;f.chg=0;
    if(s>=GA)f.punchCd=.11;else{f.comboT=.55;if(bf&&f.stun<=0&&f.hp>0)nextStrike(f,bf,f.bufferDir);else f.punchCd=.08}}}
  if(f.cast>0){f.cast-=dt;if(Math.random()<.7&&parts.length<MAXP&&f.spell){const a=Math.random()*7;parts.push({x:f.x+Math.cos(a)*22,y:f.y+Math.sin(a)*22,h:f.z+Math.random()*20,vx:0,vy:0,vh:220,t:.45,m:.45,c:C3(EL[f.spell.els[Math.floor(Math.random()*f.spell.els.length)]].c),g:0})}
   if(f.cast<=0&&f.spell){f.releaseSpell=f.spell;castSpell(f,o,f.spell);f.spell=null;f.relT=.35}}
@@ -4857,7 +4854,7 @@ function tryHit(f,o,Q,dt=0){
   airContact(f,o,Q,true,dt);
   if(standard||striker(o)){
    f.blocked=true;
-   o.staT=.65;if(own)o.sta=Math.max(0,o.sta-Q.dmg*2.2);
+   o.staT=.65;if(own&&!o.boss)o.sta=Math.max(0,o.sta-Q.dmg*2.2);
    const broken=brk||o.sta<=0;
    f.brokeGuard=broken;
    if(broken){reaction(o,'open',.34);o.guard=false;o.stun=.58;o.tired=o.sta<=0;o.hitN=(o.hitN||0)+1;notice(o,'Guard broken','#ffad7a')}
@@ -4897,6 +4894,7 @@ function tryHit(f,o,Q,dt=0){
  const setup=standard&&fullHeavy(f);
  const finisher=standard&&f.cmbStep===3&&!o.boss;
  if(finisher)pushFinisher(f,o,ux,uy);
+ else if(o.boss)shiftColossus(o,ux,uy,f.chgd?15:Q===STR[HEAVY_ID]?8:f.cmbStep===3?9:f.cmbStep===2?2:1);
  else{
   const impulse=setup?58:Q.kb*ck*(!standard?1.15:f.cmbStep?.52:.39);
   if(standard){o.vx*=.15;o.vy*=.15}
@@ -5098,16 +5096,12 @@ function wallUpdate(dt){
    else if(w.t-last>.6){w.hit.set(f,w.t);
     if(w.el==='fire'){dmgF(f,7,w.o);f.burn=Math.max(f.burn,1.6);burst(f.x,f.y,f.z+30,['#ff5b24','#ffd23a'],16,200)}
     if(w.el==='lightning'){dmgF(f,6*(f.wet>0?1.3:1),w.o);f.stun=Math.max(f.stun,.6);interrupt(f,w.o);bolt(new THREE.Vector3(w.x*K,(w.base+w.h*.6)*K,w.y*K),new THREE.Vector3(f.x*K,(f.z+35)*K,f.y*K),'#ffe03a',.07,.18,.6,8);txt(f.x,f.y,f.z+BODY+30,'Shocked!','#ffe03a',true)}
-    if(w.el==='air'){const s=Math.sign(lx)||1;f.vx=w.nx*s*620;f.vy=w.ny*s*620;f.vz=Math.max(f.vz,260);f.onG=false;f.stun=Math.max(f.stun,.3);txt(f.x,f.y,f.z+BODY+30,'Blown back!','#e8f8ff',true);burst(f.x,f.y,f.z+30,['#ffffff','#e8f8ff'],18,260)}}}
+    if(w.el==='air'){const s=Math.sign(lx)||1;if(f.boss)shiftColossus(f,w.nx*s,w.ny*s,12);else{f.vx=w.nx*s*620;f.vy=w.ny*s*620;f.vz=Math.max(f.vz,260);f.onG=false}f.stun=Math.max(f.stun,.3);txt(f.x,f.y,f.z+BODY+30,'Blown back!','#e8f8ff',true);burst(f.x,f.y,f.z+30,['#ffffff','#e8f8ff'],18,260)}}}
  }
  for(const w of walls)if(w.dead){scene.remove(w.mesh);if(w.solid&&!w.gone)solids.splice(solids.indexOf(w.solid),1)}
  walls=walls.filter(w=>!w.dead);
 }
 function clearWalls(){for(const w of walls){scene.remove(w.mesh);if(w.solid){const i=solids.indexOf(w.solid);if(i>=0)solids.splice(i,1)}}walls=[]}
-// the race sentries' bolts: walls stop them too, unless the bolt's element beats the wall
-function wallVsBolt(b){for(const w of walls){if(!wallTouch(w,b.x,b.y,b.h,b.r*.5))continue;if(BEATS[b.el]===w.el){wallDamage(w,35);continue}
- if(w.el==='air'){const vn=b.vx*w.nx+b.vy*w.ny;b.vx-=2*vn*w.nx;b.vy-=2*vn*w.ny;b.vh=Math.abs(b.vh)*.3;txt(b.x,b.y,b.h+30,'Deflected!','#e8f8ff',true);return false}
- wallDamage(w,BOLT[b.el].dmg*1.5);burst(b.x,b.y,b.h,[EL[b.el].c,EL[w.el].c,'#ffffff'],18,220);return true}return false}
 
 /* ----- heavy casts ----- */
 let heavies=[];
@@ -5143,8 +5137,9 @@ const HK={};
 // ticks and ground hazards retain their existing rules.
 // Distances use 30 units per metre. Multi-hit spells split the movement
 // budget across their hits. Control effects never add an outward impulse.
+const controlSpell=s=>s?.bind||s?.pull||['sink','glacier','magnet','tornado'].includes(s?.heavy);
 function spellGuard(t,damage,dx,dy,s){
- if(s?.bind||s?.pull||['sink','glacier','magnet','tornado'].includes(s?.heavy))return;
+ if(t.boss||controlSpell(s))return;
  const tier=s?.els?.length||1;
  const distance=tier===3?clamp(4+damage*.11,5,8.5):
   tier===2?clamp(1.8+damage*.075,2,3.6)/Math.sqrt(s.hits||1):
@@ -5158,7 +5153,13 @@ function spellGuard(t,damage,dx,dy,s){
 }
 function spellDamageHit(f,t,d,s,dx=t.x-f.x,dy=t.y-f.y){
  dmgF(t,d*(t.guard?GUARD_FACTOR:1),f);
- if(t.guard)spellGuard(t,d,dx,dy,s)
+ if(t.guard)spellGuard(t,d,dx,dy,s);
+ else if(t.boss&&!controlSpell(s)&&s.heavy!=='water'){
+  // The wave handles its own front and crash. Split volleys across hits.
+  const tier=s.els.length;
+  const step=tier===3?clamp(d*.42,9,17):tier===2?clamp(d*.55,6,11):2+(s.kb||0)/110;
+  shiftColossus(t,dx,dy,step/Math.sqrt(s.hits||1))
+ }
 }
 function cDmg(f,t,d,s,dx,dy){spellDamageHit(f,t,d*(f.foe?.5:1),s,dx,dy)}
 // Melee uses only dashT. Spells also miss during the follow-through of a step.
@@ -5282,7 +5283,7 @@ const tgtOf=(f,o)=>o&&o!==dummyT&&o.hp>0?o:null;
 const gzOf=f=>f.onG?f.z:Math.max(0,f.z-200);
 const glowM=(c,o=.8,add)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
 function aimPoint(f,o,maxR,lead){const t=tgtOf(f,o);let x,y;if(t){x=t.x+t.vx*(lead||0);y=t.y+t.vy*(lead||0)}else{x=f.x+Math.cos(f.face)*maxR*.75;y=f.y+Math.sin(f.face)*maxR*.75}
- const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy)||1;if(d>maxR){x=f.x+dx/d*maxR;y=f.y+dy/d*maxR}if(mode!=='parkour')[x,y]=inside(x,y,20);return[x,y]}
+ const dx=x-f.x,dy=y-f.y,d=Math.hypot(dx,dy)||1;if(d>maxR){x=f.x+dx/d*maxR;y=f.y+dy/d*maxR}[x,y]=inside(x,y,20);return[x,y]}
 function addH(H){if(H.m)scene.add(H.m);heavies.push(H);return H}
 function killH(H){if(H.m){scene.remove(H.m);disposeObj(H.m)}H.dead=true}
 const rad=t=>t.rad||FR;
@@ -5364,7 +5365,7 @@ HK.magma=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
   if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;addField('magma',H.x-ca*26,H.y-sa*26,f,.31)}
   for(const w of walls){if(w.gone||w.up<.5||w.o===f)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
    if(w.el==='water'){addField('steam',H.x,H.y);wallDamage(w,999);txt(H.x,H.y,90,'Hiss!','#eaf6ff',true)}else wallDamage(w,30);H.crash=0;break}}
-  if(Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20&&mode!=='parkour'||H.d>=H.len)H.crash=0;
+  if(Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20||H.d>=H.len)H.crash=0;
   H.m.position.copy(W3(H.x,H.y,H.z));H.m.rotation.y=-H.a+Math.PI/2;
   for(const q of H.lumps){q.ph+=dt*(6+q.s*3);const w=H.wd/12*1.25*q.s,h=hh*(.62+.22*Math.sin(q.ph))*q.s;q.r.scale.set(w*K,h*K,w*1.2*K);q.r.position.set(q.u*H.wd*K,h*K*.55,Math.sin(q.ph*.7)*6*K);q.r.rotation.set(q.ph*.6,q.ph*.4,0)}
   // dark crust chunks tumbling over the back and crest of the wave
@@ -5393,7 +5394,7 @@ HEAVY.tornado=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group(),r
  for(let i=0;i<6;i++){const r0=(14+i*6)*K,h=20*K,c=new THREE.Mesh(new THREE.CylinderGeometry(r0+6*K,r0,h,16,1,true),glowM(i%2?'#ff9a1a':i%3?'#ff4a0a':'#d42a00',.78));c.position.y=h/2+i*h*.92;m.add(c);rings.push(c)}
  addH({k:'tornado',sp,o:f,tg:tgtOf(f,o),z:gzOf(f),x:f.x+Math.cos(a)*50,y:f.y+Math.sin(a)*50,a,t:0,life:2.8,tick:0,m,rings,counts:new Map()});castFX(f,'#ff7a2e')};
 HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.atan2(T.y-H.y,T.x-H.x);H.a+=clamp(angDiff(want,H.a),-1.6*dt,1.6*dt)}
- H.x+=Math.cos(H.a)*175*dt;H.y+=Math.sin(H.a)*175*dt;if(mode!=='parkour')[H.x,H.y]=inside(H.x,H.y,30);
+ H.x+=Math.cos(H.a)*175*dt;H.y+=Math.sin(H.a)*175*dt;[H.x,H.y]=inside(H.x,H.y,30);
  const R=48,fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):clamp(H.t/.2,0,1);H.tick-=dt;
  for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130||(H.counts.get(t)||0)>=H.sp.hits||spellSafe(t)||spellParry(t))continue;
   if(!t.boss){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;if(!t.guard)t.vz=Math.max(t.vz,90)}
@@ -5421,7 +5422,7 @@ HK.beam=(H,f,dt)=>{const T=tgtOf(f,H.tg),a=aimAt(f,H.tg);if(!H.fired)f.face=a;co
 // WATER+AIR, Glacier: a line of ice crystals races along the ground, freezing what it touches and icing the floor
 HEAVY.glacier=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;addH({k:'glacier',sp,o:f,a,x:f.x+Math.cos(a)*30,y:f.y+Math.sin(a)*30,z:gzOf(f),d:0,len:380,spd:640,m:new THREE.Group(),hit:new Set(),lastC:-99,lastF:-99,cr:[],hold:0});castFX(f,'#bfeaff')};
 HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
- if(H.d<H.len){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;let stop=mode!=='parkour'&&Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20;
+ if(H.d<H.len){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;let stop=Math.hypot(H.x,H.y)>(BOUND[mode]||AR)-20;
   for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,H.x,H.y,H.z+20,16)){w.el==='fire'?(wallDamage(w,999),addField('steam',H.x,H.y)):wallDamage(w,30);stop=true}
   if(stop)H.d=H.len;
   if(H.d-H.lastC>20){H.lastC=H.d;for(let j=0;j<2;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(1,1,5),toon(j?'#e8f8ff':'#9fdcff',{transparent:true,opacity:.92}));const lat=(Math.random()-.5)*44,hgt=26+Math.random()*34;
@@ -5512,7 +5513,7 @@ HK.chain=(H,f,dt)=>{if(H.t<H.i*.09)return;const T=H.next;if(!T||T.hp<=0||H.i>=4)
 const sandSweeps=[];
 function resolveSand({f,x,y,a,R,half}){
  for(const t of enemiesOf(f)){const dx=t.x-x,dy=t.y-y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
-  const sand=S[pk('air','earth')];cDmg(f,t,sand.dmg,sand,dx,dy);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?0:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
+  const sand=S[pk('air','earth')];cDmg(f,t,sand.dmg,sand,dx,dy);t.slow=Math.max(t.slow||0,2);const k=t.boss||t.guard?0:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
 }
 function sweepShot(p){
  if(p.dead||p.locked)return;
@@ -5532,7 +5533,6 @@ HEAVY.sand=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const R=215,half=.72,m=new THR
  const fan=new THREE.Mesh(new THREE.CircleGeometry(1,28,-half,2*half),glowM('#e0c088',.55));fan.rotation.x=-Math.PI/2;g.add(fan);g.rotation.y=-a;m.add(g);m.position.copy(W3(f.x,f.y,f.z+14));
  for(let i=0;i<80&&parts.length<MAXP;i++){const aa=a+(Math.random()*2-1)*half,s=320+Math.random()*460;parts.push({x:f.x+Math.cos(aa)*20,y:f.y+Math.sin(aa)*20,h:f.z+8+Math.random()*55,vx:Math.cos(aa)*s,vy:Math.sin(aa)*s,vh:(Math.random()-.3)*140,t:.45,m:.45,c:C3(Math.random()<.5?'#e0c088':'#b88a50'),g:0})}
  sandSweeps.push({f,x:f.x,y:f.y,a,R,half});
- if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts){const dx=b.x-f.x,dy=b.y-f.y;if(!b.dead&&Math.hypot(dx,dy)<R&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.1)b.dead=true}
  for(const w of walls)if(!w.gone&&w.o!==f){const dx=w.x-f.x,dy=w.y-f.y;if(Math.hypot(dx,dy)<R+40&&Math.abs(angDiff(Math.atan2(dy,dx),a))<half+.2)wallDamage(w,22)}
  addH({k:'sandfan',o:f,t:0,m,fan,R});impact(.6);castFX(f,'#e0c088')};
 HK.sandfan=(H,f,dt)=>{const u=clamp(H.t/.4,0,1);H.fan.scale.setScalar(Math.max(.01,H.R*K*(.3+.7*Math.sqrt(u))));H.fan.material.opacity=.55*(1-u);if(u>=1)killH(H)};
@@ -5562,13 +5562,12 @@ function earthCover(p,x,y,z){
 }
 function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Math.max(p.h,10);
  for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR||p.passed.has(t)||earthCover(p,t.x,t.y,t.z+BODY/2)||dodged(t))continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
-  spellDamageHit(f,t,p.dmg*k,p.sp,ux,uy);spellBurn(t,p.sp.burn);if(!t.guard){t.vx+=ux*380*k;t.vy+=uy*380*k;t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
+  spellDamageHit(f,t,p.dmg*k,p.sp,ux,uy);spellBurn(t,p.sp.burn);if(!t.guard){if(!t.boss){t.vx+=ux*380*k;t.vy+=uy*380*k;t.vz=Math.max(t.vz,240*k);t.onG=false}t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
  for(const w of walls)if(!w.gone){
   const [normal,along]=wLoc(w,p.x,p.y);
   if(Math.hypot(normal,Math.max(0,Math.abs(along)-WLEN/2))<=R)wallDamage(w,14)
  }
  if(gOn)gAdd('fire',p.x,p.y,82,.41,p.o,(x,y)=>!earthCover(p,x,y,p.gz));
- else if(mode==='parkour')addField('magma',p.x,p.y,p.o);
  const w3=W3(p.x,p.y,h);E.flame(w3,2.6);E.flame(w3,1.6);shock(p.x,p.y,h,'#ff7a2e',3.2,false,.45);shock(p.x,p.y,2,'#ffb03a',5,true,.6);
  burst(p.x,p.y,h,['#ff6a1f','#ffd04a','#ffffff'],70,520);txt(p.x,p.y,h+70,'Meteor!','#ff7a2e',true);impact(1.1)}
 // Resolve contact with moving spells before testing fighter hits. No team
@@ -5676,10 +5675,9 @@ function heavyUpdate(dt){
     if(rnd()<.5)burst(f.x,f.y,bz+PH,['#ffe83a','#ffffff'],4,320,.5);
     // anything in reach while it flows gets hit, once
     for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const d=Math.hypot(t.x-f.x,t.y-f.y);if(d>H.R+FR||Math.abs(t.z-f.z)>110)continue;H.hit.add(t);if(dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;
-     cDmg(f,t,H.sp.dmg*wet,H.sp);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f);t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200}
+     cDmg(f,t,H.sp.dmg*wet,H.sp);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f);if(!t.boss){t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200}}
      for(let i=0;i<3;i++)bolt(body(),W3(t.x,t.y,t.z+BODY*(.3+rnd()*.5)),'#ffffff',.07,.3,.6,9);burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);if(wet>1)txt(t.x,t.y,t.z+BODY+52,'Soaked: conducted!','#9fd0ff')}
     for(const p of proj)if(!p.dead&&!p.locked&&team(p.o)!==team(f)&&Math.hypot(p.x-f.x,p.y-f.y)<H.R){p.dead=true;if(p.blast)fireBlast(p);bolt(body(),W3(p.x,p.y,p.h),'#ffe83a',.05,.25,.6,7);impactFX(p,p.x,p.y,p.h,.6)}
-    if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts)if(!b.dead&&Math.hypot(b.x-f.x,b.y-f.y)<H.R){b.dead=true;bolt(body(),W3(b.x,b.y,b.h),'#ffe83a',.05,.25,.6,7)}
     if(!H.wallsHit){H.wallsHit=true;for(const w of walls)if(!w.gone&&w.o!==f&&Math.hypot(w.x-f.x,w.y-f.y)<H.R+WLEN/2)wallDamage(w,w.el==='earth'?20:10)}}
    else H.dead=true}
   else if(H.k==='spikes'){
@@ -5687,7 +5685,7 @@ function heavyUpdate(dt){
    if(H.i<H.n&&(H.t2<=0)){H.t2=.34;
     // head for where the target will be in a moment, but each spike can only reach so far from the last
     let tx,ty;if(H.tg&&H.tg.hp>0){tx=H.tg.x+H.tg.vx*.3;ty=H.tg.y+H.tg.vy*.3}else{tx=H.px+Math.cos(H.a)*150;ty=H.py+Math.sin(H.a)*150}
-    const dx=tx-H.px,dy=ty-H.py,d=Math.hypot(dx,dy)||1,st=Math.min(d,H.i===0?140:125);H.px+=dx/d*st;H.py+=dy/d*st;if(mode!=='parkour')[H.px,H.py]=inside(H.px,H.py,20);
+    const dx=tx-H.px,dy=ty-H.py,d=Math.hypot(dx,dy)||1,st=Math.min(d,H.i===0?140:125);H.px+=dx/d*st;H.py+=dy/d*st;[H.px,H.py]=inside(H.px,H.py,20);
     const crack=new THREE.Mesh(new THREE.CircleGeometry(1,20),new THREE.MeshBasicMaterial({color:'#5a3a1e',transparent:true,opacity:.0,depthWrite:false}));crack.rotation.x=-Math.PI/2;crack.position.copy(W3(H.px,H.py,H.z+1.5));crack.scale.setScalar(36*K);scene.add(crack);
     H.list.push({x:H.px,y:H.py,z:H.z,t:0,crack,spike:null,hit:false});H.i++}
    for(const s of H.list){s.t+=dt;
@@ -5697,7 +5695,7 @@ function heavyUpdate(dt){
       g.position.copy(W3(s.x,s.y,s.z));g.scale.y=.01;scene.add(g);s.spike=g;s.up=0;
       for(const t of enemiesOf(f)){if(Math.hypot(t.x-s.x,t.y-s.y)>FR+22||t.z-s.z>60||dodged(t))continue;
        const hits=H.counts.get(t)||0;if(hits>=H.sp.hits)continue;
-       H.counts.set(t,hits+1);cDmg(f,t,H.sp.dmg,H.sp);if(!t.guard){t.vz=Math.max(t.vz,430);t.onG=false;t.stun=Math.max(t.stun,.6);interrupt(t,f)}
+       H.counts.set(t,hits+1);cDmg(f,t,H.sp.dmg,H.sp);if(!t.guard){if(!t.boss){t.vz=Math.max(t.vz,430);t.onG=false}t.stun=Math.max(t.stun,.6);interrupt(t,f)}
        txt(t.x,t.y,t.z+BODY+40,'Spiked!','#c9a27e',true);impact(.5)}
       E.shatter(W3(s.x,s.y,10),1);shock(s.x,s.y,3,'#a8743a',2.2,true,.35);burst(s.x,s.y,30,['#a8743a','#d9b48a'],20,280,.1)}}
     else{s.up=Math.min(1,s.up+dt*14);const sink=s.t>1.5?clamp((s.t-1.5)/.4,0,1):0;s.spike.scale.y=Math.max(.01,s.up*(1-sink));s.crack.material.opacity=.75*(1-sink);
@@ -5712,7 +5710,13 @@ function heavyUpdate(dt){
      if(Math.abs(lat)<H.wd/2+FR&&fw>-40&&fw<FR+14&&t.z-H.z<hh){
       if(H.evaded.has(t))continue;
       if(dodged(t)){H.evaded.add(t);continue}
-      if(!H.hit.has(t)){H.hit.add(t);cDmg(f,t,H.sp.dmg*(H.weakened?.5:1),H.sp,ca,sa);interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,t.guard?'Guarded':'Swept!','#6fb8ff',true)}
+      if(!H.hit.has(t)){
+       H.hit.add(t);
+       const strength=H.weakened?.5:1;
+       cDmg(f,t,H.sp.dmg*strength,H.sp,ca,sa);
+       if(t.boss)shiftColossus(t,ca,sa,(H.charged?30:24)*strength);
+       interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,t.guard?'Guarded':t.boss?'Pushed!':'Swept!','#6fb8ff',true)
+      }
       t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss&&!t.guard){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;t.stun=Math.max(t.stun,.25)}}}
     // walls: a water wall joins it, lightning charges it, anything else breaks it early
     for(const w of walls){if(w.gone||w.up<.5)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
@@ -5725,7 +5729,10 @@ function heavyUpdate(dt){
    else{H.crash+=dt;const u=clamp(H.crash/.3,0,1);H.m.scale.set(1,1-u*.95,1);H.m.position.copy(W3(H.x+ca*u*40,H.y+sa*u*40,H.z));
     if(!H.crashed){H.crashed=true;const cx=H.x+ca*40,cy=H.y+sa*40;
      for(const t of enemiesOf(f)){const rx=t.x-cx,ry=t.y-cy,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;if(Math.abs(lat)<H.wd/2+FR&&Math.abs(fw)<70&&t.z<120&&!H.evaded.has(t)&&!dodged(t)){
-      cDmg(f,t,(H.sp.crash+(H.charged?H.sp.charge:0))*(H.weakened?.5:1),H.sp,ca,sa);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
+      cDmg(f,t,(H.sp.crash+(H.charged?H.sp.charge:0))*(H.weakened?.5:1),H.sp,ca,sa);
+      if(t.boss)shiftColossus(t,ca,sa,(H.charged?12:8)*(H.weakened?.5:1));
+      else t.vz=Math.min(t.vz,-200);
+      t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
      if(gOn)for(let i=-2;i<=2;i++)for(const k of[-.6,0,.6])gAdd('water',cx-sa*i*H.wd/4+ca*k*60,cy+ca*i*H.wd/4+sa*k*60,58,1,f);
      for(let i=-2;i<=2;i++)E.splash(W3(cx-sa*i*H.wd/4,cy+ca*i*H.wd/4,20),2);shock(cx,cy,3,'#6fb8ff',H.wd*K*1.4,true,.55);impact(.8);txt(cx,cy,120,H.charged?'Charged crash!':'Crash!','#6fb8ff',true);
      if(H.charged)for(let i=0;i<6;i++)bolt(W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,60),W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,2),'#ffe03a',.05,.3,.7,8)}
@@ -5751,7 +5758,7 @@ function hitF(f,p){
  const sp=p.sp,blk=f.guard,a=Math.atan2(p.vy,p.vx),cond=f.wet>0&&sp.wetBonus;
  spellDamageHit(p.o,f,p.dmg*(cond?sp.wetBonus:1),sp,p.vx,p.vy);if(cond)txt(f.x,f.y,f.z+BODY+52,'Soaked: conducted!','#9fd0ff');
  if(blk)txt(f.x,f.y,f.z+BODY+40,'Guarded','#9fe0ff');
- if(!blk&&sp.kb){f.vx+=Math.cos(a)*sp.kb;f.vy+=Math.sin(a)*sp.kb}
+ if(!blk&&!f.boss&&sp.kb){f.vx+=Math.cos(a)*sp.kb;f.vy+=Math.sin(a)*sp.kb}
  if(!blk)f.stun=Math.max(f.stun,.18);
  spellBurn(f,sp.burn);
  if(sp.slow)f.slow=Math.max(f.slow,sp.slow);
@@ -5962,8 +5969,7 @@ function recoverResources(f,dt){
  if(f.tired&&f.sta>=35)f.tired=false
 }
 function update(dt){
- clock+=introT>0?0:dt;sgCool=Math.max(0,sgCool-dt);pkT+=dt;
- for(const s of solids)if(s.mv){const m=s.mv,w=Math.sin(pkT*m.sp+m.ph),nx=s.x0+m.ax*w,ny=s.y0+m.ay*w,nt=s.top0+m.az*w;s.dx=nx-s.x;s.dy=ny-s.y;s.dz=nt-s.top;s.x=nx;s.y=ny;s.top=nt;s.bot=s.bot0+(nt-s.top0);s.m.position.set(s.x*K,(s.top+s.bot)/2*K,s.y*K)}
+ clock+=introT>0?0:dt;sgCool=Math.max(0,sgCool-dt);
  const free=introT<=0;
  if(free){
   readMovement(P.ctl);
@@ -5981,7 +5987,7 @@ function update(dt){
  netPre(dt);
  if(inRoyale())brStep(dt);else{
   upd(P,multi()?(tgt||dummyT):A,dt,free);if(mode!=='arena'&&partner())upd(A,netFighter(NET.rp.tg)||P,dt,true);
-  if(mode==='arena')upd(A,P,dt,free);else if(mode==='parkour')pkUpdate(dt);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
+  if(mode==='arena')upd(A,P,dt,free);else if(mode==='boss')bossUpdate(dt);else hordeUpdate(dt);
  }
  if(impacts.length)resolveDuel(dt);
  for(const f of[P,A])f.ctl.punch=f.ctl.alt=f.ctl.cast=f.ctl.dash=f.ctl.jump=false;
@@ -5993,7 +5999,7 @@ function update(dt){
  if(mode==='arena'){const dx=A.x-P.x,dy=A.y-P.y,d=Math.hypot(dx,dy)||1;if(d<BODY_GAP&&Math.abs(A.z-P.z)<BODY){const o=(BODY_GAP-d)/2;P.x-=dx/d*o;P.y-=dy/d*o;A.x+=dx/d*o;A.y+=dy/d*o}}
  for(const p of proj){
   if(p.dead||p.locked)continue;
-  if(p.sp.home&&p.tg&&mode!=='parkour'){const t=Math.atan2(p.tg.y-p.y,p.tg.x-p.x),c=Math.atan2(p.vy,p.vx);let d=t-c;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const na=c+clamp(d,-1,1)*p.sp.home*dt,s=Math.hypot(p.vx,p.vy);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s}
+  if(p.sp.home&&p.tg){const t=Math.atan2(p.tg.y-p.y,p.tg.x-p.x),c=Math.atan2(p.vy,p.vx);let d=t-c;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;const na=c+clamp(d,-1,1)*p.sp.home*dt,s=Math.hypot(p.vx,p.vy);p.vx=Math.cos(na)*s;p.vy=Math.sin(na)*s}
   if(p.sink&&p.life>dt){p.h0-=p.sink*dt;if(p.h<=p.gz+p.r*.6){p.dead=true;fireBlast(p);continue}}
   p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.aimTime>0){
    p.h+=(p.h0-p.h)*Math.min(1,dt/p.aimTime);p.aimTime-=dt
@@ -6051,7 +6057,7 @@ function fx(dt){
  for(const t of texts){t.h+=32*dt;t.t-=dt}texts=texts.filter(t=>t.t>0);
  for(const s of shocks){s.t-=dt;const u=1-s.t/s.d,e=1-Math.pow(1-u,3);s.m.scale.setScalar(.1+s.size*e);s.m.material.opacity=(s.flat?.9:s.bill?1:.5)*(1-u);if(s.bill)s.m.quaternion.copy(cam.quaternion);if(s.t<=0){scene.remove(s.m);s.m.material.dispose()}}
  shocks=shocks.filter(s=>s.t>0);
- for(const g of ghosts){g.t-=dt;g.mat.opacity=g.a*g.t/g.m;if(g.t<=0)disposeGhost(g)}ghosts=ghosts.filter(g=>g.t>0);
+ for(const g of ghosts){g.t-=dt;g.mat.opacity=g.a*g.t/g.m;if(g.t<=0)retireGhost(g)}ghosts=ghosts.filter(g=>g.t>0);
  updPuffs(dt);updDebris(dt);updDecals(dt);updBolts(dt);
  shake=Math.max(0,shake-45*dt);flashT=Math.max(0,flashT-dt);linesT=Math.max(0,linesT-dt);fovKick*=Math.pow(.02,dt);
  if(big){big.t-=dt;if(big.t<=0)big=null}
@@ -6332,7 +6338,7 @@ function meetGuard(M,f,other,o){
  }
 }
 function syncModel(M,f,o,t,dt){
- if(M.rig&&!M.shape)wardrobe.equip(M,fighterNation(f));
+ if(M.rig&&!M.shape)wardrobe.equip(M,nationLooks?fighterNation(f):null);
  // Sample the last rendered pose before repositioning the rig, including
  // for a stationary slip. Limit simultaneous copies in a crowded fight.
  if(f.dashT>0&&f.dashN!==f.shownDash){
@@ -6525,7 +6531,7 @@ function render(t,dt){
   const a=1.38+(RM?0:Math.sin(t*.19)*.13);
   camPos.set(Math.sin(a)*3.22,1.16,Math.cos(a)*3.22);camLook.set(0,.92,1.04);rate=3
  }
- else if(spectating()||mode==='parkour'||(multi()&&koT<=0&&!tgt)||(mode==='arena'&&!lockOn)){
+ else if(spectating()||(multi()&&koT<=0&&!tgt)||(mode==='arena'&&!lockOn)){
   const Fc=spectating()?specF():P;
   if(!spectating()){if(keys.KeyQ)cYaw+=2.2*dt;if(keys.KeyE)cYaw-=2.2*dt}
   if(keys.KeyQ||keys.KeyE||drag)camHold=1.2;else camHold=Math.max(0,camHold-dt);
@@ -6593,7 +6599,7 @@ function render(t,dt){
  const fov=rushFov+(mode==='arena'&&lockOn?46:52)+(P.dashT>0&&P.evd<=0&&!RM?8:0)+P.spk*4+(RM?0:fovKick);if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*14);cam.updateProjectionMatrix()}
  frameDuel();
  // controls follow the camera's heading (not where it's peeking ahead), so strafing runs straight
- {const free=mode==='parkour'||(multi()&&!tgt)||(mode==='arena'&&!lockOn);const fx=free?-Math.sin(cYaw):look.x-cam.position.x,fz=free?-Math.cos(cYaw):look.z-cam.position.z,l=Math.hypot(fx,fz)||1;if(!SG){camFwd.x=fx/l;camFwd.y=fz/l}}
+ {const free=(multi()&&!tgt)||(mode==='arena'&&!lockOn);const fx=free?-Math.sin(cYaw):look.x-cam.position.x,fz=free?-Math.cos(cYaw):look.z-cam.position.z,l=Math.hypot(fx,fz)||1;if(!SG){camFwd.x=fx/l;camFwd.y=fz/l}}
  // projectiles
  if(state==='play')proj.forEach((p,i)=>{const sc=p.sc*(p.locked?1.5+Math.sin(t*40+i)*.1:1);wv.set(p.x*K,p.h*K,p.y*K);p.vis.g.position.copy(wv);p.vis.g.scale.setScalar(sc);const vl=Math.hypot(p.vx,p.vy)||1;bk.x=-p.vx/vl;bk.z=-p.vy/vl;p.vis.upd(p,dt,t,wv,bk)});
  pLights.forEach((l,i)=>{const p=proj[i];if(p){l.intensity=p.locked?1.8:1.1;l.color.set(p.vis.col);l.position.set(p.x*K,p.h*K+.3,p.y*K)}else l.intensity=0});
@@ -6715,7 +6721,7 @@ function drawHUD(){
  hc.globalAlpha=1;
  if(partner()&&mode!=='arena')drawPartner();drawPing();
  if(P.boundT>0)outText('Bound  '+P.boundT.toFixed(1)+'s',W/2,H-114,19,'#93e5ff','center',4);
- if(inRoyale())brHUD();else if(mode==='parkour')drawPK();else if(mode==='horde')drawHorde();else if(mode==='boss')drawBoss();else{
+ if(inRoyale())brHUD();else if(mode==='horde')drawHorde();else if(mode==='boss')drawBoss();else{
  duelHUD();
  // struggle meter
  if(SG){const s=SG,pv=clamp(.5+s.bal*s.pSide*.5,0,1),x=W/2-200,y=104,w=400;
@@ -6739,7 +6745,7 @@ function drawHUD(){
  else{hc.fillStyle='#e8dcc6';hc.fillText(inRoyale()?(
   padOn?'R3 lock · □ strike · △ heavy · ○ dodge · ✕ jump · R2 cast · R1 guard':
   'Tab lock · J strike · U heavy · Shift dodge · Space jump · L cast · K guard'
- ):padOn?(mode==='parkour'?'✕ jump / wall-jump · ○ dash · R1 guard · R1+R2 wall · touchpad checkpoint · Create restart':'R3 '+(lockOn?'unlock':'lock on')+(multi()&&lockOn?' · flick R stick switch':'')+' · □ strike · △ heavy · R1 guard · ○ dodge · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?'Tab lock · J strike · U heavy · K guard · Shift dodge · Run into walls to climb':mode==='horde'?(lockOn?'Tab unlock · Q/E switch':'Tab lock on')+' · J strike · U heavy · K guard · Shift dodge · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'):mode==='parkour'?'Space jump / wall-run · Shift dash · 1–5 + L cast · K+L wall · T checkpoint · R restart':(lockOn?'Tab unlock · ':'Tab lock on · ')+'J strike · U heavy · K guard · Shift dodge · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
+ ):padOn?('R3 '+(lockOn?'unlock':'lock on')+(multi()&&lockOn?' · flick R stick switch':'')+' · □ strike · △ heavy · R1 guard · ○ dodge · ✕ jump · D-pad/L1 element · R2 cast · R1+R2 wall'):mode==='boss'?'Tab lock · J strike · U heavy · K guard · Shift dodge · Run into walls to climb':mode==='horde'?(lockOn?'Tab unlock · Q/E switch':'Tab lock on')+' · J strike · U heavy · K guard · Shift dodge · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'):(lockOn?'Tab unlock · ':'Tab lock on · ')+'J strike · U heavy · K guard · Shift dodge · Space jump · 1–5 + L cast · K+L wall'+(lockOn?'':' · Q/E look'),x,by+2)}
  hc.textAlign='right';let rx=W-24;
  for(let i=4;i>=0;i--){const e=ORDER[i],s=(padOn?['↑','→','←','L1','↓'][i]:i+1)+' '+EL[e].n;hc.fillStyle=EL[e].c;hc.fillText(s,rx,by+2);rx-=hc.measureText(s).width+14}
  }
@@ -6777,6 +6783,8 @@ function drawHUD(){
   ['fdmg','Grunt damage',1,15,1,()=>ATK[GA].dmg,v=>ATK[GA].dmg=v,v=>String(v)],
   ['fspd','Grunt move speed',.3,1.2,.02,()=>FOESPD,v=>FOESPD=v,v=>'×'+v.toFixed(2)],
   ['fatk','Grunt swing speed',.5,2,.05,()=>FOEATKS,v=>FOEATKS=v,v=>'×'+v.toFixed(2)],
+  ['Display'],
+  ['nations','Nation outfits',0,1,1,()=>Number(nationLooks),setNationLooks,v=>v?'On':'Original'],
   ['Camera'],
   ['cam','Camera distance',.6,1.6,.02,()=>CAMD,v=>CAMD=v,v=>'×'+v.toFixed(2)],
   ['camf','Camera follow speed (0 = off)',0,6,.1,()=>CAMF,v=>CAMF=v,v=>v.toFixed(1)]
@@ -6797,7 +6805,7 @@ function drawHUD(){
   const w=document.createElement('div');w.className='tr';const id='t_'+d[0];
   w.innerHTML=`<label for="${id}"><span>${d[1]}</span><output></output></label><input type="range" id="${id}" min="${d[2]}" max="${d[3]}" step="${d[4]}">`;
   const inp=w.querySelector('input');inp.out=w.querySelector('output');inputs[d[0]]=inp;
-  if(d[0]==='weight'){
+  if(d[0]==='weight'||d[0]==='nations'){
    inp.type='checkbox';inp.setAttribute('role','switch');
    inp.addEventListener('change',()=>{apply(d,Number(inp.checked));save();inp.blur()})
   }else inp.addEventListener('input',()=>{apply(d,+inp.value);save()});
@@ -6819,7 +6827,7 @@ function drawHUD(){
 
 /* ================= gamepad: PS5 DualSense, Xbox and other standard-mapping controllers ================= */
 // Buttons become the same key presses the keyboard sends, so every mode works the same either way. Sticks are read directly.
-const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyU',7:'KeyL',5:'KeyK',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',17:'KeyT',8:'KeyR'};
+const PADMAP={0:'Space',1:'ShiftLeft',2:'KeyJ',3:'KeyU',7:'KeyL',5:'KeyK',4:'Digit4',12:'Digit1',15:'Digit2',14:'Digit3',13:'Digit5',11:'Tab',9:'Escape',8:'KeyR'};
 let padPrev=[],padMove=null,padOn=false,padNavT=0;
 let padFlick=false;
 const padKey=(c,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c}));
@@ -6839,10 +6847,15 @@ function padPoll(dt){
   padPrev=b;return
  }
  if(!ov.hidden){ // menus: move between buttons, ✕ selects, Options resumes
-  const bs=[...ovBody.querySelectorAll('button,summary')].filter(x=>x.offsetParent&&!x.disabled);let i=bs.indexOf(document.activeElement);padNavT-=dt;
+  const bs=menuButtons();padNavT-=dt;
   const ly=ax(1),lx=ax(0),dir=edge(13)||edge(15)||(ly>.5||lx>.5)&&padNavT<=0?1:edge(12)||edge(14)||(ly<-.5||lx<-.5)&&padNavT<=0?-1:0;
-  if(dir&&bs.length){if(Math.abs(ly)>.5||Math.abs(lx)>.5)padNavT=.25;i=i<0?0:(i+dir+bs.length)%bs.length;bs.forEach(x=>x.classList.remove('padf'));bs[i].focus();bs[i].classList.add('padf')}
-  if(edge(0)&&bs.length)(i<0?(ovBody.querySelector('.go')||bs[0]):bs[i]).click();
+  if(dir){
+   if(Math.abs(ly)>.5||Math.abs(lx)>.5)padNavT=.25;
+   moveMenuFocus(bs,dir,edge(12)||edge(13)||Math.abs(ly)>.5)
+  }
+  const i=bs.indexOf(document.activeElement);
+  if(edge(1)&&state==='menu'&&!document.getElementById('diff').hidden)document.getElementById('modeBack').click();
+  else if(edge(0)&&bs.length)(i<0?(ovBody.querySelector('.go')||bs[0]):bs[i]).click();
   if(edge(9)&&state==='pause')pause(false);
  }else{
   if(edge(6))beginRecharge('L2');
@@ -6921,7 +6934,7 @@ function brCleanup(){
 }
 function startRoyale(seat=0,humans=[0]){
  reset();mode='royale';brBuild();groundForMode();solids=BR.terrain.slice();
- course.visible=false;ARENA_OBJS.forEach(o=>o.visible=false);
+ ARENA_OBJS.forEach(o=>o.visible=false);
  document.getElementById('arenaName').textContent='Battle Royale';
  BR.map.visible=true;scene.fog.near=22;scene.fog.far=82;
  Object.assign(BR,{seat,players:[],pings:[],radius:brRadius,over:false,lastSync:-1,leaveUntil:0,age:0,nextFloor:0});

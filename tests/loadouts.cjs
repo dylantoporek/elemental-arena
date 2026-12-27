@@ -25,25 +25,26 @@ function exercise(){
   try{drawHUD()}finally{hc.fillText=paint}
   return labels
  }
- check(!bars.enabled,'original queue is default');
+ check(bars.enabled&&!$('[data-magic]'),'bars are the only demo option');
+ // Exercise the retained legacy code without adding a menu entry.
+ setMagicMode(false);
  fresh();tap(12);tap(15);
  check(P.q.join('+')==='fire+water'&&!P.ctl.cast,'original controller queues elements');
  tap(7);tick();check(P.lCast==='fire+water','R2 still shoots in queue mode');
- showMenu();$('#editLoadout').click();
+ setMagicMode(true);showMenu();$('#editLoadout').click();
  check(bars.editing&&document.querySelectorAll('[data-spell]').length===55,'editor has all spells');
  tap(5);tap(13);
  check($('#barTabs [aria-pressed=true]').dataset.bar==='1'&&document.activeElement.dataset.slot==='1','R1 and D-pad select a slot in the editor');
  tap(0);check(document.activeElement.dataset.spell==='water+water','cross focuses equipped spell');
  tap(15);tap(0);check($('#barSlots [data-slot="1"]').textContent.includes('Air bullets'),'equip via controller');
  tap(2);check($('#loadCount').textContent.startsWith('19'),'clear a slot');
- tap(1);check(!bars.editing&&!bars.enabled,'cancel does not opt in');
+ tap(1);check(!bars.editing&&bars.enabled,'cancel keeps bars enabled');
  $('#editLoadout').click();$('#loadTier').value='dragon';$('#loadTier').dispatchEvent(new Event('change'));
  check(document.querySelectorAll('[data-spell]').length===5,'dragon filter');
  $('#loadElement').value='earth';$('#loadElement').dispatchEvent(new Event('change'));
  check(document.querySelectorAll('[data-spell]').length===1,'combine filters');
  $('#loadCancel').click();
- $('[data-magic="bars"]').click();
- check(bars.enabled,'opt into starter bars');
+ check(bars.enabled,'starter bars stay active');
  const dpad=[12,15,13,14],shapes=[2,3,1,0,4],seen=new Set();
  fresh();
  for(const [i,dir] of dpad.entries()){
@@ -101,7 +102,7 @@ function exercise(){
  for(let i=0;i<60&&!SG;i++)tick();
  check(!!SG,'clash started');
  const before=SG.bal;tap(2);check(SG.bal!==before&&!P.ctl.punch,'clash input still works');
- for(const startMode of [startBoss,startHorde,startParkour,()=>startRoyale(0,[0,1])]){
+ for(const startMode of [startBoss,startHorde,()=>startRoyale(0,[0,1])]){
   press();startMode();introT=0;P.mana=100;press(7,2);tick();
   check(P.lCast==='fire'&&!P.nAtk,'direct cast in '+mode);
   check(hudText().includes('R2 HELD'),'spell key in '+mode)
@@ -125,11 +126,11 @@ function exercise(){
   fresh();press(7,2);tick();press();tick(Math.ceil(castTime(s)*60));
   check(P.releaseSpell===s&&P.lCast===s.key&&P.nCast===1,'equipped spell released '+s.n)
  }
- showMenu();$('[data-magic="queue"]').click();
+ showMenu();setMagicMode(false);
  fresh();tap(12);tap(12);tap(7);tick();
  check(!hudText().includes('HOLD R2'),'key hidden in queue mode');
  check(P.lCast==='fire+fire','queue works after switching back');
- showMenu();return checks
+ setMagicMode(true);showMenu();return checks
 }
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -139,7 +140,7 @@ async function main(){
   const src=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const point=src.lastIndexOf('requestAnimationFrame(frame);');
   assert.ok(point>0);
-  const html=src.slice(0,point)+'window.ready=()=>models.P.rig;window.exercise='+exercise.toString()+';'+src.slice(point+'requestAnimationFrame(frame);'.length);
+  const html=src.slice(0,point)+'window.barsActive=()=>bars.enabled;window.ready=()=>models.P.rig;window.exercise='+exercise.toString()+';'+src.slice(point+'requestAnimationFrame(frame);'.length);
   await page.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.origin!=='http://arena.test')return r.abort();
@@ -151,8 +152,14 @@ async function main(){
   await page.click('#editLoadout');
   await page.click('[data-bar="3"]');await page.click('[data-slot="2"]');
   await page.fill('#loadSearch','winter');await page.click('[data-spell="air+water+water"]');
-  await page.click('#loadSave');await page.reload();
-  assert.equal(await page.getAttribute('[data-magic="bars"]','aria-pressed'),'true');
+  await page.click('#loadSave');
+  await page.evaluate(()=>{
+   const key='ea-spell-bars-v1',saved=JSON.parse(localStorage.getItem(key));
+   localStorage.setItem(key,JSON.stringify({...saved,enabled:false}))
+  });
+  await page.reload();
+  assert.equal(await page.locator('[data-magic]').count(),0);
+  assert(await page.evaluate(()=>window.barsActive()));
   await page.click('#editLoadout');await page.click('[data-bar="3"]');
   assert.match(await page.textContent('[data-slot="2"]'),/Winter Prison/);
   await page.keyboard.press('Escape');assert.equal(await page.isVisible('#loadout'),false);

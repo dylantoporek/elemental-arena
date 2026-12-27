@@ -1316,7 +1316,7 @@ function exercise() {
     keys.KeyK=i>=85 && i<102;
     if (i===18) tap('Space');
     if (i===108) padKey('KeyC',true);
-    if (i===146) { padKey('KeyC',false);queue(P,'fire');tap('KeyL'); }
+    if (i===146) { padKey('KeyC',false);tap('Digit1'); }
     tick(2);
     syncModel(models.P,P,A,i/60,1/60);
     poses.add(models.P.key);
@@ -1587,17 +1587,16 @@ function exercise() {
       if(kind==='horde'){startHorde();spawnWave();hz.next=0}
       if(kind==='boss'){startBoss();for(const f of allies)f.stun=10}
       if(kind==='royale')startRoyale();
-      if(kind==='parkour')startParkour();
       solids=[];introT=0;
-      const other=mode==='arena'?A:mode==='boss'?boss:mode==='parkour'?dummyT:foes[0];
+      const other=mode==='arena'?A:mode==='boss'?boss:foes[0];
       Object.assign(P,{x:0,y:0,z:0,plat:null,face:-Math.PI/2,onG:true});
-      if(other!==dummyT)Object.assign(other,{x:0,y:-d-((other.rad||FR)-FR),stun:5});
+      Object.assign(other,{x:0,y:-d-((other.rad||FR)-FR),stun:5});
       for(const e of foes)e.stun=5;
       if(multi()){tgt=other;lockOn=true}
       return other
     }
     const examples={};
-    for(const kind of ['arena','horde','boss','royale','parkour']){
+    for(const kind of ['arena','horde','boss','royale']){
       let other=setup(kind,240);
       P.ctl.mx=1;
       for(let n=0;n<120;n++)upd(P,other,1/120,true);
@@ -1606,7 +1605,6 @@ function exercise() {
       let peak=0;
       for(let n=0;n<80;n++){upd(P,other,1/120,true);peak=Math.max(peak,P.z)}
       check(peak>77&&peak<81,kind+' shared jump '+peak);
-      if(kind==='parkour')continue;
       other=setup(kind);
       keys.KeyD=true;tap('ShiftLeft');tick(1);keys.KeyD=false;
       check(P.dashT===STEP_TIME&&P.dashCd===.4&&P.evd===STEP_EVADE&&P.sta===86,kind+' shared step');
@@ -1643,43 +1641,6 @@ function exercise() {
         'neutral dodge reads incoming grunt with alternate lock '+locked);
       tick(13);
       check(P.hp===100&&P.st.dodges===1&&counterReady(P),'counter off an untargeted swing '+locked);
-    }
-    // Leave from the lip of each gap with normal sprint momentum.
-    startParkour();
-    const seg=RACE.seg[1], [x,y]=seg.t;
-    for(const edge of [300,640,960]){
-      Object.assign(P,{x:seg.a[0]+x*(edge-4),y:seg.a[1]+y*(edge-4),z:RACE.T,onG:true,
-        plat:null,runT:1,vx:x*201,vy:y*201,vz:0});
-      Object.assign(P.ctl,{mx:x,my:y,jump:true});
-      for(let i=0;i<110;i++){upd(P,dummyT,1/120,true);P.ctl.jump=false;if(P.onG)break}
-      check(P.onG && P.z===RACE.T, 'Race gap after '+edge+' at combat jump height '+P.z)
-    }
-    for(const [index,edge,side] of [[2,300,1],[3,240,-1]]){
-      for(const hz of [30,60,120]){
-        startParkour();
-        const {a,t,n}=RACE.seg[index];
-        const cross=index===3;
-        const lane=(cross?57:RACE.TW/2)-FR;
-        const u=side*(lane-7);
-        Object.assign(P,{x:a[0]+t[0]*edge+n[0]*u,y:a[1]+t[1]*edge+n[1]*u,z:RACE.T,
-         onG:true,plat:null,runT:1,vx:t[0]*201,vy:t[1]*201,vz:0});
-        let jumped=false,first=false,second=false,fin=0;
-        for(let i=0;i<hz*6;i++){
-          const dist=(P.x-a[0])*t[0]+(P.y-a[1])*t[1];
-          fin=dist;
-          const transfer=cross&&!jumped&&dist>=610;
-          if(transfer)jumped=true;
-          // Enter diagonally, jump across the gap, then steer back onto the track.
-          const angle=dist>(cross?1080:850)?-.47:jumped?(second?.25:Math.PI/4):.32*side;
-          P.ctl.mx=Math.cos(angle)*t[0]+Math.sin(angle)*n[0];P.ctl.my=Math.cos(angle)*t[1]+Math.sin(angle)*n[1];
-          P.ctl.jump=i===0||transfer;
-          upd(P,dummyT,1/hz,true);
-          if(P.wall){if(jumped)second=true;else first=true}
-          if(P.onG||P.z<RACE.T-190)break
-        }
-        check(first&&(!cross||second)&&P.onG&&P.z===RACE.T&&fin>(cross?1080:850),
-          'Race wall run '+index+' at '+hz+' Hz landed at '+fin+' height '+P.z);
-      }
     }
     fresh();
   }
@@ -1810,7 +1771,7 @@ function exercise() {
     tick(480);
     check(P.hp < 100 && !A.nCast, 'sparring pressure on ' + diff);
   }
-  for (const [fn, expected] of [[startBoss,'boss'],[startParkour,'parkour'],[startHorde,'horde']]) {
+  for (const [fn, expected] of [[startBoss,'boss'],[startHorde,'horde']]) {
     fn();
     introT = 0;
     tick(10);
@@ -2020,15 +1981,6 @@ function exercise() {
   startBoss();
   gAdd('mud',550,0,64,1,P);gAdd('charge',550,0,30,1,A);
   check(gOn&&gAt('charge',550,0)>.1&&gPlane.position.y>.05,'full grove has visible terrain');
-  startParkour();
-  for(const k of ['magma','mud','ice'])addField(k,P.x,P.y,P);
-  check(!gOn&&fields.length===3&&fields.every(z=>z.platform===P.plat&&z.t<=2),'temporary Race hazards use platform coordinates');
-  tick(255);check(!fields.length,'Race hazards expire');
-  introT=0;
-  const startHeight=P.z;
-  tap('Space');let racePeak=0;
-  for(let n=0;n<120;n++){tick(1);racePeak=Math.max(racePeak,(P.z-startHeight)*K)}
-  check(racePeak>2.55&&racePeak<2.70,'Race matches combat jump height '+racePeak);
   fresh();check(gOn&&!G.fire.some(Boolean)&&gCell(550,0)<0,'normal arena restored after mode changes');
   return passed;
 }

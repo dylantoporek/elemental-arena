@@ -6,15 +6,20 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 ## Modes
 
+Choose **Elemental** or **Sparring**, then select **Easy**, **Normal** or **Hard** to start immediately. Use **Back to modes**, Escape or Circle to go back. Practice, Survival and Boss fight start directly. Battle Royale keeps its bot difficulty in the lobby. Online duels skip the AI prompt.
+
 - **Sparring** starts a close-range duel. Your rival uses hand-to-hand strikes. You can still cast spells.
 - **Elemental** gives the rival access to magic as well.
 - **Practice** starts at striking distance. Press V to cycle through Still, Block, Return jab and Close cast. R resets the exchange. Health recovers between exchanges. Your magic starts full and casting spells or walls costs you no magic here. Stamina, casting times and cooldowns still apply.
 - **Battle Royale** is a 16-fighter free-for-all. Play solo or invite up to 15 friends. Empty slots use the Elemental duel AI on Easy, Normal or Hard.
 - **Survival** pits you against waves of grunts. Co-op online.
-- **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
-- **Boss fight**: you and two AI allies against a giant in a forest with climbable trees. Co-op online.
+- **Boss fight** pits you and two AI allies against the Colossus in a forest with climbable trees. Co-op is available online.
 
-## The three fighters
+The Colossus shifts with direct hits. On open ground the front of Tidal Wave pushes it about 0.8 m, or 1 m when charged. A weakened wave has half the push. The crash can give it a second, smaller push if it is still in range. The whole party shares a burst limit of 1.2 m that recovers at 0.6 m per second. After finishing a slam the Colossus briefly **braces**. A blocked wave deals reduced damage and leaves it in place.
+
+## Fighter models
+
+The demo starts with the original fighters. Turn on **Nation outfits** under **Feel tuning** to load the three alternate looks. The setting is saved locally and only affects your display.
 
 In duels and Practice the Cedar Ring Guard faces the Sunstone Plaza Fighter. In a solo boss fight, Ren wears Sunstone and Sora wears the Basalt Pass Guard uniform.
 
@@ -38,19 +43,19 @@ Proximity alone never triggers a fighting pose or cuts running speed. This appli
 
 With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
 
-Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Race has shorter gaps, closer walls and lower hurdles to fit that jump. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
+Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
 
 Shift or Circle / B triggers an evade. A neutral dodge just before a close melee hit lets you slip under a punch, lean away from a kick or lift your foot over a sweep. Hold a direction for a travelling dodge. A neutral dodge outside this window still steps back. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
-## Optional spell bars
+## Spell bars
 
-Choose **Bars** on the main menu to try the 20 starter spells. **Queue** is the default and remains available without erasing your assignments. The game saves the mode and slots in this browser. The demo makes all 55 spells available.
+Every match uses four spell bars with five slots each. Saved assignments stay in this browser. The demo makes all 55 spells available.
 
 In combat, the gold D-pad direction above the lower-left key shows your active bar. Each row pairs a controller button or keyboard number with its spell name and MP cost. Guarding shows the corresponding walls. A red cost means you need more magic.
 
-Open **Edit loadout** from the menu or pause screen. Pick a direction, select one of five slots and choose a spell. Search by name or filter by element and tier. The paired values show unguarded and guarded damage. Choose **Save & use bars** to apply the changes. Cancel discards the edits.
+Open **Edit loadout** from the menu or pause screen. Pick a direction, select one of five slots and choose a spell. Search by name or filter by element and tier. The paired values show unguarded and guarded damage. Choose **Save loadout** to apply the changes. Cancel discards the edits.
 
 With a controller in the editor, switch bars with L1 / R1, move with the D-pad or left stick, press ✕ to enter the spell list and ✕ again to equip. Square clears a slot, Circle cancels and Options saves.
 
@@ -61,13 +66,13 @@ With a controller in the editor, switch bars with L1 / R1, move with the D-pad o
 | Raise a wall | Hold R1 and R2 and tap a slot | Hold K and press 1–5 |
 | Push in a spell clash | Tap □ repeatedly | Tap L repeatedly |
 
-R2 alone does nothing in Bars. Each slot starts one cast per press, using the usual mana cost and windup. With R2 released, Square punches, Triangle uses the heavy attack, Circle dodges and Cross jumps. Use WASD to move on keyboard. A wall uses the first element shown in the spell details.
+R2 alone does nothing. Each slot starts one cast per press, using the usual mana cost and windup. With R2 released, Square punches, Triangle uses the heavy attack, Circle dodges and Cross jumps. Use WASD to move on keyboard. A wall uses the first element shown in the spell details.
 
 Try **Practice** for unlimited mana. On the starter ↓ bar, R2 + △ casts Geyser. Switch to ↑ and tap ✕ while still holding R2 to follow with Lightning after Geyser releases.
 
 ## Spells and timed defense
 
-In **Queue**, combine up to three elements with **1–5** or the D-pad and L1. Press **L / R2** to cast. The HUD shows the selected spell and cost. A fourth element replaces the oldest one. Guard plus cast still raises a wall of the first element.
+Each spell has a recipe. Pick the finished spell in **Edit loadout** to cast it from a single slot.
 
 | Recipe | Spells | Magic | Example |
 | --- | ---: | ---: | --- |
@@ -78,7 +83,7 @@ In **Queue**, combine up to three elements with **1–5** or the D-pad and L1. P
 | Two matching, one different | 20 | 60 | Fire + Fire + Water → Boiler Burst |
 | Three different | 10 | 60 | Fire + Air + Water → Whiteout |
 
-Queue order is interchangeable. For traveling triples, the first element on the card determines clashes and wall matchups. Two Fire plus Water burns and leaves steam. Two Water plus Fire shoves and soaks. A dragon winds up for 730 ms and a mixed triple for 640 ms at the default settings. Traveling shots commit their aim for the last 240 ms.
+For traveling triples, the first element on the card determines clashes and wall matchups. Two Fire plus Water burns and leaves steam. Two Water plus Fire shoves and soaks. A dragon winds up for 730 ms and a mixed triple for 640 ms at the default settings. Traveling shots commit their aim for the last 240 ms.
 
 **Ground binds** use a two-handed downward press. Winter Prison, Drowning Mire, Lodestone, Clay Coffin, Kiln Seal, Static Frost, Permafrost and Storm Cage mark the target’s position at release, up to 12 m away. With lock off the mark lands 9 m straight ahead. The warning circle stays put for 450 ms and pulses once. Its radius is 2 m. These spells bypass projectile walls and cannot clash in flight.
 
@@ -92,8 +97,6 @@ Use the spell book filters to compare damage. The two numbers on each card are u
 
 Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recover magic and stamina at twice the normal rate. A full magic refill takes 12.5 seconds instead of 25. Stamina also starts recovering twice as soon after a move. Release to move, attack, guard or dodge again. A hit interrupts the charge. If you keep holding, it resumes when you recover.
 
-A quick tap still clears the spell queue. Holding preserves your queued elements.
-
 ## Elemental interactions
 
 - Fire Tornado consumes Fire, Air and individual Air Bullets. Each contact boosts subsequent direct ticks by 15%, up to 45%. Tidal Wave cancels the tornado in a single slowing steam cloud.
@@ -101,7 +104,7 @@ A quick tap still clears the spell queue. Holding preserves your queued elements
 - Ordinary Fire gains one Flare against an Air Bullets volley. The other bullets are consumed without multiplying damage, size or speed again. Sandstorm clears shots in its cone after both fighters release their casts. Meteor keeps traveling with 60% of its damage.
 - Meteor explodes once on a physical hit or Discharge interception. An Earth wall takes 14 damage and shields its far side from the blast and its fire. Water walls disappear with the Meteor in steam. Air walls fan it through. Fire and Lightning walls trigger a normal explosion. A canceled or expired Meteor leaves no fire.
 - Basic Fire and Water affect a 0.8 m patch. Glacier, Magma Wave and Quicksand share the regular ice, fire and mud rules. An active pit conducts at half shock damage. Fire dries it early, Water extends its life to at most 4.6 seconds, Earth hardens it and Glacier freezes it.
-- Casters take a quarter of their own floor fire damage, half their own electrical floor damage and half the slowdown from their own mud. Ice and steam affect everyone equally. The Colossus takes half terrain damage and has a two-second cooldown between ground shocks. Race uses temporary patches on individual platforms for up to two seconds.
+- Casters take a quarter of their own floor fire damage, half their own electrical floor damage and half the slowdown from their own mud. Ice and steam affect everyone equally. The Colossus takes half terrain damage and has a two-second cooldown between ground shocks.
 
 ## Melee strikes
 
@@ -168,12 +171,12 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 
 ## Training in the autumn court
 
-1. Pick Practice and press Enter. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
+1. Choose Practice. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
 2. Hold left and tap Square or Triangle to practise a side strike. Release the stick and attack again to return to the locked partner.
 3. Press V once and hold U against the blocking partner. A charged strike breaks guard. Press K early in your own wind-up to feint.
 4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. Try a last-second neutral Shift, then press J as the strike misses to counter.
 5. Press V once more for **Close cast**. When the partner signals Earth, step sideways with Shift and A or D. Ordinary locked shots commit to a direction in the last 180 ms of the cast. For a backstep, tap Shift as the cue changes to “Step!” You can keep K held. On a controller, use Circle / B with the left stick. A close step protects you from spells for 260 ms. Each new projectile or pulse after that window can hit you.
-6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 then L to cast. M toggles combat sound. P pauses.
+6. In Sparring, use W and S for distance and A and D to circle. Tab releases the lock. Use 1–5 to cast. M toggles combat sound. P pauses.
 
 Open **Feel tuning** below the game to adjust guard and attack footwork, step speed, the rhythm window, parry window, impact pause, attack speed and camera. The gold bar shows stamina and the blue bar shows magic.
 
@@ -198,6 +201,7 @@ node tests/combat.cjs
 node tests/combat.cjs --ce
 node tests/performance.cjs
 node tests/loadouts.cjs
+node tests/menu.cjs
 node tests/nations.cjs
 node tests/impact.cjs
 ```
