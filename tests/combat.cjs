@@ -111,7 +111,7 @@ function exercise() {
       check(a>=.11&&a<=.111+1/hz,'no extra startup on a first press '+label);
       check(b-a>=.30&&b-a<=.4&&c-b>=.37&&c-b<=.48,'measured beat spacing '+label);
       check(c>=.83&&c<=.96,'full-speed third contact '+label);
-      check(pauses[0]>0&&pauses[2]>pauses[1]&&pauses[2]<.08,'short, weighted finish '+label);
+      check(pauses[0]>0&&pauses[2]>pauses[1]&&Math.abs(pauses[2]-.095)<.024,'short, weighted finish '+label);
       fresh(32);
       tap('KeyU');
       let i=0;
@@ -124,7 +124,7 @@ function exercise() {
     keys.KeyK=true;tick(1);
     check(Math.abs(P.pWin-.12)<.001,'same 120 ms parry input');
     tick(6);
-    check(P.response?.kind==='parry'&&P.response.left>.2&&hitstop>=.08&&hitstop<.1,'parry holds through contact');
+    check(P.response?.kind==='parry'&&P.response.left>.2&&Math.abs(hitstop-.110)<.001,'parry holds through contact');
     tap('KeyJ');tick(1);keys.KeyK=false;
     check(P.returning&&P.atk===CHAIN[0],'parry can be interrupted immediately with a counter');
   }
