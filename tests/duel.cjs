@@ -25,12 +25,15 @@ function install(){
     netTick();
     return outgoing
   };
-  window.stepRoom=([packet,n,attacking,heavy])=>{
+  window.stepRoom=([packet,n,attacking,heavy,air])=>{
     incoming=packet;
     if(attacking){
       if(heavy&&n===5)padKey('KeyU',true);
       if(heavy&&n===52)padKey('KeyU',false);
-      const link=P.hit&&P.contact&&!P.buffer&&P.atk>=0&&P.atkN<(heavy?4:6);
+      if(air&&P.atkN===2&&P.contact&&!P.jumpAfter){
+        padKey('Space',true);padKey('Space',false)
+      }
+      const link=P.hit&&P.contact&&!P.buffer&&P.atk>=0&&P.atkN<(heavy?4:air?5:6);
       if((!heavy&&n===5)||link){padKey('KeyJ',true);padKey('KeyJ',false)}
     }
     advancePlay(1/60);netTick();
@@ -60,25 +63,27 @@ async function main(){
       await page.waitForFunction(()=>window.ready?.(),null,{timeout:90000});
       return page
     }));
-    for(const heavy of [false,true])for(const lag of [.027,.18])for(const striker of [0,1]){
+    for(const route of ['lights','heavy','air'])for(const lag of [.027,.18])for(const striker of [0,1]){
+      const heavy=route==='heavy',air=route==='air';
       let packets=await Promise.all(pages.map((p,j)=>p.evaluate(a=>begin(a),[!j,lag,heavy])));
       const sequences=[[],[]];
       let result;
-      for(let n=0;n<170;n++){
+      for(let n=0;n<(air?210:170);n++){
         result=await Promise.all(pages.map((p,j)=>
-          p.evaluate(a=>stepRoom(a),[packets[1-j],n,j===striker,heavy])));
+          p.evaluate(a=>stepRoom(a),[packets[1-j],n,j===striker,heavy,air])));
         if(n%2===0&&n!==(heavy?46:12))packets=result.map(x=>x.outgoing);
         result.forEach(({key},j)=>{
           if(key&&key!==sequences[j].at(-1))sequences[j].push(key)
         })
       }
-      const label=JSON.stringify({heavy,lag,striker});
+      const label=JSON.stringify({route,lag,striker});
       assert.deepEqual(sequences[0],sequences[1],label);
-      assert.equal(sequences[0].length,heavy?4:6,label);
-      assert(Math.abs(result[1-striker].maxHp-result[1-striker].hp-(heavy?33.8:46))<.01,label)
+      assert.equal(sequences[0].length,heavy?4:air?5:6,label);
+      if(air)assert.deepEqual(sequences[0].slice(2),['dive','chop','stomp'],label);
+      assert(Math.abs(result[1-striker].maxHp-result[1-striker].hp-(heavy?33.8:air?36:46))<.01,label)
     }
     assert.deepEqual(errors,[]);
-    console.log('Both clients agree on six-hit pursuits and charged heavy links in both directions')
+    console.log('Both clients agree on six-hit pursuits, jump transitions and charged heavy links in both directions')
   }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
