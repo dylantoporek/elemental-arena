@@ -168,26 +168,56 @@ function createSpellBars(spells,elements,damage,guardFactor){
   e.preventDefault();
   move((e.code==='ArrowRight')-(e.code==='ArrowLeft'),(e.code==='ArrowDown')-(e.code==='ArrowUp'))
  };
- function draw(ctx,f,pad,held,duel,free,wallCost){
-  const w=duel?111:149,y=471;
-  const text=(t,x,y,size,color,max)=>{
-   ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui,sans-serif';
+ // Clockwise from up, in the same order as the bar selectors.
+ function drawPad(ctx,x,y){
+  ctx.save();ctx.translate(x,y);
+  for(let i=0;i<4;i++){
+   ctx.fillStyle=i===active?'#ffda86':'#52666c';
+   ctx.beginPath();ctx.moveTo(-5,-16);ctx.lineTo(5,-16);
+   ctx.lineTo(5,-7);ctx.lineTo(0,-2);ctx.lineTo(-5,-7);ctx.fill();
+   if(i===active){
+    ctx.fillStyle='#302716';
+    ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(3,-10);ctx.lineTo(-3,-10);ctx.fill()
+   }
+   ctx.rotate(Math.PI/2)
+  }
+  ctx.restore()
+ }
+ // Draw the four face buttons at equal visual weight across system fonts.
+ function drawButton(ctx,i,x,y){
+  ctx.strokeStyle=inks[i];ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();
+  if(i===0)ctx.rect(x-5,y-5,10,10);
+  if(i===1){ctx.moveTo(x,y-6);ctx.lineTo(x+6,y+5);ctx.lineTo(x-6,y+5);ctx.closePath()}
+  if(i===2)ctx.arc(x,y,5.5,0,Math.PI*2);
+  if(i===3){ctx.moveTo(x-5,y-5);ctx.lineTo(x+5,y+5);ctx.moveTo(x+5,y-5);ctx.lineTo(x-5,y+5)}
+  ctx.stroke()
+ }
+ function draw(ctx,f,pad,held,free,wallCost){
+  const width=196,row=24,header=40,armed=pad&&held;
+  const text=(t,x,y,size,color,max,align='left')=>{
+   ctx.textAlign=align;ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui,sans-serif';
    ctx.fillText(t,x,y,max)
   };
-  ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';
-  ctx.fillStyle='#071317e6';ctx.fillRect(24,y,82,51);
-  text(directions[active]+' '+names[active],33,y+19,14,'#ffda92',68);
-  text(f.guard?'WALL':pad?(held?'R2 HELD':'HOLD R2'):'ARROWS',33,y+39,11,'#c6d7cf',68);
+  ctx.save();ctx.translate(24,362);ctx.textBaseline='middle';
+  ctx.fillStyle=armed?'#112a30f5':'#071419dc';
+  ctx.fillRect(0,0,width,header+5*row);
+  ctx.fillStyle=armed?'#25514d':'#13272ddd';ctx.fillRect(0,0,width,header);
+  drawPad(ctx,20,20);
+  text(names[active].toUpperCase(),43,14,13,'#ffda86',90);
+  text(pad?(armed?'R2 HELD':'HOLD R2'):'ARROWS',43,29,10,armed?'#79f0cc':'#ccdadb',78);
+  text(f.guard?'WALL MP':'MP',width-10,25,11,'#ccdadb',58,'right');
   for(let i=0;i<5;i++){
-   const s=library.get(equipped[active][i]),x=111+i*w;
+   const s=library.get(equipped[active][i]),y=header+i*row,cy=y+row/2;
    const cost=f.guard?wallCost:s?.cost,ready=s&&(free||f.mana>=cost);
    const casting=s&&f.cast>0&&f.spell===s;
-   ctx.fillStyle=casting?'#35514d':held&&pad?'#142c31f5':'#08171be3';
-   ctx.fillRect(x,y,w-4,51);
-   ctx.fillStyle=casting?'#fff2cb':s?tone(s):'#435151';ctx.fillRect(x,y,w-4,2);
-   text(pad?shapes[i]:String(i+1),x+8,y+21,pad?17:14,pad?inks[i]:'#ffda92',29);
-   if(s)text(cost+' MP',x+w-55,y+20,11,ready?'#bddce9':'#ff9381',45);
-   text(s?(f.guard?elements[s.els[0]].n+' wall':s.n):'Empty',x+8,y+41,13,ready?'#fff5da':'#a7b1b5',w-20)
+   if(casting){ctx.fillStyle='#35514d';ctx.fillRect(0,y,width,row)}
+   ctx.fillStyle='#ffffff16';ctx.fillRect(0,y,width,1);
+   ctx.fillStyle=casting?'#fff2cb':s?tone(s):'#435151';ctx.fillRect(0,y+1,3,row-1);
+   if(pad&&i<4)drawButton(ctx,i,20,cy);
+   else text(pad?shapes[i]:String(i+1),20,cy,13,pad?inks[i]:'#ffda92',23,'center');
+   text(s?(f.guard?elements[s.els[0]].n+' wall':s.n):'Empty',37,cy,13,ready?'#fff5da':'#a7b1b5',width-76);
+   if(s)text(String(cost),width-10,cy,12,ready?'#bddce9':'#ff9381',26,'right')
   }
   ctx.restore()
  }
