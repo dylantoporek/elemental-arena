@@ -223,7 +223,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>W</kbd> <kbd>S</kbd></dt><dd>Move toward / away from your rival</dd>
 <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Circle left / right</dd>
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
-<dt><kbd>Shift</kbd></dt><dd>Step back, or hold a direction to evade that way. In close combat, a last-second neutral step slips an incoming strike. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
+<dt><kbd>Shift</kbd></dt><dd>Tap without a direction to slip in place at melee range or step back farther out. Hold a direction to travel, including back to retreat. Time the slip just before a hit to counter. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
 <dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. After a parry or close evade, tap light to counter to the ribs, then elbow and sweep.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 3.4 m.</dd>
 <dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
@@ -242,7 +242,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dl>
 <dt>Left stick</dt><dd>Move</dd>
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
-<dt>✕ / ○</dt><dd>Jump / dodge</dd>
+<dt>✕ / ○</dt><dd>Jump / dodge. Tap ○ with the stick centered to slip at close range. Hold back and tap ○ to retreat.</dd>
 <dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
 <dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick.</dd>
 <dt>D-pad</dt><dd>Select a spell bar.</dd>
@@ -3112,7 +3112,7 @@ const LONG_REACH=78,ENTRY_REACH=102; // bounded footwork, same 31-unit contact t
 const PARRY_STUN=.60;
 // Bodies close to the same distance everywhere. Only oversized enemies
 // add to the gap, contact radius and maximum reach.
-const BODY_GAP=23;
+const BODY_GAP=23,CLOSE_RANGE=40;
 const extraRadius=f=>(f?.rad||FR)-FR;
 const bodyGap=(a,b)=>BODY_GAP+extraRadius(a)+extraRadius(b);
 function chooseForm(f,target){
@@ -3121,7 +3121,7 @@ function chooseForm(f,target){
  const dz=f.z-target.z;
  if(Math.abs(dz)>=12)return dz>0?'above':'below';
  const gap=Math.hypot(f.x-target.x,f.y-target.y)-((target.rad||FR)-FR);
- return gap<=40?'close':gap<=64?'medium':'long'
+ return gap<=CLOSE_RANGE?'close':gap<=64?'medium':'long'
 }
 const techniques={
  slide:{name:'Sliding kick',tip:'footL',height:8},
@@ -3188,7 +3188,7 @@ function nextName(f,entry=entryMoves(f)){
 const deflects=kind=>['parry','catch','brace','turned','check','open'].includes(kind);
 const DEFLECT_START=.23;
 function reaction(f,kind,duration){
- if(!exchanges()||!striker(f)||f.hp<=0)return;
+ if((!exchanges()&&kind!=='slip')||!striker(f)||f.hp<=0)return;
  // Deflections begin on contact, even while the simulation is in hit-stop.
  const immediate=deflects(kind);
  f.response={kind,duration,left:duration*(immediate ? 1-DEFLECT_START : 1)}
@@ -3237,8 +3237,8 @@ function giveCounter(f){
  f.counterT=.43;f.comboT=f.cmbStep=0;f.returning=false;
  f.pressureT=0
 }
-// A neutral dodge against a committed strike stays in counter range. A
-// direction always opts into normal travel. Do not predict a held charge.
+// Read a committed swing only to choose and synchronize the pose.
+// Hit resolution owns the evade and counter windows, even on an empty slip.
 function readSlip(f,o){
  const q=ATK[o.atk];
  if(!exchanges()||!q||o.hit||!o.onG||o.ctl.altHeld&&o.chgOk&&o.chargeAt==null)return null;
@@ -3249,6 +3249,25 @@ function readSlip(f,o){
  const key=moveKey(o);
  if(lowStrike(key))return 'check';
  return key==='jab'||key==='elbow'?'slip':'lean'
+}
+
+function neutralStep(f,o){
+ // Keep the lock's incoming swing first, but a nearby unselected opponent
+ // can also anchor the slip. Never use a teammate or an empty aim point.
+ let close=false;
+ const rivals=multi()?enemiesOf(f):[o];
+ const locked=rivals.indexOf(o);
+ if(locked>0)[rivals[0],rivals[locked]]=[o,rivals[0]];
+ for(const rival of rivals){
+  if(rival.hp<=0||inRoyale()&&!brVisible(f,rival))continue;
+  const kind=readSlip(f,rival);
+  if(kind){
+   const q=ATK[rival.atk],until=(q.hitAt-rival.atkT)/swingRate(rival,q);
+   return {kind,at:clamp(until,.045,STEP_TIME)}
+  }
+  if(Math.abs(rival.z-f.z)<27&&Math.hypot(rival.x-f.x,rival.y-f.y)<=CLOSE_RANGE+extraRadius(rival))close=true
+ }
+ return close?{kind:'slip'}:null
 }
 
 function prepareStep(f,o,Q){
@@ -3866,7 +3885,8 @@ const targetGap=(f,o)=>(Math.hypot(o.x-f.x,o.y-f.y)-((o.rad||FR)-FR))*K;
 // Poses are in the fighter's frame, in metres. Root travel belongs entirely to
 // the simulation. Resolve the two fighters independently, even on a miss.
 function exchangeAction(f){
- if(!exchanges()||f.hp<=0||f.wall||f.flip>=0&&!STR[f.atk]||f.cast>0||f.recharging||SG)return null;
+ if(!exchanges()&&(f.atk>=0||f.response?.kind!=='slip'))return null;
+ if(f.hp<=0||f.wall||f.flip>=0&&!STR[f.atk]||f.cast>0||f.recharging||SG)return null;
  if(STR[f.atk])return moveKey(f);
  if(f.atk>=0||!f.response||(!f.onG&&!f.response.pair&&f.response.kind!=='lift'))return null;
  if(f.stun<=0&&(f.guard||f.dashT>0)&&!deflects(f.response.kind)&&
@@ -4693,23 +4713,14 @@ function upd(f,o,dt,free){
   if(I.jump&&ground&&!f.guard&&f.atk<0){f.jumpN=(f.jumpN||0)+1;f.take=.14;if(f.runT>.6)f.flip=0;f.vz=jump;f.airDash=true;burst(f.x,f.y,f.z+2,['#c9a27e'],10,110,.1)}
   // near an enemy on the ground, dodging is a quick step: sideways, back, or in; you can't be hit for most of it
   if(I.dash&&f.dashCd<=0&&!f.guard&&ground&&striker(f)&&f.atk<0&&foesNear(f,340)&&(f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
-   // A neutral dodge reads the incoming swing even in free look or
-   // when the nearest attacker is not the selected target.
-   let incoming=o,slip=m===0?readSlip(f,o):null;
-   if(!m&&!slip&&multi()){
-    for(const rival of enemiesOf(f)){
-     if(rival===o||inRoyale()&&!brVisible(f,rival))continue;
-     slip=readSlip(f,rival);
-     if(slip){incoming=rival;break}
-    }
-   }
+   const slip=m===0?neutralStep(f,o):null;
    if(m===0&&!slip){mx=-Math.cos(f.face);my=-Math.sin(f.face)}
    const cf=Math.cos(f.face),sf=Math.sin(f.face);f.evF=-(mx*cf+my*sf);f.evS=(mx*sf-my*cf);
    f.stepDirX=mx;f.stepDirY=my;
    markLaunch(f);
    if(slip){
-    reaction(f,slip,STEP_EVADE);
-    if(f.response)f.response.evadeAt=clamp((ATK[incoming.atk].hitAt-incoming.atkT)/swingRate(incoming,ATK[incoming.atk]),.045,STEP_TIME)
+    reaction(f,slip.kind,STEP_EVADE);
+    if(f.response&&slip.at!=null)f.response.evadeAt=slip.at
    }
    f.dashT=STEP_TIME;f.evd=STEP_EVADE;f.dashN=(f.dashN||0)+1;f.runT=0;f.dashCd=.40;I.dash=false;burst(f.x,f.y,f.z+6,['#e2c49c','#ffffff'],10,120,.1)}
   if(I.dash&&(!standard||f.atk<0)&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(!standard||f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
