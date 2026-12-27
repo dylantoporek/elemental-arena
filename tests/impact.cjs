@@ -34,7 +34,7 @@ function exercise(){
    signature.push([A.hp,A.stun,A.vx,A.vy,A.vz,P.mana]);
    for(const hz of [30,60,120]){
     contact(i,true);
-    check(near(A.sta,100-[11,17.6,22,17.6,17.6][i]),'guard cost');
+    check(near(A.sta,100-[8.25,13.2,16.5,13.2,13.2][i]),'guard cost');
     check(A.hp===100&&!!A.guard===(i!==4),'guard or break');
     const before=A.y;
     for(let n=0;n<hz/5;n++)upd(A,P,1/hz,true);

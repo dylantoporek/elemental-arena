@@ -45,7 +45,7 @@ With lock-on active, you can run, circle, sprint or back away at full speed even
 
 Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
 
-Tap **Circle / B** or **Shift** with no movement input to slip in place at close range, even against an idle opponent. Farther out, the same input steps back. Hold a direction to travel that way, including back to retreat at close range. A well-timed slip adapts to the incoming strike. Only evading a swing opens the dodge counter. When you slip a fighter’s melee hit in place, their queued string ends. They must wait 450 ms of game time from the missed hit to start another light or heavy attack. They can still block or time a parry against your counter. Tap Square during the slip to answer as soon as you recover. A close step now accelerates through the middle and brakes into a controlled stop. A close step costs 14 stamina. Neutral slips protect against melee for 190 ms by default, directional steps for 170 ms. Both protect against spells for 260 ms. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Tap **Circle / B** or **Shift** with no movement input to slip in place at close range, even against an idle opponent. Farther out, the same input steps back. Hold a direction to travel that way, including back to retreat at close range. A well-timed slip adapts to the incoming strike. Only evading a swing opens the dodge counter. When you slip a fighter’s melee hit in place, their queued string ends. They must wait 450 ms of game time from the missed hit to start another light or heavy attack. They can still block or time a parry against your counter. Tap Square during the slip to answer as soon as you recover. A close step now accelerates through the middle and brakes into a controlled stop. A slip, step or dash costs 11 stamina. Neutral slips protect against melee for 190 ms by default, directional steps for 170 ms. Both protect against spells for 260 ms. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
@@ -108,17 +108,27 @@ Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recov
 
 ## Melee strikes
 
-Tap Square or J once per hit. Height takes priority over distance on the first press. Each fighter cycles through three strings per starting position, keeping the selected moves as they close in or land. You can aim later strikes elsewhere or stop after any hit. Every light string uses the same timing, stamina costs and damage (5 + 8 + 10). Triangle or U selects a heavy at the start of the attack.
+Tap Square or J once per hit. The first press selects the opening family. Height takes priority over distance. The three strings in each family rotate independently for each fighter. Each hit still needs a press, and you can redirect later attacks or stop at any time.
 
-| Start | First string | Second string | Third string | Heavy |
-| --- | --- | --- | --- | --- |
-| Close, up to 1.33 m | Snap jab → body hook → high kick | Step-in elbow → crescent kick → spinning backfist | Driving knee → body hook → spiral uppercut | Driving knee |
-| Medium, up to 2.13 m | Sliding kick → spring knee → cartwheel heel | Spring knee → knife hand → turning back kick | Rising palm → spinning backfist → crescent kick | Turning back kick |
-| Long, beyond 2.13 m | Flying kick → spinning backfist → twin palm | Flying elbow → body hook → cartwheel heel | Diving heel → step-in elbow → turning back kick | Flying elbow |
-| At least 0.4 m above | Diving heel → falling elbow → twin stomp | Falling elbow → diving heel → double hammer | Knife hand → spring knee → diving heel | Double hammer |
-| At least 0.4 m below | Skyward fist → rising instep → backflip kick | Spring knee → skyward fist → spiral uppercut | Rising palm → crescent kick → rising instep | Spiral uppercut |
+| Start | First opening | Second opening | Third opening |
+| --- | --- | --- | --- |
+| Close, up to 1.33 m | Snap jab → body hook → high kick | Step-in elbow → crescent kick → spinning backfist | Driving knee → lunging cross → spiral uppercut |
+| Medium, up to 2.13 m | Sliding kick → spring knee → cartwheel heel | Front thrust kick → knife hand → turning back kick | Rising palm → spinning backfist → crescent kick |
+| Long, beyond 2.13 m | Flying kick → spinning backfist → twin palm | Flying elbow → body hook → cartwheel heel | Diving heel → step-in elbow → turning back kick |
+| At least 0.4 m above | Diving heel → falling elbow → twin stomp | Plunging fist → spring knee → double hammer | Knife hand → crescent kick → turning back kick |
+| At least 0.4 m below | Skyward fist → rising instep → backflip kick | Spring knee → rising elbow → spiral uppercut | Rising palm → crescent kick → high kick |
 
-Tap light again after a finisher knocks the opponent away to pursue the same target. The follow-up rotates independently through **flying kick → rising palm → turning back kick**, **flying elbow → rising instep → double hammer**, and **spring knee → spinning backfist → high kick**. Each hit still needs a press. The defender has time to block, slip or parry the approach.
+After a finisher knocks the opponent away, press light again to pursue that fighter. The starting family stays with the pursuit through distance changes, launches and landings. The continuation cycles through A, B, C, then B, C, A, then C, A, B. Repeating the same approach gives nine different pairings. Each six-hit combination uses six different techniques. A parry or slip counter leads into the close family.
+
+| Opening family | Continuation A | Continuation B | Continuation C |
+| --- | --- | --- | --- |
+| Close | Flying kick → knife hand → turning back kick | Flying elbow → rising instep → double hammer | Sliding kick → skyward fist → cartwheel heel |
+| Medium | Flying elbow → body hook → high kick | Rib counter → step-in elbow → spiral uppercut | Flying kick → falling elbow → twin palm |
+| Long | Spring knee → knife hand → backflip kick | Sliding kick → rising palm → double hammer | Lunging cross → driving knee → crescent kick |
+| From above | Flying elbow → body hook → flying kick | Driving knee → spinning backfist → twin palm | Sliding kick → rising palm → front thrust kick |
+| From below | Flying kick → rib counter → cartwheel heel | Flying elbow → lunging cross → turning back kick | Diving heel → spinning backfist → double hammer |
+
+Every light string deals 5 + 8 + 10 damage and costs 4 + 5 + 7 stamina before refunds. A heavy costs 9. Clean hits refund 30% of the attack cost. A timed link returns another 2 stamina. A feint costs 3 extra, and having your attack parried costs 8 extra.
 
 At default speed, the first light connects in 111 ms. The second and third take 174 ms and 209 ms from the start of each strike. A tapped heavy takes 230 ms. Holding Triangle or U still charges for up to 450 ms. The timings include the swing and exclude the brief pause on contact.
 
@@ -133,7 +143,7 @@ At default speed, the first light connects in 111 ms. The second and third take 
 
 These are pauses at default tuning in the normal duel. The **Melee parry and slip** slider sets the timing for both defenses. The default is 190 ms before contact. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
 
-**Holding guard** costs no stamina on its own. A blocked melee hit spends 2.2 times the base damage and delays regeneration for 0.65 s. The three lights cost 11, 17.6 and 22 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
+**Holding guard** costs no stamina on its own. A blocked melee hit spends 1.65 times the base damage and delays regeneration for 0.65 s. The three lights cost 8.25, 13.2 and 16.5 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
 
 **Attacking spells** cost the blocker no stamina. At full strength, a typical single hit moves a stationary blocker about 2–4 cm at tier one, 6–12 cm at tier two or 17–28 cm at tier three. Volleys use smaller pushes per hit. Holding guard against Tidal Wave stops the carry. Its crash still hits anyone in range. A trap or pull adds no outward shove. Glacier freezes through guard for 1.15 s, Quicksand and Fire Tornado still pull inward, and lingering damage never adds a slide.
 
@@ -162,13 +172,21 @@ Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the pr
 
 While locked on, press forward or leave the stick neutral to attack the selected opponent. A small sideways bias while moving forward stays on target. For a strike queued during a dodge or recovery, forward aim resolves when the swing starts. A deliberate sideways or backward input on the left stick or WASD keeps the direction from the button press and can switch targets in a crowd.
 
-A fresh grounded flying kick steps in from up to 3.4 m. That adds up to 0.8 m of travel and 75 ms of startup. The step is vulnerable. A retreat, sidestep or earlier strike can beat it. The fighter must still reach the same contact distance to land the kick. Airborne attacks keep their usual range.
+A grounded long opener reaches up to 4.53 m with up to 75 ms of extra startup. The step is vulnerable. Retreating, sidestepping or attacking earlier can beat it. Extra reach comes from footwork. The contact distances and hit frames stay the same.
 
-Press Triangle or U during a jump to start the diving hammer, even in empty space or beyond tracking range. You can hold it in midair to charge, then release to dive along your aim. A distant strike can still miss.
+### Heavy attacks
 
-Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
+Tap Triangle or U for a heavy. Each range alternates between two attacks for each height. The starting distance sets the maximum rush, even if the opponent moves away while you charge. Jumping allows a diving attack in empty space. The horizontal range includes the strike itself.
 
-On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
+| Initial gap | Ground | Diving | Rising | Full charge reach |
+| --- | --- | --- | --- | --- |
+| Close | Driving knee / twin palm | Falling elbow / knife hand | Rising elbow / rising palm | 3.90 m |
+| Medium | Turning back kick / lunging cross | Double hammer / twin stomp | Spiral uppercut / skyward fist | 5.60 m |
+| Long | Flying elbow / flying kick | Diving heel / plunging fist | Rising instep / spring knee | 7.43 m |
+
+A tap reaches up to 2.97 m. The white mark at 320 ms signals a guard break. At 450 ms the fighter automatically rushes forward. The direction locks on release so a well-timed step can still evade the attack.
+
+Press Square or J on any clean heavy hit to begin a new light string. The fighter skips an opening string if it contains the heavy you just used. In open space a tap leaves about 1.20 m, a half charge 1.93 m and a full charge 2.67 m between fighters. A wall can shorten the slide. The Colossus resists displacement. The defender can guard, parry or dodge before the light connects.
 
 Tap **Square / J** once per move. After a miss or block, a queued tap continues the same string at the end of the swing. You can also tap during the next 420 ms. This applies to every light string, including continuations and both counters. Missing grants no extra reach, hit pressure or timing bonus. A successful stationary slip or parry cancels the queued follow-up. The defender can block, parry or dodge between hits. After a clean hit, a counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
@@ -178,7 +196,7 @@ A clean third strike pushes the fighters about 2.9 m apart. At the edge of the c
 
 ## Training in the autumn court
 
-1. Choose Practice. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores four stamina and shortens recovery.
+1. Choose Practice. Press J to jab, then press J again as the timing bar enters green. A successful link displays “In rhythm”, restores two stamina and shortens recovery.
 2. Hold left and tap Square or Triangle to practise a side strike. Release the stick and attack again to return to the locked partner.
 3. Press V once and hold U against the blocking partner. A charged strike breaks guard. Press K early in your own wind-up to feint.
 4. Press V again. Raise K just before the jab connects to parry, or step with Shift and a direction. For a slip counter, let go of movement and tap Circle or Shift as the punch starts. The Jab warning comes early. Press Square or J as the punch misses.
@@ -206,6 +224,7 @@ npm install --no-save --no-package-lock playwright
 npx playwright install chromium
 node tests/combat.cjs
 node tests/combat.cjs --ce
+node tests/duel.cjs
 node tests/performance.cjs
 node tests/loadouts.cjs
 node tests/menu.cjs
