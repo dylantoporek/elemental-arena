@@ -18,6 +18,13 @@ function exercise(){
  function key(code){padKey(code,true);padKey(code,false)}
  function tick(n=1){for(let i=0;i<n;i++)advancePlay(1/60)}
  function fresh(){press();style='practice';start();P.y=135;A.y=-135}
+ // Inspect the labels actually painted by the in-game HUD.
+ function hudText(){
+  const labels=[],paint=hc.fillText;
+  hc.fillText=function(t,...args){labels.push(t);paint.call(this,t,...args)};
+  try{drawHUD()}finally{hc.fillText=paint}
+  return labels
+ }
  check(!bars.enabled,'original queue is default');
  fresh();tap(12);tap(15);
  check(P.q.join('+')==='fire+water'&&!P.ctl.cast,'original controller queues elements');
@@ -38,6 +45,21 @@ function exercise(){
  $('[data-magic="bars"]').click();
  check(bars.enabled,'opt into starter bars');
  const dpad=[12,15,13,14],shapes=[2,3,1,0,4],seen=new Set();
+ fresh();
+ for(const [i,dir] of dpad.entries()){
+  tap(dir);
+  const words=hudText(),heading=words.indexOf(['UP','RIGHT','DOWN','LEFT'][i]);
+  check(heading>=0&&words.includes('HOLD R2')&&words.includes('L1'),'key visible before holding R2 '+dir);
+  let last=heading;
+  for(let j=0;j<5;j++){
+   last=words.indexOf(bars.slot(j).n,last+1);
+   check(last>heading,'spell in button order on bar '+dir+' slot '+j)
+  }
+ }
+ press(7);check(hudText().includes('R2 HELD'),'key shows armed state');
+ press();padOn=false;key('ArrowUp');
+ const keyboard=hudText();
+ check(keyboard.includes('UP')&&keyboard.includes('ARROWS')&&['1','2','3','4','5'].every(k=>keyboard.includes(k)),'keyboard key follows arrow selection');
  for(const dir of dpad)for(const [slot,id] of shapes.entries()){
   fresh();press(dir);press(7);tick();
   check(!P.nCast&&!P.q.length,'modifier alone does nothing');
@@ -59,6 +81,7 @@ function exercise(){
  fresh();press(0);tick();check(P.jumpN===1&&!P.cast,'cross without R2 jumps');
  fresh();press(4);tick();check(!P.cast&&!P.q.length,'L1 alone never queues');
  fresh();press(7,5,2);tick();check(P.lWall==='fire'&&!P.nCast,'guard + slot raises wall');
+ check(hudText().includes('Fire wall'),'guard shows wall mappings');
  press(7,5);press(7,5,2);tick();check(P.nWall===1&&!P.nCast,'wall cooldown never spends on another spell');
  fresh();press(5);tick();press(7,2);tick();check(!P.nWall&&P.nCast===1,'released guard cannot redirect the spell');
  fresh();press(6);tick(15);check(P.recharging,'L2 still charges');
@@ -81,7 +104,7 @@ function exercise(){
  for(const startMode of [startBoss,startHorde,startParkour,()=>startRoyale(0,[0,1])]){
   press();startMode();introT=0;P.mana=100;press(7,2);tick();
   check(P.lCast==='fire'&&!P.nAtk,'direct cast in '+mode);
-  drawHUD()
+  check(hudText().includes('R2 HELD'),'spell key in '+mode)
  }
  const guest=BR.players[1];
  brInput(guest,{cast:true,quick:'toString',q:[]});tick();
@@ -90,6 +113,7 @@ function exercise(){
  check(guest.lCast==='water'&&!guest.ctl.quick,'remote cast is consumed once');
  showMenu();$('#editLoadout').click();$('#clearSlot').click();tap(9);
  fresh();press(7,2);tick();check(!P.cast&&!P.nAtk&&P.notice?.label==='Empty slot','empty slot is safe');
+ check(hudText().includes('Empty'),'key marks an empty slot');
  // Assign every move from the editor and drive the normal cast through release.
  for(const s of spellList){
   press();pause(true);$('#pauseLoadout').click();
@@ -97,11 +121,13 @@ function exercise(){
   const card=$('[data-spell="'+s.key+'"]');
   check(card&&card.textContent.includes(s.cost+' MP'),'search for '+s.n);
   card.click();$('#loadSave').click();pause(false);
+  check(hudText().includes(s.n),'HUD reflects saved spell '+s.n);
   fresh();press(7,2);tick();press();tick(Math.ceil(castTime(s)*60));
   check(P.releaseSpell===s&&P.lCast===s.key&&P.nCast===1,'equipped spell released '+s.n)
  }
  showMenu();$('[data-magic="queue"]').click();
  fresh();tap(12);tap(12);tap(7);tick();
+ check(!hudText().includes('HOLD R2'),'key hidden in queue mode');
  check(P.lCast==='fire+fire','queue works after switching back');
  showMenu();return checks
 }
