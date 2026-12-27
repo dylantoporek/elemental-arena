@@ -117,7 +117,9 @@ In a duel, clean light hits pause for 34, 44 and 69 ms respectively. A successfu
 
 A gold flash confirms a parry, including a spell vanish. A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. Reduced motion skips the afterimages, glints and arcs.
 
-Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 430 ms of the successful defense to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 530 ms of parrying a fighter or 430 ms of a close evade to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+
+A melee parry staggers the attacker for 600 ms. During that stagger, a fresh R1 or K press timed within 120 ms of the return strike can parry it. The same timing lets a grounded fighter vanish through a spell. Holding guard early, dodging or punching cannot cancel the stagger. This extra defense only applies after a parry.
 
 If you queue a follow-up just after a clean hit, the fighter starts turning into the next strike during recovery. A miss or block gives you the normal recovery. To see the difference in Practice, try one jab, then a jab followed by a second tap as the first lands.
 
@@ -127,11 +129,9 @@ The locked duel camera stays behind your fighter with a slight shoulder offset s
 
 Open **Feel tuning → Play the C + E fallback** or load `?combat=ce` for the previous jab, wide cross, lead uppercut and heavy rear uppercut. Switching reloads the game. Use the link again to return to close combat. Online matches and Battle Royale always use the new set.
 
-Hold a direction on the left stick or WASD as you press either attack to turn and strike that way. A nearby enemy in that direction takes priority over the current lock. In a crowd the lock follows the new target. Aim into empty space to swing there. With no direction held, the attack follows your lock or current facing.
+While locked on, press forward or leave the stick neutral to attack the selected opponent. A small sideways bias while moving forward stays on target. For a strike queued during a dodge or recovery, forward aim resolves when the swing starts. A deliberate sideways or backward input on the left stick or WASD keeps the direction from the button press and can switch targets in a crowd.
 
-You can change direction between hits. A queued attack remembers the direction from the button press, even if you release the stick during recovery.
-
-The flying kick can connect from up to 2.6 m against a stationary fighter. Start farther away and the kick falls short. Follow-ups can carry you another 0.27 m beyond their usual step to keep up with knockback. A defender can still dodge once the attacker commits.
+A fresh grounded flying kick steps in from up to 3.4 m. That adds up to 0.8 m of travel and 75 ms of startup. The step is vulnerable. A retreat, sidestep or earlier strike can beat it. The fighter must still reach the same contact distance to land the kick. Airborne attacks keep their usual range.
 
 Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
@@ -139,7 +139,9 @@ On a clean full-charge hit, tap J or Square at contact to start a fresh three-hi
 
 After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
-A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. Close the gap by about a third of a metre before starting another light chain.
+A blocked first or second light still lets you press for the next light, with full recovery and no rhythm bonus. Holding guard absorbs the string while stamina lasts. A timely parry can reverse it and a dodge can escape. Dropping guard to punch cannot interrupt a continued string. At normal speed, the defender can attack again if you wait more than 160 ms after recovering from a blocked hit.
+
+A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. The extra entry step is unavailable for an immediate fourth strike. Move about a third of a metre closer or wait for the combo to reset.
 
 ## Training in the autumn court
 

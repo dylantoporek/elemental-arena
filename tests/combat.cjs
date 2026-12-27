@@ -75,9 +75,9 @@ function exercise() {
   keys.KeyK = true;
   tick(14);
   check(P.guard && A.hp === 100 && P.notice?.label === 'Feint', 'feint');
-  fresh(95);
+  fresh(106);
   P.ctl.punch = true;
-  tick(18);
+  tick(26);
   check(A.hp === 100 && P.whiff, 'opener out of range');
   for (const hz of [30, 60, 90, 144]) {
     fresh(48);
@@ -139,15 +139,141 @@ function exercise() {
   tick(65);
   check(P.st.combos===1&&P.st.dmg===23,'previous input cadence completes one string');
   fresh();
-  // Maximum range comes from actual footwork. The jab still contacts
-  // at arm's length and cannot hit from outside its one committed step.
+  // Force specific bot decisions. A normal cover used to perfect-parry
+  // every fast opener just because it started inside the 120 ms window.
+  if(exchanges()){
+    const savedRandom=Math.random,level=diff;
+    try{
+      diff='hard';
+      for(const game of ['melee','mixed']){
+        for(const read of [false,true]){
+          fresh(32);style=game;ai.t=ai.modeT=2;ai.strafe=1;
+          Math.random=()=>read?(game==='mixed'?.1:.26):.42;
+          tap(read&&game==='mixed'?'KeyU':'KeyJ');
+          tick(read&&game==='mixed'?31:16);
+          check(A.st.blocks===1&&!P.st.dmg&&!!P.stun===read,
+           game+' AI '+(read?'timed parry':'plain guard')+' stun '+P.stun);
+        }
+      }
+    }finally{Math.random=savedRandom;diff=level;fresh()}
+  }
+  // Reproduce a forward button press during a sidestep. The opponent
+  // crosses the old world-space aim cone before the queued strike fires.
+  if(exchanges()){
+    for(const key of ['KeyJ','KeyU']){
+      fresh(38);
+      keys.KeyD=true;keys.KeyW=key==='KeyU';tap('ShiftLeft');tick(2);keys.KeyD=keys.KeyW=false;
+      padMove=[.24,1];tap(key);padMove=null;
+      tick(65);
+      check(P.aimT===A&&P.st.dmg===(key==='KeyJ'?5:8),'forward during step keeps target '+key);
+      startHorde();spawnWave();hz.next=0;
+      const [front,near]=foes;
+      Object.assign(front,{x:0,y:P.y-61,stun:1});
+      Object.assign(near,{x:18,y:P.y-29,stun:1});
+      lockOn=true;tgt=front;
+      padMove=[.33,.95];tap(key);padMove=null;tick(1);
+      check(P.aimT===front&&tgt===front,'slight drift keeps crowd lock '+key);
+    }
+    for(const hz of [30,60,120]){
+      fresh(99);
+      tap('KeyJ');
+      tick(1,1/hz);
+      check(P.entryTime>0&&P.stepTaken<10&&!P.dashT&&!P.evd&&!spellSafe(P),'vulnerable entry '+hz);
+      for(let i=0;i<hz*.25&&!P.hit;i++)tick(1,1/hz);
+      check(P.contact&&P.st.dmg===5&&Math.abs(P.y-A.y)<=31.01&&P.stepTaken<=71.01,'kick arrives in body range '+hz);
+      // Drive both directly so the Still drill cannot zero the partner's stick.
+      for(const step of [true,false]){
+        fresh(99);
+        nextStrike(P,'l');
+        for(let i=0;i<hz*.28&&!P.hit;i++){
+          if(step&&i===Math.ceil(.09*hz)){A.ctl.mx=1;A.ctl.dash=true}
+          if(!step)A.ctl.my=-1;
+          upd(P,A,1/hz,true);upd(A,P,1/hz,true);A.ctl.dash=false;resolveDuel(1/hz)
+        }
+        check(P.whiff&&!P.st.dmg&&(step?A.x>10:A.y<-65),
+          (step?'late sidestep':'retreat')+' escapes entry '+hz);
+      }
+    }
+    fresh(96);
+    tap('KeyJ');tick(4);
+    const peer=mk('Peer','#ccc',0,48);
+    peer.seen={a:0,c:0,w:0,j:0,d:0};puppetPre(peer,rec(P));
+    check(peer.entryTime===P.entryTime&&peer.chainForm==='long','peer replays the opening step');
+  }
+  for(const hz of [30,60,120]){
+    for(const hold of [true,false]){
+      fresh(32,1);tap('KeyJ');
+      let strikes=0,interrupted=false;
+      for(let i=0;i<hz*2;i++){
+        tick(1,1/hz);
+        if(A.atk>=0||A.st.dmg)interrupted=true;
+        if(!P.contact||P.atk<0||P.cmbStep<=strikes)continue;
+        strikes++;
+        if(strikes===3)break;
+        check(underPressure(A),'no immediate counter on contact '+hz);
+        if(!hold){drill=0;A.ctl.punch=true}
+        tap('KeyJ')
+      }
+      check(!interrupted&&strikes===3&&!underPressure(A),'three hits through guard pressure '+hz+' '+hold);
+      check(hold?A.st.blocks===3&&!P.st.dmg:A.st.blocks===1&&P.st.dmg===18,
+        'guard absorbs each defended hit '+hz+' '+hold);
+    }
+  }
+  // Defender releases and mashes the instant a light touches the guard.
+  for(const action of ['mash','parry','dodge','stop']){
+    fresh(32);keys.KeyK=true;tick(25);
+    nextStrike(A,'l');
+    for(let i=0;i<35&&!A.hit;i++)tick(1);
+    check(A.blocked&&underPressure(P),'first light blocked '+action);
+    keys.KeyK=false;
+    if(action!=='stop')A.ctl.punch=true;
+    let answered=false;
+    for(let i=0;i<125;i++){
+      if(action==='mash'||action==='stop')tap('KeyJ');
+      if(!answered&&A.cmbStep===2&&A.atkT>.11){
+        if(action==='parry')tap('KeyK');
+        if(action==='dodge')tap('ShiftLeft');
+        answered=true
+      }
+      tick(1);
+      if(P.st.dmg||A.st.dmg||P.st.blocks>1||A.whiff)break
+    }
+    if(action==='mash')check(!P.st.dmg&&A.st.dmg===8,'block cannot steal the second strike');
+    if(action==='parry')check(P.st.blocks===2&&A.parried>0,'fresh parry reverses a blocked chain');
+    if(action==='dodge')check(P.st.dodges===1&&A.whiff,'dodge can still escape a blocked string');
+    if(action==='stop')check(P.st.dmg===5,'pressure expires when attacker stops')
+  }
+  function parriedPlayer(){
+    fresh(32,1);tap('KeyJ');tick(9);A.pWin=.1;tick(5);drill=0;
+    check(P.parried>.58&&P.stun>.58&&(!exchanges()||A.counterT>.51),'parry grants an extended opening');
+  }
+  for(const input of ['tap','hold','mash']){
+    parriedPlayer();
+    if(input==='hold')keys.KeyK=true;
+    tick(30);nextStrike(A,'l');tick(11);
+    if(input==='tap')tap('KeyK');
+    if(input==='mash'){tap('KeyJ');tap('ShiftLeft')}
+    tick(10);keys.KeyK=false;
+    if(input==='tap'){
+      check(P.st.blocks===1&&!P.stun&&!A.st.dmg&&A.parried>.56,'timed R1 can parry the return');
+      tap('KeyJ');tick(1);
+      check(P.atk===CHAIN[0],'defender can immediately answer a successful reversal')
+    }else check(A.st.dmg===5&&!P.guard&&!P.dashT&&P.nAtk===1,'parry recovery rejects '+input);
+  }
+  parriedPlayer();tick(16);tap('KeyK');castSpell(A,P,S.earth);tick(12);
+  check(P.blinks===1&&!P.stun&&!A.st.dmg,'R1 can vanish through a spell during parry recoil');
+  fresh(32);P.stun=.35;tap('KeyK');tick(1);
+  check(!P.pWin&&!spellParry(P),'ordinary stun does not permit a reversal');
+  fresh();
+
+  // Maximum range comes from footwork. The opener still needs to reach the opponent.
   fresh(64);
   tap('KeyJ');
   tick(15);
   check(P.st.dmg === 5 && Math.abs(P.y+1) < .01, 'medium opener steps in from 64 units');
-  fresh(exchanges()?79:65);
+  fresh(exchanges()?103:65);
   tap('KeyJ');
-  tick(15);
+  tick(26);
   check(!P.st.dmg && P.whiff, 'one unit beyond opener range');
   {
     const tapReach = 67;
@@ -363,7 +489,8 @@ function exercise() {
       }
       tick(1);
     }
-    check(A.st.dmg === 5 && !underPressure(P) && !P.recoil, response + ' breaks pressure');
+    check(A.st.dmg === 5 && underPressure(P)===(response==='block') && !P.recoil,
+      response + ' only a plain block keeps the string active');
     if (response === 'parry') check(A.stun > 0 && P.st.blocks === 1, 'timed link can be parried');
     if (response === 'block') check(P.st.blocks === 1 && !A.stun, 'held guard blocks the link');
     if (response === 'dodge') check(P.st.dodges === 1, 'dodge evades the link');
@@ -566,6 +693,19 @@ function exercise() {
   const pad = {connected:true, mapping:'standard', axes:[0,0,0,0],
     buttons:Array.from({length:18}, () => ({pressed:false, value:0}))};
   Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => [pad]});
+  if(exchanges()){
+    fresh(38);
+    pad.axes[0]=1;pad.buttons[1].pressed=true;padPoll(1/60);tick(2);
+    pad.buttons[1].pressed=false;pad.axes[0]=.38;pad.axes[1]=-1;
+    pad.buttons[2].pressed=true;padPoll(1/60);
+    pad.axes.fill(0);pad.buttons[2].pressed=false;padPoll(1/60);tick(60);
+    check(P.st.dmg===5&&P.aimT===A,'controller forward targets lock at end of sidestep');
+    parriedPlayer();tick(22);nextStrike(A,'l');tick(10);
+    pad.buttons[5].pressed=true;padPoll(1/60);tick(1);
+    pad.buttons[5].pressed=false;padPoll(1/60);tick(10);
+    check(P.st.blocks===1&&A.parried>0,'controller R1 reverses the counter');
+  }
+  fresh();
   pad.axes[2] = .6;
   padPoll(1/60);
   padPoll(1/60);
@@ -1037,11 +1177,11 @@ function exercise() {
     check(!models.P.flow.plant && hand.from.angleTo(from)<1e-5,
       'dodge releases the support foot and blends from the last displayed pose');
     fresh(150);
-    nextStrike(P,'l');tick(22);
+    nextStrike(P,'l');tick(26);
     check(P.whiff && !A.response,'a miss cannot animate the opponent');
 
-    // No overshoot between keys, including the turn back from a kick.
-    for (const [name,track] of Object.entries({...closeTracks,highArc,lowArc,fallTrack})) {
+    // No overshoot between keys, including the turn back from a kick and hit reactions.
+    for (const [name,track] of Object.entries({...closeTracks,...recoilTracks,highArc,lowArc,fallTrack})) {
       for (const [t,...values] of track) {
         const sample=motionSample(track,t);
         check(values.every((v,i)=>Math.abs(v-sample[i])<1e-7), name+' reaches key '+t);
@@ -1278,10 +1418,10 @@ function exercise() {
       check(P.st.dmg===5 && P.nAtk===1 && P.atk<0,form+' one input gives exactly one strike');
     }
     for(const hz of [30,60,120]) {
-      for(const d of [40,41,64,65,78,79]) {
-        fresh(d);tap('KeyJ');tick(Math.ceil(.16*hz),1/hz);
+      for(const d of [40,41,64,65,78,79,102,103]) {
+        fresh(d);tap('KeyJ');tick(Math.ceil(.21*hz),1/hz);
         check(P.chainForm===(d<=40?'close':d<=64?'medium':'long') &&
-          A.hp===(d<=78?95:100),'entry boundary '+d+' at '+hz+' Hz');
+          A.hp===(d<=102?95:100),'entry boundary '+d+' at '+hz+' Hz');
       }
     }
     fresh(73,1);
