@@ -1467,10 +1467,10 @@ function exercise() {
     const cues=geo=>shocks.filter(s=>s.m.geometry===geo).length;
     fresh(32,1);
     tap('KeyJ');tick(16);
-    check(A.st.blocks===1 && !cues(parryGlint),'a held guard does not flash gold');
+    check(A.st.blocks===1 && !cues(parryGlint),'a held guard does not flash');
     fresh();
     nextStrike(A,'l');tick(18);keys.KeyK=true;tick(1);
-    check(P.st.blocks===1 && cues(parryGlint)===1,'gold parry glint');
+    check(P.st.blocks===1 && cues(parryGlint)===1,'melee parry glint');
     fresh();
     syncFighters(0,1/60);
     nextStrike(A,'l');tick(10);P.ctl.dash=true;tick(1);

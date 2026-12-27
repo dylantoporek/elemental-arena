@@ -249,33 +249,29 @@ function createContactArt(ctx,project,reduced){
    ctx.restore()
   }
  }
- // The gold rim is the counter clock itself. It never has a separate fade
- // or lifetime, including during hit-stop, pause and an immediate response.
+ // Read the actual counter clock, including hit-stop. Keep a fine edge
+ // visible through the final actionable frame, even with reduced motion.
  function parry(f,remaining){
   const h=f.z+35,p=project(f.x,f.y,h);
   if(!p.ok||remaining<=0)return;
   const size=scale(p,f.x,f.y,h);
   if(size<7)return;
-  const u=1-remaining,front=1-(1-Math.min(1,u*3.4))**3;
-  const r=size*(reduced?.82:.34+.61*front+.18*u);
+  const u=1-remaining,r=size*(reduced?.95:.54+.72*(1-remaining**1.6));
   ctx.save();ctx.translate(p.x,p.y);
-  if(!reduced&&u<.50){
-   ctx.globalAlpha=.84*(1-2*u);
+  if(!reduced&&u<.35){
+   ctx.globalAlpha=.82*(1-u/.35);
    for(let i=0;i<12;i++){
     const a=i*tau/12+.13;
-    shard(a,r*.93,r*(i%3===0?1.52:1.23),size*.027,'#fff8ce')
+    shard(a,r*.94,r*(i%3===0?1.46:1.18),size*.025,'#fff')
    }
-   stroke(r*1.15,0,tau,2.5,'#ffbd37');
-   stroke(r*.83,0,tau,1.5,'#fff4bc')
   }
-  const a=-Math.PI/2,b=a+tau*remaining;
-  ctx.globalAlpha=.92;ctx.lineCap='round';
-  stroke(r,0,tau,1.4,'#ffce6380');
-  stroke(r,a,b,6,'#85390f');
-  stroke(r,a,b,4.3,'#ffae21');
-  stroke(r,a,b,2,'#fffad2');
-  ctx.translate(r*Math.cos(b),r*Math.sin(b));
-  for(let i=0;i<4;i++)shard(i*tau/4,0,i%2?8:5,2.4,'#fffada');
+  // A soft leading edge and a thinner trailing ripple spread together.
+  ctx.globalAlpha=.22*remaining;
+  stroke(r,0,tau,10,'#fff');
+  if(!reduced)stroke(r*(.82+.13*u),0,tau,2,'#fff');
+  ctx.globalAlpha=.16+.84*remaining;
+  stroke(r,0,tau,3+3*remaining,'rgba(40,52,65,.36)');
+  stroke(r,0,tau,1.5+2.2*remaining,'#fff');
   ctx.restore()
  }
  return {hit,update,impacts,parry,clear(){bursts.length=0}}

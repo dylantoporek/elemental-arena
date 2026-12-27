@@ -226,7 +226,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>Shift</kbd></dt><dd>Tap without a direction to slip in place at melee range or step back farther out. Hold a direction to travel, including back to retreat. Time the slip just before a hit to counter. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
 <dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. After a parry or close evade, tap light to counter to the ribs, then elbow and sweep.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 3.4 m.</dd>
 <dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
-<dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Press J while the gold shockwave is visible to start a counter. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
+<dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Press J while the white shockwave is visible to start a counter. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
 <dt><kbd>K</kbd> + <kbd>1–5</kbd></dt><dd>Raise a wall using the spell’s first element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Cast from the active bar. Switch bars with the arrow keys.</dd>
 <dt><kbd>L</kbd></dt><dd>Tap repeatedly during a clash.</dd>
@@ -244,7 +244,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge. Tap ○ with the stick centered to slip at close range. Hold back and tap ○ to retreat.</dd>
 <dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
-<dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick. Tap □ during the gold shockwave to counter.</dd>
+<dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick. Tap □ during the white shockwave to counter.</dd>
 <dt>D-pad</dt><dd>Select a spell bar.</dd>
 <dt>R2 + □, △, ○, ✕ or L1</dt><dd>Cast a spell. Hold R1 as well to raise a wall. Tap □ repeatedly during a clash.</dd>
 <dt>L2 / LT</dt><dd>Hold to recharge magic and stamina at 2× speed while stationary.</dd>
@@ -1693,7 +1693,7 @@ function defenseGeometry(parry){
 const parryGlint=defenseGeometry(true),evadeArc=defenseGeometry(false);
 function parryFx(x,y,h,timed=false){
  if(!timed)shockBill(x,y,h,'#ffbb38',.53,.16);
- if(!RM)shockBill(x,y,h,'#ffdf76',1.04,.25,parryGlint)
+ if(!RM)shockBill(x,y,h,timed?'#ffffff':'#ffdf76',1.04,.25,parryGlint)
 }
 function evadeFx(f){
  // Multi-hit spells can cross the same dodge several times.
@@ -2725,6 +2725,13 @@ function rec(f,more){const w=f.wall;return Object.assign({seal:f.seal&&clock-f.s
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
+ // Repeated presence packets cover loss. Ignore duplicates and attacks
+ // that are no longer current. A late confirmation cannot reset recovery.
+ if(mode==='arena'&&f===A&&r.miss&&r.miss===P.nAtk&&r.miss!==P.seenMiss){
+  P.seenMiss=r.miss;
+  slipSlow=SLIP_SLOW;
+  if(!P.slippedStrike)recoverFromSlip(P)
+ }
  if(r.bn&&r.bn!==f.blinks){
   f.blinks=r.bn;vanishFx(f,r.x,r.y);f.z=r.z
  }
@@ -2771,7 +2778,7 @@ function applyWorldPost(w,dt){
 // every frame: send ours, read theirs
 function netTick(){if(!NET.rm)return;
  const me={r:NET.host?'h':'g',v:1};
- if(P&&state!=='menu')me.p=rec(P,{tg:fid(tgt)||(mode==='arena'?fid(A):null),md:mode,e:NET.e,rv:NET.vote&&restartShown()?NET.e:0});
+ if(P&&state!=='menu')me.p=rec(P,{miss:slipSlow>0?P.slipAgainst:undefined,tg:fid(tgt)||(mode==='arena'?fid(A):null),md:mode,e:NET.e,rv:NET.vote&&restartShown()?NET.e:0});
  if(NET.host)me.w=worldRec();
  NET.rm.presence({g:me}).catch(()=>{});
  if(NET.rm.stats){const st=NET.rm.stats();NET.rtt=st.rtt;NET.lag=Math.min(.3,(st.rtt||60)/2000+.008);NET.age=Math.min(.25,st.age/1000)}
@@ -3077,7 +3084,7 @@ function atkTarget(f,preview=false){
 }
 // Duel timing is in simulation seconds. Distances are world units (30 per metre).
 let style='melee',drill=0,linkWindow=.105,stopScale=1,parryTime=.19;
-const VANISH_WINDOW=.12,SLIP_SLOW=.28;
+const VANISH_WINDOW=.12,SLIP_SLOW=.42,SLIP_SPEED=.12;
 let slipSlow=0;
 function openParry(f){
  f.pWin=parryTime;
@@ -3118,7 +3125,7 @@ const forms={
  below:['rise','instep','flipKick','spiral']
 };
 const LONG_REACH=78,ENTRY_REACH=102; // bounded footwork, same 31-unit contact test
-const PARRY_STUN=.60;
+const PARRY_STUN=.60,SLIP_RECOVERY=.45;
 // Bodies close to the same distance everywhere. Only oversized enemies
 // add to the gap, contact radius and maximum reach.
 const BODY_GAP=23,CLOSE_RANGE=40;
@@ -3306,7 +3313,7 @@ function prepareStep(f,o,Q){
  f.drive=facing>.58?Math.min(f.stepGap,f.stepLimit):drive*.55;
  f.readStep=!!o&&facing>.58&&!f.chgOk&&f.drive<f.stepLimit&&o.dashT<=0&&o.evd<=0;
  f.stepTarget=target;
- f.vx*=.12;f.vy*=.12;f.contact=false;f.link=false;f.linkAt=null;f.whiff=false;
+ f.vx*=.12;f.vy*=.12;f.contact=false;f.link=false;f.linkAt=null;f.whiff=false;f.slippedStrike=false;
  f.brokeGuard=false;f.swingSound=false;f.blocked=false;f.buffer=false;f.bufferT=0;
 }
 function advanceStrike(f,o,Q,from,to){
@@ -3364,13 +3371,18 @@ function swingRate(f,Q){
 function fighterDefense(f,I,dt){
  f.bufferT=Math.max(0,(f.bufferT||0)-dt);
  f.stepBuffer=Math.max(0,(f.stepBuffer||0)-dt);
- if(!f.bufferT)f.buffer=false;
+ // Preserve one early tap through full recovery, including slow swings.
+ const keepTap=f.atk>=0&&canContinueString(f);
+ if(!f.bufferT&&!keepTap)f.buffer=false;
  if(I.dash&&!f.pup){
   f.stepBuffer=.20;f.stepX=I.mx;f.stepY=I.my
  }
  const Q=STR[f.atk],recover=Q&&f.hit&&f.atkT>Q.hitAt+(Q.dur-Q.hitAt)*(f.contact?.38:.89);
  const feint=Q&&!f.hit&&I.guard&&!f.gPrev&&f.atkT<Q.hitAt*.62&&!f.chgd;
- if((feint||recover&&(I.guard||f.stepBuffer))&&!f.pup){
+ // Guard can interrupt the follow-through of a slipped strike immediately.
+ // Keep the usual fresh-press check below for a parry, including peer guards.
+ const coverSlip=Q&&f.slippedStrike&&I.guard;
+ if(coverSlip||(!f.pup&&(feint||recover&&(I.guard||f.stepBuffer)))){
   if(feint){spend(f,4);f.punchCd=.13;f.parryCd=.25;notice(f,'Feint')}
   f.atk=-1;f.chgOk=f.chgd=f.buffer=false;f.comboT=f.cmbStep=0;
  }
@@ -3407,11 +3419,11 @@ function stepFollowUp(f,I,dt,defending){
 }
 function strikeInput(f,I,defending){
  const k=I.punch?'l':I.alt?'a':null;
- if(f.guard||I.dash||f.cast>0){f.buffer=false;return}
+ if(f.guard||I.dash||f.cast>0||(f.atk>=0&&f.slippedStrike)){f.buffer=false;return}
  if(k){
   const move=STR[f.atk];
   // A follow-up entered at contact should survive a long recovery.
-  const nearHit=move&&(!f.blocked||guardLink(f))&&f.atkT>=move.hitAt-.045;
+  const nearHit=move&&(!f.blocked||canContinueString(f))&&f.atkT>=move.hitAt-.045;
   if(!f.link||f.buffer!==k)f.linkAt=f.atkT;
   f.buffer=k;f.bufferDir=f.pressDir;
   f.bufferT=nearHit?Math.max(.25,(move.dur-f.atkT)/duelRate(f)+.04):.25;
@@ -3425,10 +3437,9 @@ function notice(f,label,color='#ffda89'){
  f.notice={label,color,until:clock+.62};
 }
 // Aerial links use vertical impulses. Never attach the fighters together.
+// A miss or block preserves the route. Only clean hits earn a fast link.
+const canContinueString=f=>!f.slippedStrike&&f.cmbStep>0&&f.cmbStep<CHAIN.length;
 // Time each arc from the next strike's contact clock, including slower AI.
-// Guard absorbs damage but does not end a light chain. Only a confirmed
-// light can continue, with full recovery and a fresh input for every hit.
-const guardLink=f=>!f.brokeGuard&&f.contact&&f.cmbStep>0&&f.cmbStep<CHAIN.length;
 function airInterval(f,Q,blocked){
  const recovery=Q.dur-Q.hitAt;
  const linked=!blocked;
@@ -3510,6 +3521,9 @@ function resolveDuel(dt=0){
     evadeFx(o);o.st.dodges++;o.sta=Math.min(100,o.sta+5);notice(o,'Evade','#92f2cb')
    }
   }
+  // Start at the missed contact, once all targets have resolved. The
+  // follow-through counts toward recovery and shares the melee input buffer.
+  if(f.slippedStrike)recoverFromSlip(f)
   if(!f.contact&&f.atk>=0){
    f.whiff=true;
    if(training())notice(f,'Miss','#f2d5b7')
@@ -3615,8 +3629,9 @@ function endStrike(f,Q){
  if(f.atkT<end)return;
  const queued=f.buffer;
  f.atk=-1;f.buffer=false;f.chgOk=f.chgd=false;f.chg=0;f.comboT=.42;
- if(f.whiff){f.comboT=0;f.punchCd=.095;return}
- if(f.blocked&&!guardLink(f)){f.comboT=0;f.punchCd=.04;return}
+ if(f.slippedStrike){f.comboT=0;return}
+ if(f.whiff&&!canContinueString(f)){f.comboT=0;f.punchCd=.095;return}
+ if(f.blocked&&!canContinueString(f)){f.comboT=0;f.punchCd=.04;return}
  if(fast){f.sta=Math.min(100,f.sta+4);notice(f,'In rhythm','#92f2cb')}
  if(queued&&f.stun<=0&&f.hp>0)nextStrike(f,queued,f.bufferDir);
 }
@@ -3645,7 +3660,7 @@ function sparThink(dt){
  I.mx=I.my=0;I.guard=ai.guardT>0;A.coverOnly=I.guard;I.altHeld=ai.hold>0;
  if(avoidSeal(A,D))return;
  if(A.stun>0){ai.remaining=0;ai.t=Math.max(ai.t,.09);return}
- if(A.atk>=0){
+ if(A.atk>=0&&!A.slippedStrike){
   if(ai.remaining>0&&A.contact&&!A.buffer&&A.atkT>=STR[A.atk].hitAt+.07&&d<60&&A.sta>14){
    ai.remaining--;if(Math.random()<.24)I.alt=true;else I.punch=true;
   }
@@ -3672,7 +3687,7 @@ function sparThink(dt){
  if(counterReady(A)&&diff!=='easy'&&!I.dash&&A.dashT<=0&&A.sta>=15&&d<=59&&A.punchCd<=0){
   I.punch=true;I.guard=false;ai.guardT=0;ai.remaining=diff==='hard'?2:1;ai.t=.58;return
  }
- if(I.dash||I.guard||A.dashT>0)return;
+ if(I.dash||I.guard||A.dashT>0||A.atk>=0)return;
  if(ai.modeT<=0){ai.strafe=Math.random()<.5?-1:1;ai.modeT=.65+Math.random()*.85}
  const tired=A.sta<22||A.tired,ready=ai.t<=0&&!tired;
  const gap=ready?32:tired?100:57;
@@ -4030,7 +4045,7 @@ const closeResponses={
  catch:[.84,-.22,-.39,.13,-.08,0],brace:[.74,-.15,-.32,.42,.1,0],
  check:[.91,-.27,-.46,.14,-.15,0],
  open:[.78,.15,.43,-.35,.21,0],
- slip:[.61,-.39,-.68,.71,-.23,0],lean:[.57,-.32,-.59,-.77,-.2,0]
+ slip:[.53,-.45,-.73,.86,-.66,-.045],lean:[.54,-.32,-.59,-.9,-.38,-.045]
 };
 // Whole-body turns around the pelvis. Sample signed angles rather than
 // interpolating end quaternions (a complete revolution ends where it began).
@@ -4682,6 +4697,7 @@ function upd(f,o,dt,free){
  if(f.response&&(f.response.left-=dt)<=0)f.response=null;
  if(f.stun>0||f.cast>0||f.recharging)f.counterT=0;
  for(const k of['evadeCue','punchCd','pressureT','dashCd','dashT','stun','slow','burn','floorBurn','shockCd','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd','parried','blinkT','boundT'])f[k]=Math.max(0,(f[k]||0)-dt);
+ if(f.punchCd<1e-9)f.punchCd=0;
  recoverResources(f,dt);
  f.hpLag+=(f.hp-f.hpLag)*Math.min(1,dt*(f.hurt>0?.5:3));
  const ground=f.onG,standard=striker(f);
@@ -4778,7 +4794,7 @@ function upd(f,o,dt,free){
   }
  }
  // Resolve an input sampled on the last visible frame before expiring
- // the same clock used to draw the gold wave.
+ // the same clock used to draw the white wave.
  f.counterT=Math.max(0,(f.counterT||0)-dt);
  if(f.dashWas&&f.dashT<=0){f.dashWas=0;if(f.onG&&f.hp>0){f.skid=.16;burst(f.x,f.y,f.z+3,['#d9b48e','#ffffff'],8,110,.1)}}
  if(f.atk>=0&&f.chgOk&&!f.hit&&standard)f.vx=f.vy=0;
@@ -4857,12 +4873,20 @@ function upd(f,o,dt,free){
 function stationarySlip(f){
  return f.evd>0&&f.stepDirX===0&&f.stepDirY===0
 }
+function recoverFromSlip(f){
+ f.slippedStrike=true;
+ f.buffer=f.link=false;f.comboT=0;
+ f.punchCd=Math.max(f.punchCd||0,SLIP_RECOVERY)
+}
 function confirmSlip(f){
- if(f!==P||!stationarySlip(f)||f.confirmedSlip===f.dashN)return;
+ if(!stationarySlip(f)||f.confirmedSlip===f.dashN)return;
  f.confirmedSlip=f.dashN;
- // Only a confirmed melee dodge slows the simulation. Never slow a
- // shared room or let a second attacker extend the same slip.
- if(!NET.on&&!BR.lobby)slipSlow=SLIP_SLOW;
+ // A duel uses one clock for both poses. In a room only the defender
+ // announces the miss, using the attack sequence from the sender.
+ if(f===P&&!BR.lobby&&(!NET.on||mode==='arena')){
+  slipSlow=SLIP_SLOW;
+  if(NET.on)P.slipAgainst=A.seen?.a
+ }
 }
 function tryHit(f,o,Q,dt=0){
  if(inRoyale()&&!brVisible(f,o))return;
@@ -4876,6 +4900,7 @@ function tryHit(f,o,Q,dt=0){
  const hh=base+(key?techniques[key].height:standard?Q.ht==='h'?44:34:Q.big?30:40);
  const own=!o.pup,brk=Q.big||f.chgd;
  if(o.dashT>0){
+  if(standard&&stationarySlip(o))f.slippedStrike=true;
   confirmSlip(o);
   if(!standard){if(striker(o)&&o.evd>0)giveCounter(o);evadeFx(o);o.st.dodges++;txt(o.x,o.y,o.z+BODY+30,'Dodged','#ffffff')}return}
  if(standard)f.contact=true;
@@ -4893,7 +4918,7 @@ function tryHit(f,o,Q,dt=0){
     f.afterStep=null;f.chgOk=false;f.entryTime=0
    }
    f.stun=Math.max(f.stun,standard?PARRY_STUN:.8);f.atk=-1;f.buffer=false;spend(f,10);if(own)o.sta=Math.min(100,o.sta+12);o.pWin=0;o.st.blocks++;
-   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);parryFx(hx,hy,hh,!!parryFraction(o));f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(weightedPause()?.110:key?.084:.092)*stopScale:.13;
+   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#e8f4ff','#ffffff'],20,260);parryFx(hx,hy,hh,!!parryFraction(o));f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(weightedPause()?.110:key?.084:.092)*stopScale:.13;
    if(weighted){
     if(o===P||f===P)impactsFX.bump(techniques[key]?.tip.endsWith('R')?-1:1,.36,.6,.9);
     impactsFX.ground(o,ux,uy,.63,false)
@@ -4907,14 +4932,14 @@ function tryHit(f,o,Q,dt=0){
    f.brokeGuard=broken;
    if(broken){reaction(o,'open',.34);o.guard=false;o.stun=.58;o.tired=o.sta<=0;o.hitN=(o.hitN||0)+1;notice(o,'Guard broken','#ffad7a')}
    else{reaction(o,lowStrike(key)?'check':bodyStrike(key)?'brace':'catch',.215);o.st.blocks++;o.mana=Math.min(100,o.mana+6);notice(o,'Block','#acd9ed')}
-   if(standard&&!broken&&guardLink(f)){
+   if(standard&&!broken&&canContinueString(f)){
     o.pressedBy=f;
     o.pressureT=(Math.max(0,Q.dur-f.atkT)+.16)/duelRate(f);
     // An absorbed hit allows a fresh guard edge on the next attack.
     o.parryCd=Math.min(o.parryCd,.08)
    }else{
     if(standard)o.pressureT=0;
-    f.buffer=false
+    if(!standard||!canContinueString(f))f.buffer=false
    }
    f.link=false;f.punchCd=broken?0:.12;
    const distance=standard?(Q===STR[HEAVY_ID]?12+4*chargeFraction(f):
@@ -5921,7 +5946,7 @@ function aiThink(dt,f=A,o=P,brain=ai){
  if(avoidSeal(f,D))return;
  // read the player's strike as it starts: parry it, step aside, or just guard (it needs time to react)
  if(o.atk>=0&&o.atk<STR.length&&!o.hit&&o.atkN!==brain.seen&&d<150&&f.stun<=0){brain.seen=o.atkN;const left=(STR[o.atk].hitAt-o.atkT)/swingRate(o,STR[o.atk]),r=Math.random(),react=left>.13;
-  if(react&&r<D.ag*.3&&f.atk<0){brain.parryAt=left-.06;brain.guardT=0}else if(react&&r<D.ag*.3+D.dg*.45&&f.sta>STA_DODGE&&f.atk<0)brain.stepAt=Math.max(0,left-.14);else if(r<.15+D.ag*.5)brain.guardT=Math.max(brain.guardT,left+.25)}
+  if(react&&r<D.ag*.3&&(f.atk<0||f.slippedStrike)){brain.parryAt=left-.06;brain.guardT=0}else if(react&&r<D.ag*.3+D.dg*.45&&f.sta>STA_DODGE&&f.atk<0)brain.stepAt=Math.max(0,left-.14);else if(r<.15+D.ag*.5)brain.guardT=Math.max(brain.guardT,left+.25)}
  if(brain.parryAt!=null){brain.parryAt-=dt;if(brain.parryAt<=0){brain.parryAt=null;brain.guardT=.3;f.ctl.guard=true;f.coverOnly=false}}
  if(brain.stepAt!=null){brain.stepAt-=dt;if(brain.stepAt<=0){brain.stepAt=null;const s2=Math.random()<.5?1:-1;f.ctl.mx=-uy*s2;f.ctl.my=ux*s2;f.ctl.dash=true;return}}
  if(f.atk>=0&&f.contact&&!f.buffer&&d<64&&!winded&&Math.random()<.5+D.ag*.4){if(Math.random()<.18)f.ctl.alt=true;else f.ctl.punch=true}
@@ -6393,7 +6418,7 @@ function syncModel(M,f,o,t,dt){
   f.shownDash=f.dashN;
   if(!RM&&M.root.visible&&ghosts.length<8&&
      (f===P||f===A||Math.hypot(P.x-f.x,P.y-f.y)<300)){
-   ghost(M,f,stationarySlip(f)?.24:.44,.23,'#51f8df')
+   ghost(M,f,stationarySlip(f)?.14:.44,stationarySlip(f)?.16:.23,'#51f8df')
   }
  }
  // on contact everyone freezes mid-pose for the hit-stop, the one who got hit recoils a little
@@ -7328,10 +7353,11 @@ let last=performance.now(),prevIntro=0;
 // curve across the frame so the same amount of game time passes at any Hz.
 function slipTime(raw){
  if(slipSlow<=0)return raw;
- if(NET.on||BR.lobby||koT>0||SG||P.hp<=0){slipSlow=0;return raw}
+ if((NET.on&&mode!=='arena')||BR.lobby||koT>0||SG||P.hp<=0){slipSlow=0;return raw}
  const start=SLIP_SLOW-slipSlow,span=Math.min(slipSlow,raw);
  slipSlow-=span;
- const elapsed=t=>.24*t+.76*Math.max(0,t-SLIP_SLOW/2)**2/SLIP_SLOW;
+ // Integrate a half-beat at minimum speed and a linear return to real time.
+ const elapsed=t=>SLIP_SPEED*t+(1-SLIP_SPEED)*Math.max(0,t-SLIP_SLOW/2)**2/SLIP_SLOW;
  return raw-span+elapsed(start+span)-elapsed(start)
 }
 function advancePlay(raw){
