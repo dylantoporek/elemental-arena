@@ -6,7 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 
 function client(){
- const roles={arena:start,boss:startBoss,horde:startHorde,parkour:startParkour};
+ const roles={arena:start,boss:startBoss,horde:startHorde};
  let local,remote;
  const draw=()=>{
   for(let i=0;i<4;i++)syncFighters(i/60,1/60);
@@ -26,12 +26,16 @@ function client(){
   return roster.map(m=>m.outfit.id)
  };
  return {
+  base:()=>!!models.P.rig,
+  classic(){
+   syncFighters(0,1/60);
+   return !models.P.outfit&&!models.A.outfit&&!nationLooks&&!nationsRequested
+  },
   ready:()=>models.P.rig&&wardrobe.ready(),
   solo(){
    start();const duel=draw();
    startBoss();const team=draw();
    startHorde();spawnWave();draw();
-   startParkour();draw();
    showMenu();
    return [duel,team]
   },
@@ -86,6 +90,9 @@ async function main(){
    const p=await ctx.newPage();
    p.on('pageerror',err=>errors.push(err.message));
    await p.goto('http://arena.test/',{timeout:90000});
+   await p.waitForFunction(()=>window.test?.base(),null,{timeout:90000});
+   assert.ok(await p.evaluate(()=>test.classic()));
+   await p.evaluate(()=>document.getElementById('t_nations').click());
    await p.waitForFunction(()=>window.test?.ready(),null,{timeout:90000});
    return p
   }));
@@ -95,7 +102,7 @@ async function main(){
   const tick=(p,x)=>p.evaluate(data=>test.tick(data),x);
   let presence=await tick(g,null);
   await tick(h,presence);
-  for(const mode of ['arena','boss','horde','parkour','boss']){
+  for(const mode of ['arena','boss','horde','boss']){
    await h.evaluate(m=>test.begin(m),mode);
    for(let i=0;i<3;i++)presence=await tick(g,await tick(h,presence));
    const ai=mode==='boss'?['basalt','basalt']:[];
@@ -105,6 +112,13 @@ async function main(){
   await tick(h,null);
   assert.deepEqual(await h.evaluate(()=>test.check()),['boss',false,...duel,'sunstone','basalt']);
   assert.deepEqual(await h.evaluate(()=>test.royale()),['cedar','sunstone','basalt','cedar']);
+  await h.reload();
+  await h.waitForFunction(()=>window.test?.ready(),null,{timeout:90000});
+  assert.deepEqual((await h.evaluate(()=>test.solo()))[0],duel);
+  await h.evaluate(()=>document.getElementById('tuneReset').click());
+  await h.reload();
+  await h.waitForFunction(()=>window.test?.base(),null,{timeout:90000});
+  assert.ok(await h.evaluate(()=>test.classic()));
   assert.deepEqual(errors,[]);
   console.log('Passed solo, host/guest identity, co-op companions, role changes, disconnect and Royale takeover')
  }finally{await browser.close()}

@@ -13,7 +13,9 @@ function createSpellBars(spells,elements,damage,guardFactor){
  const storageKey='ea-spell-bars-v1';
  let saved;
  try{saved=JSON.parse(localStorage.getItem(storageKey))}catch{}
- let enabled=saved?.enabled===true,active=0;
+ // The demo always starts with bars, even for an older queue-mode save.
+ // Keep the legacy input path and the saved slot assignments intact.
+ let enabled=true,active=0;
  const equipped=defaults.map((bar,i)=>bar.map((key,j)=>{
   const stored=saved?.bars?.[i]?.[j];
   if(stored===null)return null;
