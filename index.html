@@ -240,7 +240,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <h3>Controller (PS5 DualSense, Xbox and most others)</h3>
 <p>Connect it by USB or Bluetooth, then press any button. Menus: D-pad or left stick to choose, ✕ to select.</p>
 <dl>
-<dt>Left stick</dt><dd>Move</dd>
+<dt>Left stick</dt><dd>Face your target up close. Run in or hold a direction after a dodge to sprint past them. Ease off to square up again. Use R1 to block.</dd>
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge. Tap ○ with the stick centered to slip at close range. Hold back and tap ○ to retreat.</dd>
 <dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
@@ -1187,7 +1187,7 @@ function rigPick(f,spd){
 }
 // Keep the authored running stride under a low, wind-swept upper body.
 function runningPose(M,f,dt,spd){
- const free=f.atk<0&&!f.guard&&f.evd<=0&&f.stun<=0&&f.hp>0&&f.cast<=0&&f.relT<=0&&f.flip<0&&!SG;
+ const free=freeStride(f)&&f.stun<=0&&f.hp>0&&f.cast<=0&&f.relT<=0&&f.flip<0&&!SG;
  const target=free?E3((spd/MOVE-.70)/.38):0;
  const w=M.rush=(M.rush||0)+(target-(M.rush||0))*(1-Math.exp(-dt*(free?22:45)));
  if(w<.01||!free)return;
@@ -2777,10 +2777,13 @@ function owned(f){if(brGuest())return false;return !NET.on||f===P||(NET.host&&f!
 const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
-function rec(f,more){const w=f.wall;return Object.assign({effects:statusPacket(f),seal:f.seal&&clock-f.seal.time<SEAL_DELAY?f.seal:undefined,bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),ps:f.parried||0,cover:!!f.coverOnly,gd:f.guard||f.parried>0&&f.ctl.guard?1:0,rc:f.recharging?1:0,
+function rec(f,more){const w=f.wall;return Object.assign({ready:f.closeReady||undefined,sprint:f.carryRun&&f.runT>.6||undefined,effects:statusPacket(f),seal:f.seal&&clock-f.seal.time<SEAL_DELAY?f.seal:undefined,bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),ps:f.parried||0,cover:!!f.coverOnly,gd:f.guard||f.parried>0&&f.ctl.guard?1:0,rc:f.recharging?1:0,
  mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,cs:f.cmbStep,cf:f.chainForm,hv:f.lAtk===HEAVY_ID?f.heavyIndex:undefined,route:f.route?routes.indexOf(f.route):undefined,af:f.afterFinish||undefined,run:f.entryTime||0,jg:f.juggled||0,rt:f.returning?1:0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.jumpN||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);readStatus(f,r.effects);
+ f.closeReady=!!r.ready;
+ f.carryRun=!!r.sprint;
+ if(f.carryRun)f.runT=.61;
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
  // Repeated presence packets cover loss. Ignore duplicates and attacks
  // that are no longer current. A late confirmation cannot reset recovery.
@@ -4077,12 +4080,34 @@ const FEET=[[.19,.26,-.1],[-.19,-.32,-.62]];
 const GUARD=[[.23,1.32,.405],[-.14,1.34,.235]],BLOCK=[[.13,1.49,.31],[-.1,1.46,.30]]; // lead, rear hand; in the shoulders' frame
 const E3=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 function fr2w(M,f,v,yaw,out){const a=f.yaw+yaw,c=Math.cos(a),s=Math.sin(a);return out.set(M.root.position.x+v[0]*c+v[2]*s,M.root.position.y+v[1],M.root.position.z-v[0]*s+v[2]*c)}
-// Lock-on still aims inputs and attacks. Only explicit combat actions
-// engage a fighting pose, for human and AI fighters alike.
+// The ready pose affects facing and footwork only. Guard and parry still require input.
+const READY_IN=84,READY_OUT=100;
+function updateFootwork(f,o,I){
+ if(f.pup)return; // use the sender's lock and sprint decisions
+ const locked=o.hp>0&&(f===P?pLocked():!inRoyale()||!!f.brTarget);
+ const gap=Math.hypot(f.x-o.x,f.y-o.y)-extraRadius(o);
+ f.nearLock=locked&&Math.abs(f.z-o.z)<BODY&&gap<=(f.nearLock?READY_OUT:READY_IN);
+ // Keep the run through changes of heading and the speed dip at the end of a step.
+ // Only deliberate movement can start it. Knockback and a neutral slip cannot.
+ const input=Math.hypot(I.mx,I.my);
+ if(f.hp<=0||f.stun>0||f.wall||f.recharging||f.atk>=0||f.cast>0||I.guard){
+  f.carryRun=f.runExit=false
+ }else if(f.dashT<=0){
+  if(input<.62)f.carryRun=false;
+  else if(f.runExit){
+   f.carryRun=true;
+   f.runT=.61
+  }else if(!f.nearLock&&f.onG&&(input>=.78||f.runT>0))f.carryRun=true;
+  f.runExit=false
+ }
+ f.closeReady=f.nearLock&&!f.carryRun
+}
+const closeFootwork=f=>f.closeReady&&f.onG&&!f.wall&&f.dashT<=0;
+
 const playerFighter=f=>f===P||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
-const freeStride=f=>!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
+const freeStride=f=>!closeFootwork(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
 function stanceOn(f){
- return (f.guard||f.atk>=0||f.evd>0)&&striker(f)&&!f.recharging&&
+ return (closeFootwork(f)||f.guard||f.atk>=0||f.evd>0)&&striker(f)&&!f.recharging&&
   f.onG&&!f.wall&&f.hp>0&&f.stun<=0&&f.cast<=0&&f.relT<=0&&!(SG&&(SG.a.o===f||SG.b.o===f))
 }
 let STEPV=130; // above this speed the walk/jog clips take over the legs
@@ -4863,8 +4888,7 @@ function animateExchange(M,f){
 function stanceBody(M,f,dt,spd){
  M.pivot.position.x=M.pivot.position.z=0;
  const on=stanceOn(f,spd);
- // The former automatic guard preloaded the strike pose. Blend from
- // relaxed travel during the wind-up so even a quick jab lands on time.
+ // Blend faster on a strike so a quick jab from a run lands on time.
  const rate=on?(f.atk>=0?54:20):14;
  M.stw=(M.stw||0)+((on?1:0)-(M.stw||0))*(1-Math.exp(-dt*rate));
  const w=M.stw;if(w<.01){M.ft=null;M.drop=0;M.pivot.position.y=.95+(M.lift||0);return}
@@ -4937,7 +4961,8 @@ function stanceBody(M,f,dt,spd){
   const pole=fr2w(M,f,[sign*.46,.92,.04],0,_P1);
   ik2(b['DEF-upper_arm'+nm],b['DEF-forearm'+nm],b['DEF-hand'+nm],hand,pole,w)
  }
- const legW=w*(Q||f.evd>0?1:clamp((STEPV+50-spd)/40,0,1));
+ const circling=closeFootwork(f)&&!f.guard&&!Q&&!evade&&spd>20;
+ const legW=w*(Q||evade||circling?1:clamp((STEPV+50-spd)/40,0,1));
  const home=(left,F)=>{
   const [x,z,toe]=FEET[left?0:1];
   const pivot=Q&&left!==(rear>0)?extend*power:0;
@@ -4959,6 +4984,14 @@ function stanceBody(M,f,dt,spd){
    hm.y=M.root.position.y+.10+lift*(front?.07:.15);
    F.p.copy(hm);F.st=-1;continue
   }
+  if(circling){
+   // Cycle the feet along actual travel, even when the torso faces the other way.
+   const phase=f.walk*2.25+(nm==='L'?0:Math.PI),stride=Math.min(1,spd/160);
+   const reach=.26*stride*Math.cos(phase)/spd;
+   hm.x+=f.vx*reach;hm.z+=f.vy*reach;
+   hm.y+=.13*stride*Math.max(0,-Math.sin(phase));
+   F.p.copy(hm);F.st=-1;continue
+  }
   if(movingFeet){
    // The support leg travels under the hips, then lands before contact.
    const trail=nm==='R';
@@ -4970,11 +5003,14 @@ function stanceBody(M,f,dt,spd){
   }
   const lead=Math.min(.061,.23/Math.max(.01,spd*K));
   hm.x+=vx*lead;hm.z+=vz*lead;
-  if(!ft.init||legW<.3)b['DEF-foot'+nm].getWorldPosition(F.p);
+  // Begin a stationary stance on its own marks. Sampling the previous
+  // clip here can leave a foot offset for the entire next exchange.
+  if(closeFootwork(f)&&!Q&&spd<=20&&(!ft.init||legW<.3))F.p.copy(hm);
+  else if(!ft.init||legW<.3)b['DEF-foot'+nm].getWorldPosition(F.p);
   if(!ft.init||legW<.3)F.st=-1
  }
  ft.init=true;
- if(legW>=.3&&!movingFeet&&!evade){
+ if(legW>=.3&&!movingFeet&&!evade&&!circling){
   const dist=nm=>{const F=ft[nm];return Math.hypot(F.p.x-F.home.x,F.p.z-F.home.z)};
   for(const nm of['L','R']){const F=ft[nm];if(F.st>=0){F.st+=dt/F.dur;if(F.st>=1){F.st=-1;F.p.copy(F.home)}}}
   if(ft.L.st<0&&ft.R.st<0){const thr=spd>20?.24:.05;const pick=dist('L')>dist('R')?'L':'R';
@@ -5105,6 +5141,7 @@ function upd(f,o,dt,free){
   I.jump=I.cast=false;
   if(f.pressedBy?.atk>=0&&!I.dash)I.mx=I.my=0
  }
+ if(standard)updateFootwork(f,o,I);
  if(f.stun>0||f.hp<=0){
   if(f.parried>0&&standard&&f.hp>0){
    if(I.guard&&!f.coverOnly&&!f.gPrev&&f.parryCd<=0){openParry(f);f.parryCd=.5}
@@ -5127,10 +5164,13 @@ function upd(f,o,dt,free){
   let mx=I.mx,my=I.my;const m=Math.hypot(mx,my);if(m>0){mx/=m;my/=m}
   // keep running on the ground and you break into a sprint: faster, and it changes how you jump
   const hs=Math.hypot(f.vx,f.vy),base=MOVE*(f.foe?FOESPD:1);
-  if(m>0&&ground&&f.atk<0&&f.cast<=0&&!f.guard&&f.dashT<=0&&f.slow<=0&&hs>base*.6){f.runT+=dt;if(f.runT-dt<.6&&f.runT>=.6){burst(f.x-mx*14,f.y-my*14,f.z+3,['#d9b48e','#c9a27e'],12,150,.15);shock(f.x,f.y,f.z+3,'#ffe7c6',1.1,true,.2)}}
-  else if(ground)f.runT=0;
+  const running=hs>base*.6||(f.carryRun&&f.runT>.6);
+  if(m>0&&ground&&!f.closeReady&&f.atk<0&&f.cast<=0&&!f.guard&&f.dashT<=0&&f.slow<=0&&running){
+   f.runT+=dt;
+   if(f.runT-dt<.6&&f.runT>=.6){burst(f.x-mx*14,f.y-my*14,f.z+3,['#d9b48e','#c9a27e'],12,150,.15);shock(f.x,f.y,f.z+3,'#ffe7c6',1.1,true,.2)}
+  }else if(ground)f.runT=0;
   // hard reversal at speed: skid
-  if(ground&&m>0&&hs>base*.67&&f.dashT<=0&&(mx*f.vx+my*f.vy)/hs<-.35&&f.skid<=0){f.skid=.24;f.runT=0;burst(f.x,f.y,f.z+3,['#d9b48e','#c9a27e'],10,120,.1)}
+  if(ground&&m>0&&hs>base*.67&&f.dashT<=0&&(mx*f.vx+my*f.vy)/hs<-.35&&f.skid<=0){f.skid=.24;if(!f.carryRun)f.runT=0;burst(f.x,f.y,f.z+3,['#d9b48e','#c9a27e'],10,120,.1)}
   const jump=JUMPV;
   if(f.wall&&I.jump){const w=f.wall;f.vz=jump*.92;f.vx+=w.nx*380;f.vy+=w.ny*380;f.wall=null;f.wrCd=.25;f.jumpN=(f.jumpN||0)+1;f.take=.14;f.airDash=true;burst(f.x-w.nx*FR,f.y-w.ny*FR,f.z+20,['#7ff6ff','#ffffff'],16,200);shock(f.x,f.y,f.z+28,'#7ff6ff',1.4,false,.25)}
   if(I.jump&&ground&&!f.guard&&f.atk<0)takeOff(f);
@@ -5141,6 +5181,7 @@ function upd(f,o,dt,free){
    const cf=Math.cos(f.face),sf=Math.sin(f.face);f.evF=-(mx*cf+my*sf);f.evS=(mx*sf-my*cf);
    f.stepDirX=mx;f.stepDirY=my;
    markLaunch(f);
+   f.runExit=!slip;
    if(slip){
     reaction(f,slip.kind,STEP_EVADE);
     if(f.response&&slip.at!=null)f.response.evadeAt=slip.at
@@ -5149,7 +5190,7 @@ function upd(f,o,dt,free){
   if(I.dash&&(!standard||f.atk<0)&&f.dashCd<=0&&!f.guard&&(ground||f.airDash)&&(!standard||f.pup||f.sta>=1&&!f.tired)){spend(f,STA_DODGE);
    if(m===0){const b=(f===P&&!pLocked())||(inRoyale()&&!f.brTarget)?1:-1;mx=b*Math.cos(f.face);my=b*Math.sin(f.face)}
    if(!ground){f.airDash=false;f.vz=Math.max(f.vz,80);f.wall=null;f.wrCd=.3}
-   if(standard)markLaunch(f);
+   if(standard){markLaunch(f);f.runExit=true}
    f.vx=mx*DASHV;f.vy=my*DASHV;f.dashT=.17;f.dashWas=1;f.dashN=(f.dashN||0)+1;if(ground&&!standard)f.rollT=.5;f.runT=0;f.dashCd=DASHCD;f.atk=-1;burst(f.x,f.y,f.z+25,['#ffffff'],14,160);shock(f.x,f.y,f.z+30,'#ffffff',1.3,false,.25)}
   if(standard&&f.evd>0&&f.dashT>0&&dt>0)driveStep(f,dt);
   if(f.dashT<=0&&!f.wall){
@@ -6392,6 +6433,7 @@ function canRecharge(f){
 }
 function plantFeet(f){
  const I=f.ctl;
+ f.carryRun=f.runExit=false;
  f.vx=f.vy=f.runT=f.skid=f.guardTap=f.stepBuffer=f.bufferT=0;
  f.afterStep=null;f.guard=f.buffer=false;
  I.mx=I.my=0;
@@ -6527,6 +6569,7 @@ function fx(dt){
 
 /* ================= animation ================= */
 const POSE_KEYS=['lean','roll','hipY','twist','tp','hp','sx0','sz0','e0','sx1','sz1','e1','tx0','tz0','k0','tx1','tz1','k1'];
+const LEG_KEYS=['tx0','tz0','k0','tx1','tz1','k1'];
 const T={};
 const mix=(o,key,v,w)=>{o[key]=o[key]*(1-w)+v*w};
 function basePose(f,t,fwd,side,spd){
@@ -6543,9 +6586,9 @@ function basePose(f,t,fwd,side,spd){
   const L={lean:.16+.36*fr*m,roll:-.22*sr*m,hipY:.86+up*.08,twist:sn*.32*af,tp:.06,hp:-.16*fr,
    sx0:sn*.95,sz0:.18,e0:-1.75+Math.max(0,sn)*.4,sx1:-sn*.95,sz1:-.18,e1:-1.75+Math.max(0,-sn)*.4,
    tx0:-sn*1.05*af,tz0:-sn*.38*sr,k0:.25+Math.max(0,cs)*1.65,tx1:sn*1.05*af,tz1:sn*.38*sr,k1:.25+Math.max(0,-cs)*1.65};
-  for(const k of POSE_KEYS)mix(T,k,L[k],m);
+  for(const k of closeFootwork(f)?LEG_KEYS:POSE_KEYS)mix(T,k,L[k],m);
   // sprint: the anime dash-run, low and leaning hard, arms swept back
-  const sk=f.spk*Math.max(0,fr);
+  const sk=closeFootwork(f)?0:f.spk*Math.max(0,fr);
   if(sk>.02){const S2={lean:.82,roll:-.18*sr,hipY:.8+up*.09,twist:sn*.12,tp:.12,hp:-.62,sx0:1.2+sn*.14,sz0:.32,e0:-.22,sx1:1.2-sn*.14,sz1:-.32,e1:-.22,
    tx0:-sn*1.3,tz0:0,k0:.3+Math.max(0,cs)*2.1,tx1:sn*1.3,tz1:0,k1:.3+Math.max(0,-cs)*2.1};for(const k of POSE_KEYS)mix(T,k,S2[k],sk)}
  }
@@ -6826,7 +6869,7 @@ function syncModel(M,f,o,t,dt){
  let fx=0,fy=0;if(f.flinch>0){f.flinch=Math.max(0,f.flinch-(hitstop>0?0:dt));const u=f.flinch/.16,a=Math.sin(u*Math.PI)*(hitstop>0?.6:1)*(striker(f)?2:7);fx=f.flX*a;fy=f.flY*a}
  M.root.position.set((f.x+fx)*K,f.z*K,(f.y+fy)*K);
  // Turn toward travel in a run and square up to act.
- const hv=Math.hypot(f.vx,f.vy),busy=f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
+ const hv=Math.hypot(f.vx,f.vy),busy=closeFootwork(f)||f.atk>=0||f.evd>0||f.cast>0||f.relT>0||f.guard||f.stun>0||f.hp<=0||(SG&&(SG.a.o===f||SG.b.o===f));
  const bearing=Math.atan2(f.vx,f.vy),facing=Math.PI/2-f.face;
  const yT=!busy&&(hv>35&&(f.onG||hv>120)||f.rollT>0)?bearing:facing;
  // a swing whips the body round to face where it's going before the fist lands

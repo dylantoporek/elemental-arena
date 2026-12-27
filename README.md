@@ -59,9 +59,9 @@ When eliminated, use Q/E or flick the right stick to follow another fighter. In 
 
 ## Movement in combat
 
-Proximity alone never triggers a fighting pose or cuts running speed. This applies to the local fighter, guests and AI in every mode.
+With lock-on active, your fighter squares up within 2.8 m and stays facing the target as you circle or back away. The stance releases past 3.3 m to avoid flickering at the boundary. You still move at normal unguarded speed and can jump freely. Only R1 (K on keyboard) blocks or parries.
 
-With lock-on active, you can run, circle, sprint or back away at full speed even at arm’s length. The fighter turns into travel and relaxes when you stop. Hold a direction to cover ground, reverse it to plant and turn, or ease off the left stick to walk. You can steer in the air without using your air dash.
+Run in from outside or dodge with Circle (Shift) and keep moving to sprint through close range. You can change directions without losing the run. Ease off the stick (below 62% after the dead zone) or release movement to square up again. A neutral close slip stays in place.
 
 Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
 

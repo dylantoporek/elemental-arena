@@ -31,10 +31,12 @@ function exercise() {
   fresh(42);
   P.hp=0;A.hp=60;tick(1);
   check([P,A].every(f=>f.hp===150 && f.hpLag===150), 'practice restores full health after an exchange');
-  check(!stanceOn(A) && rigPick(A,0)[0] === 'Idle_Loop', 'duel opponent relaxes in reach');
+  fresh(42);tick(1);
+  check([P,A].every(f=>stanceOn(f)&&!f.guard&&!f.pWin&&rigPick(f,0)[0]==='Punch_Enter'),
+    'both fighters square up without a free block or parry');
   A.ctl.mx = 1;
   for (let n=0; n<18; n++) upd(A,P,1/60,true);
-  check(A.vx > MOVE && !stanceOn(A) && rigPick(A,A.vx)[0] === 'Sprint_Loop', 'duel opponent runs in reach');
+  check(A.vx > MOVE && stanceOn(A) && !A.guard, 'duel opponent circles at full stride');
   for (const [i, move] of STR.entries()) {
     fresh(31);
     startStrike(P, i);
@@ -658,9 +660,41 @@ function exercise() {
   fresh();
   keys.KeyD = true;
   tick(60);
-  check(Math.hypot(P.vx,P.vy)>MOVE&&P.runT>0,'close circling builds sprint speed');
+  check(Math.hypot(P.vx,P.vy)>MOVE&&stanceOn(P),'close circling keeps the ready pose');
+  tap('ShiftLeft');
   tick(45);
-  check(P.runT>.6&&Math.hypot(P.vx,P.vy)>MOVE*1.25,'sprint stays active while circling a close target');
+  check(P.runT>.6&&!stanceOn(P)&&Math.hypot(P.vx,P.vy)>MOVE*1.25,'directional dodge into close sprint');
+  keys.KeyD=false;tick(4);
+  check(stanceOn(P)&&!P.guard&&!P.runT,'stop after dodge restores stance');
+  fresh(125);
+  padMove=[0,1];tap('ShiftLeft');tick(23);
+  padMove=[1,0];tick(15);
+  check(P.nearLock&&!stanceOn(P)&&P.runT>.6,'step into reach and sprint around opponent');
+  padMove=[.4,0];tick(2);
+  check(stanceOn(P)&&!P.guard,'ease off after step');
+  padMove=null;
+  fresh();tap('ShiftLeft');tick(34);
+  check(stanceOn(P)&&P.y===16&&!P.runExit,'neutral slip stays planted');
+  for(const hz of [30,60,120]){
+    fresh(245);
+    padMove=[0,1];
+    tick(Math.round(.97*hz),1/hz);
+    check(P.nearLock&&P.runT>.6&&!stanceOn(P)&&-P.vy>200,'incoming sprint keeps speed at '+hz);
+    padMove=[1,0];tick(Math.round(.28*hz),1/hz);
+    check(P.nearLock&&P.runT>.6&&!stanceOn(P),'continuous sprint turns in range at '+hz);
+    padMove=[0,-.38];tick(2,1/hz);
+    check(stanceOn(P)&&!P.guard&&!P.pWin&&!P.runT,'ease off to face opponent at '+hz);
+    padMove=null;
+  }
+  fresh(80);tick(1);
+  P.y+=12;tick(1);check(stanceOn(P),'small retreat retains stance');
+  P.y+=12;tick(1);check(!stanceOn(P),'release beyond outer boundary');
+  P.y-=12;tick(1);check(!stanceOn(P),'no boundary flicker');
+  P.y-=12;tick(1);check(stanceOn(P),'return to close range');
+  lockOn=false;tick(1);check(!stanceOn(P),'unlock to move freely');
+  lockOn=true;tick(1);tap('Space');tick(3);
+  check(P.z>0&&!P.onG&&!stanceOn(P),'jump directly from ready stance');
+  tick(125);check(P.onG&&stanceOn(P),'square up on landing');
   fresh();
   tap('KeyJ');
   tick(14);
@@ -1970,11 +2004,11 @@ function exercise() {
     cam.aspect=savedAspect;cam.updateProjectionMatrix();
   }
 
-  fresh();
+  fresh();tick(1);
   for (let i = 0; i < 180; i++) syncModel(models.P, P, A, i/60, 1/60);
   const height = models.P.bones['DEF-head'].getWorldPosition(new THREE.Vector3()).y;
-  check(height>1.28&&height<1.75&&models.P.key==='idle'&&models.P.stw<.01,'relaxed idle at point blank '+height);
-  check(Math.abs(basePose(P,0,0,0,0).e0)<.3,'fallback also rests with hands down');
+  check(height>1.28&&height<1.75&&models.P.key==='guard'&&models.P.stw>.99,'ready at point blank '+height);
+  check(Math.abs(basePose(P,0,0,0,0).e0)>1,'fallback also raises hands');
   keys.KeyK=true;
   tick(2);
   for(let n=0;n<18;n++)syncModel(models.P,P,A,n/60,1/60);
@@ -1984,9 +2018,9 @@ function exercise() {
   keys.KeyD = true;
   tick(16);
   syncModel(models.P, P, A, 3.15, .016);
-  check(P.x>0&&models.P.key==='loco:s','running animation while locked up close');
+  check(P.x>0&&models.P.key==='guard'&&!P.guard,'strafe with hands raised');
   for(let n=0;n<30;n++)syncModel(models.P,P,A,n/60,1/60);
-  check(Math.cos(P.yaw-Math.atan2(P.vx,P.vy))>.98&&models.P.stw<.01,'face travel without a stance lock');
+  check(Math.cos(P.yaw+P.face-Math.PI/2)>.98&&models.P.stw>.99&&models.P.rush<.01,'torso stays on target while strafing');
   for(const amount of [.2,.45,1]){
     const speeds=[];
     for(const gap of [32,100,260]){
@@ -1995,7 +2029,11 @@ function exercise() {
       tick(22);
       padMove=null;
       speeds.push(P.vy);
-      check(!stanceOn(P,Math.abs(P.vy))&&lockOn,'free movement retains targeting');
+      check(stanceOn(P)===(gap===32)&&lockOn&&!P.guard,'back away without blocking');
+      if(gap===32){
+        for(let i=0;i<24;i++)syncModel(models.P,P,A,i/60,1/60);
+        check(P.vy>0&&Math.cos(P.yaw-Math.PI)>.98,'backpedal facing the opponent');
+      }
     }
     check(Math.max(...speeds)-Math.min(...speeds)<.01,'equal run speed independent of distance '+amount);
   }
@@ -2004,7 +2042,7 @@ function exercise() {
   const nearby=foes[0];nearby.x=P.x;nearby.y=P.y-55;tgt=nearby;lockOn=true;
   P.ctl.mx=1;
   for(let n=0;n<25;n++)upd(P,nearby,1/120,true);
-  check(P.vx>MOVE*.85&&!stanceOn(P,P.vx),'group lock allows a full stride');
+  check(P.vx>MOVE*.85&&stanceOn(P)&&!P.guard,'group lock allows a full stride');
   fresh(110);
   queue(P, 'fire');
   P.ctl.cast = true;

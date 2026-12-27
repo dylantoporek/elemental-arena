@@ -74,11 +74,17 @@ function exercise(){
   const target=BR.players[4];
   Object.assign(f,{x:0,y:0,face:Math.PI,brTarget:target});
   Object.assign(target,{x:0,y:42});
-  check(!stanceOn(f)&&rigPick(f,0)[0]==='Idle_Loop','relaxed idle in reach '+i);
+  tgt=target;lockOn=true;
+  if(f.pup)puppetPre(f,rec(P));
+  upd(f,target,1/60,true);
+  check(stanceOn(f)&&!f.guard&&rigPick(f,0)[0]==='Punch_Enter','ready in reach '+i);
   f.ctl.mx=1;
   for(let n=0;n<18;n++)upd(f,target,1/60,true);
-  check(f.vx>MOVE*.9&&!stanceOn(f)&&rigPick(f,f.vx)[0]==='Sprint_Loop','free stride in reach '+i+' '+f.vx)
+  check(f.vx>MOVE*.9&&stanceOn(f)&&!f.guard,'full stride in reach '+i+' '+f.vx)
  }
+ P.closeReady=false;P.carryRun=true;P.runT=.7;
+ puppetPre(foes[1],rec(P));
+ check(!stanceOn(foes[1])&&foes[1].runT>.6,'guest sees the transition to a sprint');
  startRoyale();
  for(const region of ['Cedar forest','Sunstone desert','Basalt heights']){
   const s=solids.find(s=>s.k==='cyl'&&brRegion(s.x,s.y)===region);
