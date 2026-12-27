@@ -102,11 +102,11 @@ function exercise(){
  check(brVisible(P,target),'perch sees valley');
  castSpell(P,target,S.fire);
  for(let i=0;i<30;i++)update(1/60);
- check(target.hp<100&&P.kills===0,'aimed spell descends from high ground');
+ check(target.hp<target.maxHp&&P.kills===0,'aimed spell descends from high ground');
  startRoyale();
  for(let i=0;i<230;i++){update(1/30);fx(1/30)}
  check(foes.some(f=>f.nCast>0&&f.brTarget&&f.brTarget!==P),'independent duel bots');
- check(foes.some(f=>f.hp<100),'bot damage');
+ check(foes.some(f=>f.hp<f.maxHp),'bot damage');
  render(1,.016);drawHUD();
  clock=150;update(.016);check(BR.radius<1500,'ring shrinks');
  P.hp=0;update(.016);check(spectating()&&P.rank>1,'spectator');
@@ -115,7 +115,7 @@ function exercise(){
  const survivor=FIGHTERS()[0];
  for(const f of foes)if(f!==survivor)f.hp=0;
  update(.016);check(state==='over'&&FIGHTERS().length===1,'last standing');
- document.querySelector('#again').click();check(FIGHTERS().length===16&&P.hp===100,'rematch');
+ document.querySelector('#again').click();check(FIGHTERS().length===16&&FIGHTERS().every(f=>f.hp===150&&f.maxHp===150),'rematch');
  showMenu();check(!BR.map.visible&&BR.players.length===0&&solids.length===0&&GC===15&&models.P.root.visible,'arena restored');
  return count
 }

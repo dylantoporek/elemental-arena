@@ -35,7 +35,7 @@ function install(){
     }
     advancePlay(1/60);netTick();
     const actor=attacking?P:A;
-    return {outgoing,key:actor.atk>=0?moveKey(actor):null,hp:P.hp}
+    return {outgoing,key:actor.atk>=0?moveKey(actor):null,hp:P.hp,maxHp:P.maxHp}
   }
 }
 
@@ -75,7 +75,7 @@ async function main(){
       const label=JSON.stringify({heavy,lag,striker});
       assert.deepEqual(sequences[0],sequences[1],label);
       assert.equal(sequences[0].length,heavy?4:6,label);
-      assert(Math.abs(result[1-striker].hp-(heavy?66.2:54))<.01,label)
+      assert(Math.abs(result[1-striker].maxHp-result[1-striker].hp-(heavy?33.8:46))<.01,label)
     }
     assert.deepEqual(errors,[]);
     console.log('Both clients agree on six-hit pursuits and charged heavy links in both directions')

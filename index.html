@@ -512,7 +512,8 @@ const lerpAng=(a,b,k)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-
 
 let state='menu',diff='normal',P,A,proj=[],fields=[],parts=[],texts=[],shocks=[],ghosts=[];
 let shake=0,hitstop=0,koT=0,clock=0,introT=0,flashT=0,linesT=0,fovKick=0,SG=null,sgCool=0,big=null;
-const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,recharging:false,rechargePress:null,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,hp:100,hpLag:100,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,pressureT:0,pressing:false,recoil:null,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
+const FIGHTER_HP=150,COLOSSUS_HP=750;
+const mk=(name,col,x,y)=>({sta:100,staT:0,tired:false,recharging:false,rechargePress:null,cmbStep:0,evd:0,tkT:0,tkN:0,pWin:0,parryCd:0,gPrev:false,chg:0,chgd:false,chgOk:false,wallCd:0,wrCd:0,wall:null,touch:null,rollT:0,runT:0,spk:0,skid:0,take:0,hero:0,flip:-1,bank:0,stepN:0,dashWas:0,name,col,x,y,z:0,vx:0,vy:0,vz:0,maxHp:FIGHTER_HP,hp:FIGHTER_HP,hpLag:FIGHTER_HP,mana:40,q:[],cast:0,spell:null,relT:0,atk:-1,atkT:0,step:0,buffer:false,comboT:0,punchCd:0,pressureT:0,pressing:false,recoil:null,hit:false,guard:false,dashCd:0,dashT:0,airDash:true,stun:0,slow:0,burn:0,wet:0,zap:0,hurt:0,land:0,face:0,yaw:0,walk:0,onG:true,plat:null,ctl:{mx:0,my:0,punch:false,guard:false,cast:false,dash:false,jump:false},st:{dmg:0,clash:0,won:0,intr:0,blocks:0,dodges:0,combos:0}});
 const ov=document.getElementById('ov'),ovBody=document.getElementById('ovBody');
 const menuHTML=ovBody.innerHTML;
 document.getElementById('full').onclick=async e=>{
@@ -1484,7 +1485,7 @@ function hordeUpdate(dt){
   if(f.ko){f.deadT-=dt;if(f.deadT<=0)f.M.root.visible=false}}
  const all=FIGHTERS();
  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;if(d<bodyGap(a,b)&&Math.abs(a.z-b.z)<BODY){const o=(bodyGap(a,b)-d)/2;a.x-=dx/d*o;a.y-=dy/d*o;b.x+=dx/d*o;b.y+=dy/d*o}}
- if(owner()&&P.hp>0&&foes.length&&foes.every(f=>f.hp<=0)&&hz.next<=0){hz.next=2.4;P.hp=Math.min(100,P.hp+20);txt(P.x,P.y,P.z+BODY+40,'Wave clear  +20 HP','#4ff0dd',true)}
+ if(owner()&&P.hp>0&&foes.length&&foes.every(f=>f.hp<=0)&&hz.next<=0){hz.next=2.4;P.hp=Math.min(P.maxHp,P.hp+20);txt(P.x,P.y,P.z+BODY+40,'Wave clear  +20 HP','#4ff0dd',true)}
  if(owner()&&hz.next>0){hz.next-=dt;if(hz.next<=0)spawnWave()}
  if(koT<=0&&P.hp<=0&&(!partner()||A.hp<=0)){koT=1.8;bigTxt('K.O.!','#ffffff',1.6);burst(P.x,P.y,P.z+30,['#ffffff','#4ff0dd'],100,420);shock(P.x,P.y,P.z+30,'#ffffff',4,false,.6);impact(2)}
 }
@@ -1502,7 +1503,7 @@ function startBoss(){
  allies=ALLY_MODELS.map((M,i)=>{const f=mk(['Ren','Sora'][i],ALLY_PAL[i].gi,i?130:-130,350);
   Object.assign(f,{team:0,ally:true,role:i?'caster':'brawler',el:i?'water':'fire',M,mana:60,ai:{t:.4+i*.3,cd:1.5+i,orbit:i?1:-1,dodge:0}});f.face=-Math.PI/2;f.yaw=Math.PI;M.root.visible=true;return f});
  boss=mk('The Colossus','#2a2230',0,-200);
- Object.assign(boss,{team:1,boss:true,hp:900,hpLag:900,maxHp:900,mana:100,rad:38,tall:125,el:'earth',M:BOSS_MODEL,spdK:.78,ai:{t:2,cast:2.5,slamCd:1,tg:P,tgT:0,rage:false,seq:0}});
+ Object.assign(boss,{team:1,boss:true,hp:COLOSSUS_HP,hpLag:COLOSSUS_HP,maxHp:COLOSSUS_HP,mana:100,rad:38,tall:125,el:'earth',M:BOSS_MODEL,spdK:.78,ai:{t:2,cast:2.5,slamCd:1,tg:P,tgT:0,rage:false,seq:0}});
  boss.face=Math.PI/2;boss.yaw=0;BOSS_MODEL.root.visible=true;
  foes=[boss];lockOn=true;tgt=boss;
  bigTxt('Boss fight','#ffe08a',1.4);netStarted();
@@ -1589,13 +1590,13 @@ function syncRestart(){let b=document.getElementById('midRestart');
  else{const g=NET.rm&&!NET.host;b.disabled=g;b.textContent=g?'Only the host can restart':'Restart fight ('+k+')'}}
 function drawPing(){if(!NET.on||!NET.rtt||state!=='play')return;const ms=Math.round(NET.rtt),c=ms<90?'#8cf0a0':ms<170?'#ffe08a':'#ff8a7a';outText('Ping '+ms+' ms',W/2,H-46,16,c,'center',3)}
 function drawPartner(){const nm=NET.host?'P2':'P1',y=mode==='boss'?138:88;
- outText(nm,30,y+11,18,A.hp>0?'#ff8aa0':'#9a9a9a','left',4);hc.fillStyle='#140a0bcc';hc.fillRect(86,y,170,11);hc.fillStyle=A.hp>0?'#ff6a82':'#555';hc.fillRect(87,y+1,168*Math.max(0,A.hp)/100,9);if(A.hp<=0)outText('Down',266,y+11,16,'#ff8a7a','left',4);
+ outText(nm,30,y+11,18,A.hp>0?'#ff8aa0':'#9a9a9a','left',4);hc.fillStyle='#140a0bcc';hc.fillRect(86,y,170,11);hc.fillStyle=A.hp>0?'#ff6a82':'#555';hc.fillRect(87,y+1,168*Math.max(0,A.hp)/A.maxHp,9);if(A.hp<=0)outText('Down',266,y+11,16,'#ff8a7a','left',4);
  const s=toScreen(A.x,A.y,A.z+BODY+34);if(s.ok)outText(nm,s.x,s.y,22,'#ff8aa0','center',4)}
 function drawBoss(){
  if(spectating()){const f=specF(),L=watchList();outText('Watching '+nameOf(f),W/2,92,26,'#ffe08a','center',5);if(L.length>1)outText((padOn?'D-pad ←/→ or flick R stick':'Q/E or ←/→')+' to switch',W/2,116,16,'#e8dcc6','center',4);const s2=toScreen(f.x,f.y,f.z+BODY+30);if(s2.ok)outText('▼',s2.x,s2.y,22,'#ffe08a','center',4)}
  drawYou();
  allies.forEach((a,i)=>{const y=86+i*26,c=ALLY_PAL[i].glow;outText(a.name,30,y+11,18,a.hp>0?c:'#9a9a9a','left',4);
-  hc.fillStyle='#140a0bcc';hc.fillRect(86,y,170,11);hc.fillStyle=a.hp>0?'#1fd1bd':'#555';hc.fillRect(87,y+1,168*Math.max(0,a.hp)/100,9);
+  hc.fillStyle='#140a0bcc';hc.fillRect(86,y,170,11);hc.fillStyle=a.hp>0?'#1fd1bd':'#555';hc.fillRect(87,y+1,168*Math.max(0,a.hp)/a.maxHp,9);
   if(a.hp<=0)outText('Down',266,y+11,16,'#ff8a7a','left',4)});
  outText(fmtT(clock),W-30,40,30,'#ffffff','right',5);
  const B=boss;if(!B)return;
@@ -1627,7 +1628,7 @@ function startHorde(){
 // the player's corner, identical in every mode: name, health, segmented magic meter
 function manaBar(x,v,flip){hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,62);hc.transform(1,0,-.5,1,0,0);hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,224,12);hc.fillStyle='#7ab4ff';hc.fillRect(0,0,220*v,8);for(let i=1;i<5;i++){hc.fillStyle='#140a0b';hc.fillRect(220*i/5-1,0,2,8)}hc.restore()}
 const rechargeText=f=>f.mana>=100&&f.sta>=100?'FULL':'RECHARGING  ×2';
-function drawYou(){outText(P.recharging?rechargeText(P):'YOU',30,30,P.recharging?19:28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/100,P.hpLag/100,'#1fd1bd',false);manaBar(36,P.mana/100,false);staBar(32,P,false);drawCombo()}
+function drawYou(){outText(P.recharging?rechargeText(P):'YOU',30,30,P.recharging?19:28,'#4ff0dd','left',5);sbar(44,38,340,18,P.hp/P.maxHp,P.hpLag/P.maxHp,'#1fd1bd',false);manaBar(36,P.mana/100,false);staBar(32,P,false);drawCombo()}
 // stamina: a thin bar under magic, flashing when you're out of breath
 function staBar(x,f,flip){const v=clamp((f.sta??100)/100,0,1);hc.save();if(flip){hc.translate(W,0);hc.scale(-1,1)}hc.translate(x,76);hc.transform(1,0,-.5,1,0,0);
  hc.fillStyle='#140a0bcc';hc.fillRect(-2,-2,184,9);hc.fillStyle=f.tired?(Math.floor(performance.now()/150)%2?'#ff9a6a':'#a0503a'):'#f2d36b';hc.fillRect(0,0,180*v,5);hc.restore()}
@@ -2793,7 +2794,7 @@ function worldRec(){const w={m:mode,e:NET.e,s:state,weighted};
  return w}
 function applyWorldPre(w){
  if(mode==='horde'&&w.hz){
-  if(hz.wave!==w.hz[0]||foes.length!==w.F.length){if(w.hz[0]>hz.wave&&hz.wave>0&&P.hp>0){P.hp=Math.min(100,P.hp+20)}
+  if(hz.wave!==w.hz[0]||foes.length!==w.F.length){if(w.hz[0]>hz.wave&&hz.wave>0&&P.hp>0){P.hp=Math.min(P.maxHp,P.hp+20)}
    foes.forEach(f=>f.M.root.visible=false);hz.wave=w.hz[0];
    foes=w.F.map(r=>{const f=mk('Grunt','#4a4552',r.x,r.y);Object.assign(f,{foe:true,hp:r.hp,hpLag:r.hp,maxHp:r.mh,mana:12,el:r.el,M:FOE_MODELS[r.i]||FOE_MODELS[0],spdK:.72,caster:!!r.cs,ai:{t:9,tok:false,tokCd:9,orbit:1,r:150,atkCd:0,sw:0}});
     f.face=r.f;f.yaw=Math.atan2(Math.cos(f.face),Math.sin(f.face));f.M.root.visible=true;return f});
@@ -6409,7 +6410,7 @@ function update(dt){
  gUpdate(dt,clock);
  fields=fields.filter(z=>z.t>0);
  if(training())for(const f of[P,A]){
-  if(f.hp<=0||f.tkT<=0&&f.stun<=0)f.hp=f.hpLag=100;
+  if(f.hp<=0||f.tkT<=0&&f.stun<=0)f.hp=f.hpLag=f.maxHp;
   if(f===A&&drill===1&&f.stun<=0&&f.staT<=0)f.sta=100
  }
  if(inRoyale())brFinish(dt);
@@ -7016,11 +7017,11 @@ function duelHUD(){
   label(Math.ceil(f.hp),x+(right?-326:326),29,15,white,right?'left':'right');
   hc.save();hc.translate(x,38);if(right)hc.scale(-1,1);
   hc.transform(1,0,-.42,1,0,0);
-  const bar=(y,w,h,val,c,lag=val)=>{
+  const bar=(y,w,h,val,c,lag=val,max=100)=>{
    hc.fillStyle='#071418cb';hc.fillRect(-2,y-2,w+4,h+4);
-   hc.fillStyle='#fbefca';hc.fillRect(0,y,w*lag/100,h);hc.fillStyle=c;hc.fillRect(0,y,w*val/100,h);
+   hc.fillStyle='#fbefca';hc.fillRect(0,y,w*lag/max,h);hc.fillStyle=c;hc.fillRect(0,y,w*val/max,h);
   };
-  bar(0,326,10,f.hp,col,f.hpLag);
+  bar(0,326,10,f.hp,col,f.hpLag,f.maxHp);
   bar(16,242,5,f.sta,f.tired?'#ef6947':gold);
   bar(27,156,3,f.mana,'#9fc9ee');
   hc.fillStyle='#182223';for(let i=1;i<5;i++)hc.fillRect(i*156/5,27,2,3);
@@ -7460,7 +7461,7 @@ function brHUD(){
   if(!brVisible(f,e))continue;
   const s=toScreen(e.x,e.y,e.z+BODY+21);if(!s.ok)continue;
   hc.fillStyle='#101922';hc.fillRect(s.x-23,s.y-3,46,7);
-  hc.fillStyle=e===tgt?'#ffde79':'#f68068';hc.fillRect(s.x-22,s.y-2,44*e.hp/100,5);
+  hc.fillStyle=e===tgt?'#ffde79':'#f68068';hc.fillRect(s.x-22,s.y-2,44*e.hp/e.maxHp,5);
   if(e===tgt)outText('◆ '+e.name,s.x,s.y-10,14,'#ffdf8a','center',3)
  }
  hc.save();hc.translate(W-86,86);

@@ -58,7 +58,7 @@ function install(){
       if(tick%6===5&&gDirty)for(const k of GL)if(!layers.has(k)&&G[k].some(v=>v>.05))layers.add(k);
       if(![P.hp,A.hp,P.x,A.x,P.y,A.y,P.z,A.z].every(Number.isFinite))throw Error('Invalid fighter state');
     }
-    return {loss:[P,A].map(f=>+(100-f.hp).toFixed(2)),events,feed,charged,layers:[...layers],reactions:[...reactions]};
+    return {loss:[P,A].map(f=>+(f.maxHp-f.hp).toFixed(2)),events,feed,charged,layers:[...layers],reactions:[...reactions]};
   };
 }
 
@@ -105,7 +105,7 @@ function verify(results){
   for(const r of results){
     const {group,i,j,d,events,loss}=r;
     const detail=JSON.stringify(r);
-    assert(loss.every(hp=>hp>=0&&hp<=100),detail);
+    assert(loss.every(hp=>hp>=0&&hp<=150),detail);
     assert(events.filter(e=>e==='blast').length<=events.filter(e=>e==='cast Meteor').length,detail);
     if(group==='duel')duels.set([i,j,d].join(),r);
     if(group==='sequence'&&r.follow>=0)assert.equal(events.filter(e=>e.startsWith('cast ')).length,2,detail);

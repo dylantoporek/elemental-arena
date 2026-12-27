@@ -61,7 +61,7 @@ function exercise(){
    check(boss.onG&&boss.z===0,'boss stays grounded')
   }
   check(near(boss.x,expected)&&near(boss.y,0),'wave '+hz+' '+blocked+' '+variant+' travel '+boss.x);
-  check(near(boss.hp,900-(crash?19:7)*(blocked?GUARD_FACTOR:1)*(variant==='weakened'?.5:1)),'wave damage '+boss.hp)
+  check(near(boss.hp,750-(crash?19:7)*(blocked?GUARD_FACTOR:1)*(variant==='weakened'?.5:1)),'wave damage '+boss.hp)
  }
  for(const hz of [30,60,120]){
   wave(hz);wave(hz,true,'',0);wave(hz,false,'charged',30);wave(hz,false,'weakened',12);
@@ -83,8 +83,16 @@ function exercise(){
  check(!boss.recoil,'binds stay in place');
  P.x=-45;startAtk(P,CHAIN[0]);tryHit(P,boss,STR[CHAIN[0]]);
  check(boss.recoil?.x>0&&boss.recoil.x<5,'light melee');
- fresh();P.x=-45;startAtk(P,HEAVY_ID);P.chgd=true;tryHit(P,boss,STR[HEAVY_ID]);
- check(boss.recoil?.x===15&&boss.vz===0,'heavy melee');
+ for(const [fraction,travel] of [[0,8],[.5,11.5],[1,15]]){
+  fresh();P.x=-45;startStrike(P,HEAVY_ID);
+  P.chg=CHARGE_TIME*fraction;P.chgd=P.chg>=BREAK_TIME;
+  tryHit(P,boss,STR[HEAVY_ID]);
+  check(near(boss.recoil?.x,travel)&&boss.vz===0,'heavy melee at charge '+fraction);
+ }
+ fresh();boss.hp=375;bossThink(boss,1/60);
+ check(!boss.ai.rage,'calm at half health');
+ boss.hp=374;bossThink(boss,1/60);
+ check(boss.ai.rage,'enraged below half health');
  fresh();
  startAtk(boss,BA);boss.atkT=ATK[BA].dur-.001;boss.hit=true;
  const dt=1/60;
