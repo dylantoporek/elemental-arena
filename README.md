@@ -6,6 +6,24 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 A duel starts with **150 HP**, **100 stamina** and **40 magic** per fighter. Stamina and magic both cap at 100.
 
+## Air transitions and status effects
+
+During a light, tap jump to leave the ground once the strike connects. For example, press Square twice, tap Cross during the second hit, then press Square again to start an aerial string. Use J, J, Space, J on the keyboard. Jumping alone never throws the next hit. A block or miss takes normal recovery, and a parry, slip, stun or bind stops the transition.
+
+Health follows fighters by default. **Feel tuning → Display → Floating health bars** switches back to corner meters. Stamina and magic stay fixed. The status key in the controls explains each icon, and spell cards list the effects. Survivor enemies and the Colossus keep their own overhead gauges.
+
+| Effect | On contact |
+| --- | --- |
+| Burning | Smoke and 5 damage per second. Every tier 2 or 3 spell containing fire burns, even on guard. A new burn refreshes the timer without adding a second damage tick. Wet terrain puts it out. |
+| Frozen | Ice grows over the limbs. Movement slows 25% and stamina regeneration halves. |
+| Paralyzed | Electric arcs signal 20% slower movement and half magic regeneration. |
+| Winded | Air reduces stamina regeneration by 30%. |
+| Weighted | Earth slows movement by 15%. |
+| Soaked | Water enhances compatible lightning attacks. |
+| Bound | Traps prevent movement, jumping and dodging. |
+
+New movement and recovery penalties last 1.8 seconds at tier 2 and 2.4 seconds at tier 3. A guard reduces these durations and burn time to 60%. A successful vanish avoids the hit. Only the strongest new penalty applies to each stat. Existing spell-specific binds, stun, terrain, and soak durations still apply.
+
 ## Modes
 
 Choose **Elemental** or **Sparring**, then select **Easy**, **Normal** or **Hard** to start immediately. Use **Back to modes**, Escape or Circle to go back. Practice, Survival and Boss fight start directly. Battle Royale keeps its bot difficulty in the lobby. Online duels skip the AI prompt.
@@ -227,6 +245,7 @@ npx playwright install chromium
 node tests/combat.cjs
 node tests/combat.cjs --ce
 node tests/duel.cjs
+node tests/conditions.cjs
 node tests/performance.cjs
 node tests/loadouts.cjs
 node tests/menu.cjs

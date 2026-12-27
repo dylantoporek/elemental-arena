@@ -31,12 +31,13 @@ function exercise(){
  tier.value='dragon';filterBook();
  check(book.querySelectorAll('article:not([hidden])').length===5,'dragon filter');
  tier.value='';filterBook();
- let direct=0,first=-1,tick=0;
+ let burnLoss=0,direct=0,first=-1,tick=0;
  const damage=dmgF;
  const parry=spellParry;
  spellParry=f=>{if(f===A&&first<0)first=tick;return parry(f)};
  dmgF=(target,value,src,quiet)=>{
   if(!quiet&&target===A&&src===P){direct+=value;if(first<0)first=tick}
+  if(target===P&&quiet)burnLoss+=value;
   damage(target,value,src,quiet)
  };
  const report=[];
@@ -94,7 +95,7 @@ function exercise(){
   drillThink=practice;
   check(A.blinks===1&&A.pWin===0&&A.y<-95&&direct===0&&!A.boundT,s.n+' vanish '+[contact,A.blinks,A.y,direct]);
  }
- dmgF=damage;spellParry=parry;
+ spellParry=parry;
  fresh();P.q=['air','fire','air'];queue(P,'water');
  check(P.q.join()==='fire,air,water','fourth element rotates queue');
  // Guard edge through actual keyboard handling. Holding early should block normally.
@@ -148,6 +149,7 @@ function exercise(){
   for(const hz of [30,60,120]){
    for(const escape of ['stay','jump','dodge','run','late dodge']){
     fresh(false,155);
+    burnLoss=0;
     castSpell(A,P,s);
     const mark=heavies[0],x=P.x,y=P.y;
     check(!proj.length&&mark.k==='seal'&&near(mark.x,x)&&near(mark.y,y)&&mark.m.parent===scene,s.n+' mark');
@@ -159,11 +161,13 @@ function exercise(){
      if((i+1)/hz<SEAL_DELAY-1e-6)check(P.hp===P.maxHp&&!P.boundT,s.n+' early trigger')
     }
     check(mark.erupt&&mark.x===x&&mark.y===y,s.n+' fixed position');
-    check(escape==='stay'?near(P.hp,P.maxHp-s.dmg)&&P.boundT>0:P.hp===P.maxHp&&!P.boundT,
+    check(escape==='stay'?near(P.hp+burnLoss,P.maxHp-s.dmg)&&P.boundT>0:P.hp===P.maxHp&&!P.boundT,
      s.n+' '+escape+' at '+hz+'Hz '+[P.hp,P.x,P.y,P.z,P.boundT]);
-    const loss=P.hp;keys.KeyD=false;
+    const loss=P.hp+burnLoss;keys.KeyD=false;
     for(let i=0;i<110;i++)frame();
-    check(P.hp===loss&&!P.boundT&&!heavies.length&&!mark.m.parent,s.n+' one pulse and cleanup')
+    const burn=escape==='stay'?(s.burn||0)*BURN_DPS:0;
+    check(near(burnLoss,burn),s.n+' burn after contact only '+[hz,escape,burnLoss,burn]);
+    check(near(P.hp+burnLoss,loss)&&!P.boundT&&!heavies.length&&!mark.m.parent,s.n+' one pulse and cleanup')
    }
   }
   fresh();castSpell(P,A,s);A.x+=SEAL_RADIUS+1;heavyUpdate(.46);
@@ -179,6 +183,7 @@ function exercise(){
   fresh();lockOn=false;P.face=Math.PI/2;castSpell(P,A,s);
   check(near(heavies[0].x,P.x)&&heavies[0].y>P.y&&!proj.length,s.n+' free aim')
  }
+ dmgF=damage;
  for(const s of flying)for(const el of ORDER){
   fresh(false,240);A.q=[el];raiseWall(A);castSpell(P,A,s);
   const shot=proj[0],wall=walls[0],lead=s.els[0];
