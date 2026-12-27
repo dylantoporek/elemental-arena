@@ -45,7 +45,7 @@ With lock-on active, you can run, circle, sprint or back away at full speed even
 
 Every mode uses the same 6.7 m/s top sprint speed, 2.67 m jump, dodge timing and stamina costs. Use magic climbing to reach high branches in Boss Fight and Battle Royale.
 
-Tap **Circle / B** or **Shift** with no movement input to slip in place at close range, even against an idle opponent. Farther out, the same input steps back. Hold a direction to travel that way, including back to retreat at close range. A well-timed slip adapts to the incoming strike. Only evading a swing opens the dodge counter. A close step now accelerates through the middle and brakes into a controlled stop. It still costs 14 stamina, with 170 ms of melee protection and 260 ms of spell protection. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
+Tap **Circle / B** or **Shift** with no movement input to slip in place at close range, even against an idle opponent. Farther out, the same input steps back. Hold a direction to travel that way, including back to retreat at close range. A well-timed slip adapts to the incoming strike. Only evading a swing opens the dodge counter. When you slip a fighter’s melee hit in place, their queued string ends. They must wait 450 ms of game time from the missed hit to start another light or heavy attack. They can still block or time a parry against your counter. Tap Square during the slip to answer as soon as you recover. A close step now accelerates through the middle and brakes into a controlled stop. A close step costs 14 stamina. Neutral slips protect against melee for 190 ms by default, directional steps for 170 ms. Both protect against spells for 260 ms. At range, the longer dash uses a running pose. In duels and group fights, the fighter tucks the legs under the hips during a dodge. The reduced motion setting on your device disables dash and strike trails, afterimages and camera speed effects.
 
 Press light or heavy during a dodge to queue a single strike. The latest press wins and the strike starts when movement recovery and combat rules allow it. Keep holding heavy to charge from the wind-up. Guarding, pausing or being stunned clears the pending attack.
 
@@ -89,7 +89,7 @@ For traveling triples, the first element on the card determines clashes and wall
 
 Jump, dodge or leave the circle before it fills. A held guard reduces damage by 40% but the bind still catches you, even on secondary hits. The trap adds no outward push. A timed guard can still trigger a vanish. The nearest grounded enemy caught on the marked surface takes full damage and bind duration. Other enemies caught take half of each. A marked patch can still leave terrain effects even if nobody is caught.
 
-**Tap K or R1 / RB as a spell lands** while grounded. Aim with WASD or the left stick. A successful parry moves you up to 4 m and protects against spells for 240 ms. Without input it tries a side step. A blocked route shortens or redirects the move. In tight quarters the evasion still works in place. The guard window defaults to 120 ms in a duel and 170 ms in group fights, with a half-second cooldown. Holding guard normally reduces direct spell damage by 40%. Later pulses and lingering hazards can still connect.
+**Tap K or R1 / RB as a spell lands** while grounded. Aim with WASD or the left stick. A successful parry moves you up to 4 m and protects against spells for 240 ms. Without input it tries a side step. A blocked route shortens or redirects the move. In tight quarters the evasion still works in place. The spell vanish window defaults to 120 ms, with a half-second cooldown. Holding guard normally reduces direct spell damage by 40%. Later pulses and lingering hazards can still connect.
 
 Use the spell book filters to compare damage. The two numbers on each card are unguarded and guarded damage against one fighter. A full volley assumes every hit lands. Thunderhead includes its own rain bonus. Terrain, burns and elemental interactions can change the final health loss. Try Geyser into Lightning, or trap an opponent with Winter Prison. A bind stops running, jumping and dodging while leaving guard and attacks available after hit stun.
 
@@ -122,16 +122,16 @@ Height takes priority over distance. All five strings use the same strike timing
 
 At default speed, the first light connects in 111 ms. The second and third take 174 ms and 209 ms from the start of each strike. A tapped heavy takes 230 ms. Holding Triangle or U still charges for up to 450 ms. The timings include the swing and exclude the brief pause on contact.
 
-**Press Y during a fight** or use **Feel tuning → Combat → Weighted impacts** to compare the two presentations. The browser saves your choice. Weighted is on by default. It adds follow-through, bracing and recoil poses, layered sounds, directional camera movement, and dust, skids and pressure waves. Reduced motion suppresses the added camera movement and field effects.
+**Press Y during a fight** or use **Feel tuning → Combat → Weighted impacts** to compare the two presentations. The browser saves your choice. Weighted is on by default. It adds follow-through, bracing and recoil poses, layered sounds, directional camera movement, and dust, skids and pressure waves. Body blows fold the torso over the impact. The arms trail the motion and a burst behind the fighter shows the direction of the strike. Reduced motion suppresses the added camera movement and field effects.
 
 | Contact | Original | Weighted |
 | --- | ---: | ---: |
-| Three clean lights | 34 / 44 / 69 ms | 42 / 58 / 95 ms |
-| Tapped heavy | 54 ms | 80 ms |
-| Charged heavy | 76 ms | 115 ms |
+| Three clean lights | 34 / 44 / 69 ms | 52 / 70 / 115 ms |
+| Tapped heavy | 54 ms | 100 ms |
+| Charged heavy | 76 ms | 140 ms |
 | Melee parry | 84 ms | 110 ms |
 
-These are pauses at default tuning in the normal duel. The parry input window stays at 120 ms. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
+These are pauses at default tuning in the normal duel. The **Melee parry and slip** slider sets the timing for both defenses. The default is 190 ms before contact. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
 
 **Holding guard** costs no stamina on its own. A blocked melee hit spends 2.2 times the base damage and delays regeneration for 0.65 s. The three lights cost 11, 17.6 and 22 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
 
@@ -141,11 +141,13 @@ These are pauses at default tuning in the normal duel. The parry input window st
 
 **Attacking from below.** Catch a descending fighter with the skyward fist. A clean hit launches the opponent and carries you up after them. Tap again to kick them higher, then finish with a backflip kick. You can guard, parry or air-dash once the stun wears off. Three launches are the limit before landing. The Colossus stays grounded. A high jump can still clear the opening fist.
 
-A gold flash confirms a parry, including a spell vanish. A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. Reduced motion skips the afterimages, glints and arcs.
+A successful melee parry sends a white shockwave outward. It fades as the counter window runs down and clears if you counter or get interrupted. A spell vanish keeps its gold flash. Press **Square / J** while the wave is visible. The hit can land later. Reduced motion keeps the timing ring visible.
 
-Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 530 ms of parrying a fighter or 430 ms of a close evade to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. In solo play and online duels, slipping a melee hit in place slows both fighters to 12% speed for 210 ms. The action eases back to full speed over the next 210 ms. Empty slips, directional dodges, spell evades and online group fights keep normal speed. Reduced motion skips the afterimages, glints and arcs.
 
-A melee parry staggers the attacker for 600 ms. During that stagger, a fresh R1 or K press timed within 120 ms of the return strike can parry it. The same timing lets a grounded fighter vanish through a spell. Holding guard early, dodging or punching cannot cancel the stagger. This extra defense only applies after a parry.
+Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 530 ms of game time after parrying a fighter or 430 ms after a close evade to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+
+A melee parry staggers the attacker for 600 ms. During that stagger, a fresh R1 or K press timed within 190 ms of the return strike can parry it. A grounded fighter can vanish through a spell with a tap in the last 120 ms. Holding guard early, dodging or punching cannot cancel the stagger. This extra defense only applies after a parry.
 
 If you queue a follow-up just after a clean hit, the fighter starts turning into the next strike during recovery. A miss or block gives you the normal recovery. To see the difference in Practice, try one jab, then a jab followed by a second tap as the first lands.
 
@@ -163,7 +165,7 @@ Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signal
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
-After a clean first or second light strike, keep tapping Square or J to continue the chain. The defender can block, parry or dodge between hits. A counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
+Tap **Square / J** once per move. After a miss or block, a queued tap continues the same string at the end of the swing. You can also tap during the next 420 ms. This applies to all five light strings and the rib counter string. Missing grants no extra reach, hit pressure or timing bonus. A successful stationary slip or parry cancels the queued follow-up. The defender can block, parry or dodge between hits. After a clean hit, a counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
 A blocked first or second light still lets you press for the next light, with full recovery and no rhythm bonus. Holding guard absorbs the string while stamina lasts. A timely parry can reverse it and a dodge can escape. Dropping guard to punch cannot interrupt a continued string. At normal speed, the defender can attack again if you wait more than 160 ms after recovering from a blocked hit.
 
