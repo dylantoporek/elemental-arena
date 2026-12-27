@@ -75,7 +75,15 @@ function exercise() {
   keys.KeyK = true;
   tick(14);
   check(P.guard && A.hp === 100 && P.notice?.label === 'Feint', 'feint');
-  fresh(106);
+  check(STR.map(q=>q.sta).join()==='4,5,7,9'&&STA_DODGE===11,'shared stamina costs');
+  fresh(32,1);
+  tap('KeyJ');
+  for(let i=0;i<200&&A.st.blocks<3;i++){
+    tick(1);
+    if(P.contact&&P.atk>=0&&!P.buffer&&P.cmbStep<3)tap('KeyJ')
+  }
+  check(P.sta===84&&Math.abs(A.sta-62.05)<.001,'full string costs 16 on block and 37.95 to absorb');
+  fresh(140);
   P.ctl.punch = true;
   tick(26);
   check(A.hp === 100 && P.whiff, 'opener out of range');
@@ -175,22 +183,22 @@ function exercise() {
       check(P.aimT===front&&tgt===front,'slight drift keeps crowd lock '+key);
     }
     for(const hz of [30,60,120]){
-      fresh(99);
+      fresh(133);
       tap('KeyJ');
       tick(1,1/hz);
-      check(P.entryTime>0&&P.stepTaken<10&&!P.dashT&&!P.evd&&!spellSafe(P),'vulnerable entry '+hz);
+      check(P.entryTime>0&&P.stepTaken<15&&!P.dashT&&!P.evd&&!spellSafe(P),'vulnerable entry '+hz);
       for(let i=0;i<hz*.25&&!P.hit;i++)tick(1,1/hz);
-      check(P.contact&&P.st.dmg===5&&Math.abs(P.y-A.y)<=31.01&&P.stepTaken<=71.01,'kick arrives in body range '+hz);
+      check(P.contact&&P.st.dmg===5&&Math.abs(P.y-A.y)<=31.01&&P.stepTaken<=105.01,'kick arrives in body range '+hz);
       // Drive both directly so the Still drill cannot zero the partner's stick.
       for(const step of [true,false]){
-        fresh(99);
+        fresh(133);
         nextStrike(P,'l');
         for(let i=0;i<hz*.28&&!P.hit;i++){
           if(step&&i===Math.ceil(.09*hz)){A.ctl.mx=1;A.ctl.dash=true}
           if(!step)A.ctl.my=-1;
           upd(P,A,1/hz,true);upd(A,P,1/hz,true);A.ctl.dash=false;resolveDuel(1/hz)
         }
-        check(P.whiff&&!P.st.dmg&&(step?A.x>10:A.y<-65),
+        check(P.whiff&&!P.st.dmg&&(step?A.x>10:A.y<-82),
           (step?'late sidestep':'retreat')+' escapes entry '+hz);
       }
     }
@@ -270,13 +278,13 @@ function exercise() {
   fresh(64);
   tap('KeyJ');
   tick(15);
-  check(P.st.dmg === 5 && Math.abs(P.y+1) < .01, 'medium opener steps in from 64 units');
-  fresh(exchanges()?103:65);
+  check(P.st.dmg === 5 && Math.abs(P.y+6) < .01, 'medium opener steps in from 64 units');
+  fresh(exchanges()?137:86);
   tap('KeyJ');
   tick(26);
   check(!P.st.dmg && P.whiff, 'one unit beyond opener range');
   {
-    const tapReach = 67;
+    const tapReach = 89;
     const name = STR[HEAVY_ID].n;
     function alternate(distance, hold) {
       fresh(distance);
@@ -288,16 +296,24 @@ function exercise() {
       padKey('KeyU', false);
       return distance/2-P.y;
     }
+    alternate(tapReach, 0);
+    check(P.st.dmg===8,name+' 89-unit tap');
+    alternate(tapReach+1, 0);
+    check(P.whiff,name+' outside tap reach');
+    alternate(223,.45);
+    check(P.st.dmg>8,name+' 223-unit full charge');
+    alternate(224,.45);
+    check(P.whiff,name+' outside full reach');
     alternate(tapReach+12, 0);
     check(!P.st.dmg, name + ' tap has limited range');
     alternate(tapReach+12, .21);
     check(P.st.dmg === STR[HEAVY_ID].dmg && !P.chgd, name + ' partial extends before guard break');
-    const partial = alternate(210, .23);
-    const travel = alternate(210, .45);
-    check(!P.st.dmg && travel > partial && Math.abs(travel-132)<.01, name + ' full drive capped at 4.4 m');
-    alternate(150, .45);
+    const partial = alternate(236, .23);
+    const travel = alternate(236, .45);
+    check(!P.st.dmg && travel > partial && Math.abs(travel-188)<.01, name + ' full drive capped at 6.27 m');
+    alternate(214, .45);
     check(P.st.dmg > STR[HEAVY_ID].dmg && fullHeavy(P) && Math.abs(P.y-A.y-26)<.01,
-      name + ' closes five metres before contact');
+      name + ' closes seven metres before contact');
     tap('KeyJ');
     let linked = 0;
     for (let i=0; i<270 && !P.st.combos; i++) {
@@ -992,7 +1008,7 @@ function exercise() {
   padKey('KeyU',true);
   tick(92);
   padKey('KeyU',false);
-  check(Math.abs(origin-P.y-132)<.01, 'untargeted heavy still has a bounded forward rush');
+  check(Math.abs(origin-P.y-188)<.01, 'untargeted heavy still has a bounded forward rush');
 
   // All four motions must stay aligned to the gameplay clock.
   for (const q of STR) {
@@ -1447,25 +1463,101 @@ function exercise() {
     for(const locked of [true,false])for(const held of [true,false]){
       fresh(350);lockOn=locked;tap('Space');tick(25);
       const height=P.z;
-      check(height>40&&!P.onG&&heavyName(P)===techniques.hammer.name,'airborne heavy preview');
+      check(height>40&&!P.onG&&heavyName(P)===techniques.dive.name,'airborne heavy preview');
       padKey('KeyU',true);if(!held)padKey('KeyU',false);
       tick(2);
-      check(!P.aimT&&P.atk===HEAVY_ID&&moveKey(P)==='hammer'&&!P.onG,'no-target hammer starts in air');
+      check(!P.aimT&&P.atk===HEAVY_ID&&moveKey(P)==='dive'&&!P.onG,'no-target dive starts in air');
       if(held){
         tick(38);
-        check(!P.onG&&P.heldDive&&Math.abs(P.z-height)<.01,'free hammer can hang while charging')
+        check(!P.onG&&P.heldDive&&Math.abs(P.z-height)<.01,'free dive can hang while charging')
       }
       for(let i=0;i<80&&!P.hit;i++)tick(1);
-      check(P.whiff&&!P.st.dmg&&P.stepTaken<=FULL_DRIVE+.01&&moveKey(P)==='hammer','free hammer has finite reach');
+      check(P.whiff&&!P.st.dmg&&P.stepTaken<=FULL_DRIVE+.01&&moveKey(P)==='dive','free dive has finite reach');
       padKey('KeyU',false);tick(85);
-      check(P.onG&&P.atk<0&&P.atkN===1,'hammer recovers once');
+      check(P.onG&&P.atk<0&&P.atkN===1,'dive recovers once');
+    }
+    // Exercise each starting distance on the floor, above and below.
+    // Charge is measured on the actual Triangle clock. One light input
+    // per hit must complete a fresh three-hit string against an idle target.
+    const heavies=new Set();
+    for(let slot=0;slot<9;slot++)for(let v=0;v<2;v++)for(const power of [0,.22,.45]){
+      const hz=60,d=[32,54,85][slot%3],label='heavy '+slot+' variant '+v+' charge '+power;
+      fresh(d);
+      P.heavyTurns=[];P.heavyTurns[slot]=v;
+      if(slot>=3&&slot<6){P.onG=false;P.z=74}
+      if(slot>=6){A.onG=false;A.z=40}
+      const expected=heavyKeys[slot*2+v];
+      check(heavyName(P)===techniques[expected].name,label+' preview');
+      if(power)padKey('KeyU',true);else tap('KeyU');
+      let linked=0,openingGap=0;
+      for(let n=0;n<hz*3;n++){
+        if(P.chg>=power)padKey('KeyU',false);
+        tick(1,1/hz);
+        if(n===0){
+          check(moveKey(P)===expected,label+' active');
+          const remote=mk('Peer','#aaa',0,16);
+          remote.seen={a:0,c:0,w:0,j:0,d:0};
+          puppetPre(remote,rec(P));
+          check(moveKey(remote)===expected,label+' remote')
+        }
+        if(P.atkN===2&&!openingGap)openingGap=Math.hypot(A.x-P.x,A.y-P.y);
+        if(P.atk<0||!P.hit||P.atkN<=linked)continue;
+        check(P.contact,label+' missed hit '+P.atkN+' '+moveKey(P)+' gap '+Math.round(A.y-P.y)+' height '+Math.round(P.z-A.z));
+        if(P.atkN===1)heavies.add(moveKey(P));
+        else check(moveKey(P)!==expected,label+' light string avoids repeating the heavy');
+        linked=P.atkN;
+        if(linked===4)break;
+        tap('KeyJ')
+      }
+      padKey('KeyU',false);
+      check(linked===4&&P.st.combos===1,label+' completed');
+      check(power===0?openingGap<=40:power===.45?openingGap>64&&openingGap<=85:openingGap>40&&openingGap<=64,
+        label+' follow-up gap '+openingGap);
+      check(P.heavyTurns[slot]===1-v,label+' advanced once')
+    }
+    check(heavies.size===18,'unique grounded, diving and rising heavy attacks');
+    // Move the target after the wind-up. Charging from point blank must
+    // never inherit the far rush when the target retreats.
+    for(const above of [false,true])for(const [d,limit] of [[32,117],[54,168],[85,223]]){
+      for(const extra of [0,1]){
+        fresh(d);
+        if(above){P.onG=false;P.z=74}
+        padKey('KeyU',true);tick(30);
+        A.y=P.y-limit-extra;
+        for(let n=0;n<100&&!P.hit;n++)tick(1);
+        padKey('KeyU',false);
+        check(P.hit&&P.contact===(extra===0),'locked charge range '+[d,limit,extra,above])
+      }
+    }
+    // Inspect real rig contacts with hit-stop active. A descending kick
+    // must land on the fighter, and a rising pursuit must clear the floor.
+    for(const form of ['above','below'])for(let v=0;v<3;v++){
+      fresh(32);
+      P.rotations={[form]:v};P.pursuits={[form]:v};
+      const jumper=form==='above'?P:A;
+      jumper.z=form==='above'?74:38;jumper.onG=false;
+      for(let i=0;i<10;i++)syncFighters(i/60,1/60);
+      tap('KeyJ');
+      let landed=0;
+      for(let i=0;i<220&&landed<6;i++){
+        advancePlay(1/60);syncFighters(i/60,1/60);
+        if(P.atk<0||!P.contact||P.atkN<=landed)continue;
+        const key=moveKey(P),tip=jointAt(models.P,techniques[key].tip);
+        check(tip.y<=jointAt(models.A,'head').y+.17&&tip.y>=A.z*K+.06,
+          form+' '+key+' strikes at opponent height');
+        landed++;
+        if(landed<6)tap('KeyJ')
+      }
+      check(landed===6,form+' six visible contacts '+v)
     }
     const cadence=new Map(),openers=new Set();
     for(const form of [...Object.keys(forms),'counter','parry'])for(const hz of [30,60,120])for(let v=0;v<3;v++){
       fresh(form==='medium'?53:form==='long'?88:32);
-      P.rotations={[form]:v,continuation:v};
+      const family=forms[form]?form:'close';
+      const chase=(v+[30,60,120].indexOf(hz))%3;
+      P.rotations={[form]:v};P.pursuits={[family]:chase};
       const base=form==='counter'?returnMoves:form==='parry'?parryMoves:variations[form][v];
-      const expected=[...base.slice(0,3),...variations.continuation[v]];
+      const expected=[...base.slice(0,3),...continuations[family][chase]];
       if(forms[form])openers.add(expected.slice(0,3).join());
       const frames=[];
       if(form==='above'){P.z=78;P.onG=false}
@@ -1498,10 +1590,27 @@ function exercise() {
       const key=form+hz,signature=JSON.stringify([frames,P.sta]);
       if(!v)cadence.set(key,signature);
       check(cadence.get(key)===signature,form+' variation preserves hit frames and stamina');
-      check(P.rotations.continuation===(v+1)%3&&(!forms[form]||P.rotations[form]===(v+1)%3),
+      check(P.pursuits[family]===chase+1&&(!forms[form]||P.rotations[form]===(v+1)%3),
         form+' rotate once per string')
     }
     check(openers.size===15,'fifteen different light strings');
+    const pairs=new Set(),pursuits=new Set();
+    for(const form of Object.keys(forms)){
+      const f={};
+      for(let i=0;i<9;i++){
+        f.route=nextRoute(f,form,true);
+        const chase=nextContinuation(f);
+        const moves=[...f.route.slice(0,3),...chase];
+        check(new Set(moves).size===6,form+' no move repeated in six hits');
+        check(nextContinuation(f,true)===chase,form+' preview matches committed pursuit');
+        f.route=chase;
+        check(nextContinuation(f)!==chase&&familyOf.get(nextContinuation(f))===form,form+' continued chase');
+        pairs.add(moves.join());pursuits.add(chase.join())
+      }
+      check(f.pursuits[form]===0&&new Set([...continuations[form].flat(),...variations[form].flatMap(r=>r.slice(0,3))]).size===18,
+        form+' all eighteen moves distinct across three strings')
+    }
+    check(pursuits.size===15&&pairs.size===45,'fifteen contextual continuations and all 45 pairings');
     const clocks={};
     for (const [form,distance,expected] of [
       ['close',32,['jab','hook','kick','knee']],
@@ -1548,10 +1657,10 @@ function exercise() {
       check(P.st.dmg===5 && P.nAtk===1 && P.atk<0,form+' one input gives exactly one strike');
     }
     for(const hz of [30,60,120]) {
-      for(const d of [40,41,64,65,78,79,102,103]) {
+      for(const d of [40,41,64,65,78,79,102,103,136,137]) {
         fresh(d);tap('KeyJ');tick(Math.ceil(.21*hz),1/hz);
         check(P.chainForm===(d<=40?'close':d<=64?'medium':'long') &&
-          A.hp===(d<=102?95:100),'entry boundary '+d+' at '+hz+' Hz');
+          A.hp===(d<=136?95:100),'entry boundary '+d+' at '+hz+' Hz');
       }
     }
     fresh(73,1);
@@ -1740,7 +1849,7 @@ function exercise() {
       check(P.stepDirX===0&&P.stepDirY===0&&P.response?.kind==='slip'&&!counterReady(P),kind+' stationary neutral slip');
       other=setup(kind);
       keys.KeyD=true;tap('ShiftLeft');tick(1);keys.KeyD=false;
-      check(P.dashT===STEP_TIME&&P.dashCd===.4&&P.evd===STEP_EVADE&&P.sta===86,kind+' shared step');
+      check(P.dashT===STEP_TIME&&P.dashCd===.4&&P.evd===STEP_EVADE&&P.sta===89,kind+' shared step');
       for(const [form,d] of [['close',32],['medium',54],['long',72],['above',48],['below',48],['heavy',144]]){
         if(kind==='boss'&&form==='below')continue; // immune to launches
         other=setup(kind,d);
