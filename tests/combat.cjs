@@ -67,7 +67,7 @@ function exercise() {
   tick(10);
   P.ctl.dash = true;
   tick(11);
-  check(P.hp === 100 && P.st.dodges === 1, 'backstep');
+  check(P.hp === 100 && P.st.dodges === 1, 'timed neutral dodge');
 
   fresh();
   P.ctl.punch = true;
@@ -528,8 +528,9 @@ function exercise() {
   for (const hz of [30, 60, 90, 144]) {
     fresh();
     castSpell(A, P, S.earth);
-    tap('ShiftLeft');
-    tick(Math.ceil(.4 * hz), 1/hz);
+    keys.KeyS=true;tap('ShiftLeft');
+    tick(1,1/hz);keys.KeyS=false;
+    tick(Math.ceil(.4 * hz)-1, 1/hz);
     check(P.y-16 > 60 && P.y-16 < 72, 'backstep distance at ' + hz + ' Hz');
     check(A.st.dmg === 0 && P.st.dodges === 1, 'earth passes once at ' + hz + ' Hz');
   }
@@ -693,7 +694,31 @@ function exercise() {
   const pad = {connected:true, mapping:'standard', axes:[0,0,0,0],
     buttons:Array.from({length:18}, () => ({pressed:false, value:0}))};
   Object.defineProperty(navigator, 'getGamepads', {configurable:true, value:() => [pad]});
+  function circle(back=0){
+    pad.axes[1]=back;pad.buttons[1].pressed=true;padPoll(1/60);tick(2);
+    pad.axes[1]=0;pad.buttons[1].pressed=false;padPoll(1/60)
+  }
+  for(const d of [32,40,41]){
+    fresh(d);circle();tick(10);
+    check(d<=40?P.y===d/2&&exchangeAction(P)==='slip':P.y>d/2+30,
+      'neutral Circle uses close range boundary at '+d);
+    check(!P.st.dodges&&!counterReady(P)&&P.sta===100-STA_DODGE,'empty dodge costs stamina without a counter');
+    tick(10);
+    check(!P.dashT&&spellSafe(P),'melee protection ends before spell protection');
+    tick(12);
+    check(!spellSafe(P)&&!P.response,'no extended protection')
+  }
+  fresh();circle(1);tick(22);
+  check(P.y-16>60&&P.y-16<72&&!P.response,'back plus Circle still retreats in melee');
   if(exchanges()){
+    fresh(32,2);
+    tick(68);
+    check(A.notice?.label==='Jab'&&A.atk<0,'early Return jab cue');
+    circle();tick(52);
+    check(P.hp<100&&!P.st.dodges&&!counterReady(P),'early slip cannot cover a later jab');
+    fresh(32,2);
+    tick(102);circle();tick(16);
+    check(P.y===16&&P.hp===100&&P.st.dodges===1&&counterReady(P),'timed Circle slips a Return jab in place');
     fresh(38);
     pad.axes[0]=1;pad.buttons[1].pressed=true;padPoll(1/60);tick(2);
     pad.buttons[1].pressed=false;pad.axes[0]=.38;pad.axes[1]=-1;
@@ -877,8 +902,8 @@ function exercise() {
   tick(72);
   check(P.onG && P.airDash, 'landing restores air dash');
   fresh();
-  tap('ShiftLeft');
-  tick(1);
+  keys.KeyS=true;tap('ShiftLeft');
+  tick(1);keys.KeyS=false;
   const launchSpeed = P.vy;
   tick(9);
   check(P.vy > launchSpeed * 1.35 && P.y-16 > 32, 'burst reaches peak mid-step');
@@ -1036,7 +1061,7 @@ function exercise() {
     for(let i=0;i<30;i++)upd(A,P,1/120,true);
     P.ctl.dash=true;
     for(let i=0;i<18;i++)upd(P,A,1/120,true);
-    check(A.chg>0 && P.y>60 && !counterReady(P),'unreleased charge cannot trigger a slip');
+    check(A.chg>0 && P.y===16 && P.response?.kind==='slip' && P.response.evadeAt==null && !counterReady(P),'slip stays planted without predicting a charge');
     fresh(32);
     giveCounter(P);
     tap('KeyU');tick(1);
@@ -1605,6 +1630,9 @@ function exercise() {
       let peak=0;
       for(let n=0;n<80;n++){upd(P,other,1/120,true);peak=Math.max(peak,P.z)}
       check(peak>77&&peak<81,kind+' shared jump '+peak);
+      other=setup(kind,36);
+      tap('ShiftLeft');tick(1);
+      check(P.stepDirX===0&&P.stepDirY===0&&P.response?.kind==='slip'&&!counterReady(P),kind+' stationary neutral slip');
       other=setup(kind);
       keys.KeyD=true;tap('ShiftLeft');tick(1);keys.KeyD=false;
       check(P.dashT===STEP_TIME&&P.dashCd===.4&&P.evd===STEP_EVADE&&P.sta===86,kind+' shared step');
