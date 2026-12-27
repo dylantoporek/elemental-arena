@@ -83,8 +83,16 @@ function exercise(){
  check(!boss.recoil,'binds stay in place');
  P.x=-45;startAtk(P,CHAIN[0]);tryHit(P,boss,STR[CHAIN[0]]);
  check(boss.recoil?.x>0&&boss.recoil.x<5,'light melee');
- fresh();P.x=-45;startAtk(P,HEAVY_ID);P.chgd=true;tryHit(P,boss,STR[HEAVY_ID]);
- check(boss.recoil?.x===15&&boss.vz===0,'heavy melee');
+ for(const [fraction,travel] of [[0,8],[.5,11.5],[1,15]]){
+  fresh();P.x=-45;startStrike(P,HEAVY_ID);
+  P.chg=CHARGE_TIME*fraction;P.chgd=P.chg>=BREAK_TIME;
+  tryHit(P,boss,STR[HEAVY_ID]);
+  check(near(boss.recoil?.x,travel)&&boss.vz===0,'heavy melee at charge '+fraction);
+ }
+ fresh();boss.hp=375;bossThink(boss,1/60);
+ check(!boss.ai.rage,'calm at half health');
+ boss.hp=374;bossThink(boss,1/60);
+ check(boss.ai.rage,'enraged below half health');
  fresh();
  startAtk(boss,BA);boss.atkT=ATK[BA].dur-.001;boss.hit=true;
  const dt=1/60;
