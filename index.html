@@ -273,6 +273,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <script src="js/SkeletonUtils.js"></script>
 <script src="js/strike-motion.js"></script>
 <script src="js/loadouts.js"></script>
+<script src="js/nations.js"></script>
 <script>
 {
 /* ================= data ================= */
@@ -1521,9 +1522,20 @@ function bruteKit(M,o,bones){
 }
 let HUNCH=.45;
 function rigShape(M){if(!M.shape)return;for(const [b,s] of M.shape)b.scale.setScalar(s);for(const [b,a] of M.hunch)rigTurn(b,KX,a)}
+const wardrobe=createNationWardrobe();
+// Roles are absolute, whereas P is always this browser's fighter.
+function fighterNation(f){
+ if(inRoyale())return f.brBot?null:f.nation;
+ const guest=NET.on&&!NET.host;
+ if(f===P)return guest?'sunstone':'cedar';
+ if(f===A)return guest?'cedar':'sunstone';
+ if(f.ally)return NET.on||f.role==='caster'?'basalt':'sunstone';
+ return null
+}
 function rigLoad(){
  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
  new THREE.GLTFLoader().load('assets/fighter.glb',g=>{try{RIG={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a]))};rigSwapAll()}catch(e){console.warn('rigged fighters failed; keeping the simple ones',e);RIG=null}},undefined,e=>console.warn('fighter model failed to load; keeping the simple fighters',e));
+ wardrobe.load();
 }
 const PAL={P:{gi:'#137773',gi2:'#192e39',hair:'#152632',band:'#e7b560',skin:'#ac6845',eye:'#56d1cb',glow:'#4ff0dd'},A:{gi:'#af3c20',gi2:'#37242a',hair:'#4a2530',band:'#efe0b4',skin:'#d08a5f',eye:'#e99245',glow:'#ff5c7a'}};
 const models={P:makeFighter(PAL.P),A:makeFighter(PAL.A)};
@@ -6170,6 +6182,7 @@ function meetGuard(M,f,other,o){
  }
 }
 function syncModel(M,f,o,t,dt){
+ if(M.rig&&!M.shape)wardrobe.equip(M,fighterNation(f));
  // Sample the last rendered pose before repositioning the rig, including
  // for a stationary slip. Limit simultaneous copies in a crowded fight.
  if(f.dashT>0&&f.dashN!==f.shownDash){
@@ -6233,6 +6246,7 @@ function syncModel(M,f,o,t,dt){
  // headband tails stream out behind with speed and flutter faster
  const rs=Math.min(1,(spd+Math.abs(f.vz)*.6)/420);M.rib=(M.rib||0)+(rs-(M.rib||0))*Math.min(1,dt*5);
  M.ribbons.forEach((r,i)=>{r.rotation.x=-1.1+M.rib*1.05+Math.sin(t*(5+M.rib*18)+i*1.3)*(.1+M.rib*.08)+(f.vz>0?-.2:f.vz<-300?.25:0);r.rotation.y=Math.sin(t*(6+M.rib*10)+i)*.22-f.bank*.6});
+ M.outfit?.animate(f,t,dt);
  // feet kick up dust; a sprint leaves faint afterimages
  const sn2=Math.floor(f.walk/Math.PI);if(sn2!==f.stepN){f.stepN=sn2;if(f.onG&&spd>150&&f.hp>0){const k2=f.spk>.5?1:.55;
   const heading=Math.atan2(f.vy,f.vx);
@@ -6746,9 +6760,11 @@ function startRoyale(seat=0,humans=[0]){
  document.getElementById('arenaName').textContent='Battle Royale';
  BR.map.visible=true;scene.fog.near=22;scene.fog.far=82;
  Object.assign(BR,{seat,players:[],pings:[],radius:brRadius,over:false,lastSync:-1,leaveUntil:0,age:0,nextFloor:0});
+ let playerIndex=0;
  for(let i=0;i<BR.size;i++){
   const a=Math.PI/2+i*Math.PI*2/BR.size,bot=!humans.includes(i);
   const f=i===seat?P:mk((bot?'CPU ':'Player ')+(i+1),BR.colors[i],0,0);
+  if(!bot)f.nation=wardrobe.seat(playerIndex++);
   Object.assign(f,{slot:i,team:i,brBot:bot,kills:0,x:1920*Math.cos(a),y:1920*Math.sin(a),
    face:a-Math.PI,yaw:1.5*Math.PI-a,mana:100,brain:{t:.3,mode:'move',modeT:0,
    guardT:0,hold:0,seen:-1,strafe:i%2?1:-1,scan:0},seen:{a:0,c:0,w:0,j:0,d:0}});
