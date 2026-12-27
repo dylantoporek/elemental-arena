@@ -185,3 +185,98 @@ function impactSound(ctx,noise,kind,power){
    voice(220,86,.21,.135)
  }
 }
+
+// Project the contact through the gameplay camera. Keep the middle of each
+// silhouette clear and draw the trailing edge beyond the struck fighter.
+function createContactArt(ctx,project,reduced){
+ const bursts=[],tau=Math.PI*2;
+ function hit(x,y,h,dx,dy,power,high){
+  if(reduced)return;
+  if(bursts.length===8)bursts.shift();
+  bursts.push({x,y,h,dx,dy,power,high,age:0,life:.125+.095*power})
+ }
+ function update(dt){
+  for(let i=bursts.length-1;i>=0;i--){
+   const b=bursts[i];
+   if((b.age+=dt)>=b.life)bursts.splice(i,1)
+  }
+ }
+ function stroke(r,from,to,width,color){
+  ctx.strokeStyle=color;ctx.lineWidth=width;
+  ctx.beginPath();ctx.arc(0,0,r,from,to);ctx.stroke()
+ }
+ function shard(a,start,end,width,color){
+  const x=Math.cos(a),y=Math.sin(a),mid=start+.24*(end-start);
+  ctx.beginPath();ctx.moveTo(x*start,y*start);
+  ctx.lineTo(x*mid-y*width,y*mid+x*width);ctx.lineTo(x*end,y*end);
+  ctx.lineTo(x*mid+y*width*.45,y*mid-x*width*.45);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill()
+ }
+ function scale(p,x,y,h){
+  return Math.min(105,Math.abs(project(x,y,h+30).y-p.y))
+ }
+ function impacts(){
+  for(const b of bursts){
+   const {x,y,h,dx,dy,power}=b;
+   const p=project(x,y,h),exit=project(x+dx*22,y+dy*22,h+b.high);
+   if(!p.ok||!exit.ok)continue;
+   const u=b.age/b.life,grow=1-(1-u)**3;
+   const r=scale(p,x,y,h)*(.50+power*.49);
+   if(r<6)continue;
+   ctx.save();ctx.translate(p.x,p.y);
+   ctx.rotate(Math.atan2(exit.y-p.y,exit.x-p.x));
+   // A white core breaks into a fan of hot orange strokes. The longer
+   // strokes travel along the blow, including on an upward launcher.
+   ctx.globalAlpha=Math.min(1,(1-u)*1.7);
+   const start=r*(.05+grow*.48);
+   for(let i=-4;i<=4;i++){
+    const a=i*.38+.09*Math.sin(i*7);
+    const length=(i%2?.58:1)*(1-Math.abs(i)*.084);
+    const end=start+r*length*(.61+grow*.89);
+    shard(a,start,end,r*.072,'#ec5522');
+    shard(a,start,end*.94,r*.036,'#fff2a3')
+   }
+   if(u<.48){
+    ctx.globalAlpha=1-u/.48;
+    for(let i=0;i<6;i++)shard(i*tau/6+.17,0,r*(i%2?.39:.66),r*.098,'#fffce2')
+   }
+   if(power>=1){
+    ctx.translate(Math.hypot(exit.x-p.x,exit.y-p.y)*grow,0);
+    ctx.scale(.44,1);
+    ctx.globalAlpha=.92*(1-u);
+    stroke(r*(.3+grow),-2.25,2.25,5*(1-u)+1,'#fff6cf')
+   }
+   ctx.restore()
+  }
+ }
+ // The gold rim is the counter clock itself. It never has a separate fade
+ // or lifetime, including during hit-stop, pause and an immediate response.
+ function parry(f,remaining){
+  const h=f.z+35,p=project(f.x,f.y,h);
+  if(!p.ok||remaining<=0)return;
+  const size=scale(p,f.x,f.y,h);
+  if(size<7)return;
+  const u=1-remaining,front=1-(1-Math.min(1,u*3.4))**3;
+  const r=size*(reduced?.82:.34+.61*front+.18*u);
+  ctx.save();ctx.translate(p.x,p.y);
+  if(!reduced&&u<.50){
+   ctx.globalAlpha=.84*(1-2*u);
+   for(let i=0;i<12;i++){
+    const a=i*tau/12+.13;
+    shard(a,r*.93,r*(i%3===0?1.52:1.23),size*.027,'#fff8ce')
+   }
+   stroke(r*1.15,0,tau,2.5,'#ffbd37');
+   stroke(r*.83,0,tau,1.5,'#fff4bc')
+  }
+  const a=-Math.PI/2,b=a+tau*remaining;
+  ctx.globalAlpha=.92;ctx.lineCap='round';
+  stroke(r,0,tau,1.4,'#ffce6380');
+  stroke(r,a,b,6,'#85390f');
+  stroke(r,a,b,4.3,'#ffae21');
+  stroke(r,a,b,2,'#fffad2');
+  ctx.translate(r*Math.cos(b),r*Math.sin(b));
+  for(let i=0;i<4;i++)shard(i*tau/4,0,i%2?8:5,2.4,'#fffada');
+  ctx.restore()
+ }
+ return {hit,update,impacts,parry,clear(){bursts.length=0}}
+}

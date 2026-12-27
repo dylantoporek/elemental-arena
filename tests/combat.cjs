@@ -122,7 +122,7 @@ function exercise() {
     nextStrike(A,'l');
     tick(12);
     keys.KeyK=true;tick(1);
-    check(Math.abs(P.pWin-.12)<.001,'same 120 ms parry input');
+    check(Math.abs(P.pWin-.19)<.001,'shared 190 ms parry input');
     tick(6);
     check(P.response?.kind==='parry'&&P.response.left>.2&&Math.abs(hitstop-.110)<.001,'parry holds through contact');
     tap('KeyJ');tick(1);keys.KeyK=false;
@@ -140,7 +140,7 @@ function exercise() {
   check(P.st.combos===1&&P.st.dmg===23,'previous input cadence completes one string');
   fresh();
   // Force specific bot decisions. A normal cover used to perfect-parry
-  // every fast opener just because it started inside the 120 ms window.
+  // every fast opener just because it started inside the parry window.
   if(exchanges()){
     const savedRandom=Math.random,level=diff;
     try{
@@ -583,7 +583,7 @@ function exercise() {
     }
   }
   fresh();
-  tap('ShiftLeft');tick(3);tap('KeyJ');tick(2);tap('KeyU');tick(18);
+  tap('ShiftLeft');tick(3);tap('KeyJ');tick(2);tap('KeyU');tick(20);
   check(P.atk===HEAVY_ID&&P.nAtk===1,'latest dodge follow-up wins');
   fresh();
   tap('ShiftLeft');tick(2);tap('KeyJ');tick(3);keys.KeyK=true;tick(24);
@@ -703,7 +703,7 @@ function exercise() {
     check(d<=40?P.y===d/2&&exchangeAction(P)==='slip':P.y>d/2+30,
       'neutral Circle uses close range boundary at '+d);
     check(!P.st.dodges&&!counterReady(P)&&P.sta===100-STA_DODGE,'empty dodge costs stamina without a counter');
-    tick(10);
+    tick(12);
     check(!P.dashT&&spellSafe(P),'melee protection ends before spell protection');
     tick(12);
     check(!spellSafe(P)&&!P.response,'no extended protection')

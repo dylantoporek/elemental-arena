@@ -26,7 +26,7 @@ function exercise(){
  const signatures=[];
  for(const on of [true,false]){
   if(on!==weighted)toggle.click();
-  const pauses=on?[.042,.058,.095,.080,.115]:[.034,.044,.069,.054,.076];
+  const pauses=on?[.052,.070,.115,.100,.140]:[.034,.044,.069,.054,.076];
   const signature=[];
   for(const [i,pause] of pauses.entries()){
    contact(i,false);
@@ -80,6 +80,93 @@ function exercise(){
  spellDamageHit(P,A,19,S.earth);
  syncFighters(.05,1/60);
  check(A.response?.kind==='catch'&&A.sta===100,'spell brace costs no stamina');
+
+ // Watch the draw call as well as the underlying counter. The wave cannot
+ // drift with presentation time, linger on interruption or end a tick early.
+ const drawWave=contactArt.parry;
+ let gold=0;
+ contactArt.parry=(f,r)=>{if(f===P)gold=r;drawWave(f,r)};
+ function drawn(){gold=0;drawHUD();return gold}
+ function parry(){
+  setup();nextStrike(A,'l');keys.KeyK=true;
+  for(let i=0;i<24&&!P.counterT;i++)advancePlay(1/120);
+  check(near(P.counterT,.53)&&near(drawn(),1),'parry starts the wave at contact')
+ }
+ parry();
+ fx(1);check(near(drawn(),1),'cosmetic clocks cannot end the wave');
+ advancePlay(.08);
+ check(drawn()>.97,'wave follows hit-stop');
+ for(let n=0;n<90&&P.counterT>1/120;n++)advancePlay(1/120);
+ check(drawn()>0&&drawn()<.02,'last visible frame');
+ P.ctl.punch=true;advancePlay(1/60);
+ check(P.returning&&P.atk===CHAIN[0]&&!drawn(),'last-frame counter consumes the wave');
+ parry();keys.KeyK=false;
+ for(let i=0;i<44;i++)advancePlay(1/60);
+ check(!drawn()&&!counterReady(P),'gold rim gone at expiry');
+ P.ctl.punch=true;advancePlay(1/60);
+ check(!P.returning&&P.atk===CHAIN[0],'late light is ordinary');
+ parry();P.stun=.15;advancePlay(1/60);
+ check(!drawn()&&!P.counterT,'stun ends wave');
+ contact(0,true);check(!parryFraction(A),'ordinary guard has no wave');
+ contactArt.parry=drawWave;
+
+ function step(side=false){
+  setup();P.ctl.dash=true;keys.KeyD=side;
+  update(1/120);keys.KeyD=false;
+ }
+ for(const hz of [30,60,120]){
+  step();
+  check(near(P.dashT,parryTime)&&near(P.evd,.26)&&!slipSlow,'empty slip timing');
+  for(let i=0;i<Math.round(hz*.4);i++)advancePlay(1/hz);
+  check(!counterReady(P)&&!slipSlow,'empty slip has no reward');
+  setup();nextStrike(A,'l');
+  for(let i=0;i<Math.round(.06*hz);i++)advancePlay(1/hz);
+  P.ctl.dash=true;
+  for(let i=0;i<hz*.2&&!slipSlow;i++)advancePlay(1/hz);
+  check(near(slipSlow,SLIP_SLOW)&&counterReady(P)&&!parryFraction(P)&&P.hp===100,'slip reads impact '+hz);
+  const before=clock;
+  for(let i=0;i<hz*.30;i++)advancePlay(1/hz);
+  check(!slipSlow&&near(clock-before,.30-.1596),'real-time slip ramp '+hz+' '+(clock-before));
+  P.ctl.punch=true;advancePlay(1/hz);
+  check(P.returning,'counter after slowdown '+hz)
+ }
+ // Slip each hit of a pre-buffered string. The attacker must recover
+ // from a miss and cannot continue the string without another input.
+ for(const hit of [1,2,3]){
+  setup();
+  if(hit>1){keys.KeyK=true;for(let i=0;i<30;i++)update(1/120)}
+  nextStrike(A,'l');
+  let stepped=false;
+  for(let i=0;i<220&&!counterReady(P);i++){
+   if(A.atk>=0&&!A.hit){
+    if(A.cmbStep===hit&&!stepped){
+     keys.KeyK=false;
+     if(A.atkT>.075){P.ctl.dash=true;stepped=true}
+    }
+    if(A.atkT>=STR[A.atk].hitAt-.025)A.ctl.punch=true
+   }
+   update(1/120)
+  }
+  check(stepped&&A.whiff&&A.buffer&&P.st.blocks===hit-1&&counterReady(P),'slip evades queued hit '+hit);
+  for(let i=0;i<60;i++)update(1/120);
+  check(A.atkN===hit&&A.atk<0&&!A.comboT&&P.hp===100,'slip breaks string on hit '+hit)
+ }
+ step(true);check(near(P.dashT,.17),'travel duration');
+ tryHit(A,P,STR[CHAIN[0]]);
+ check(!slipSlow,'directional step keeps full speed');
+ step();dodged(P);
+ check(!slipSlow,'spell evade keeps full speed');
+ step();NET.on=true;tryHit(A,P,STR[CHAIN[0]]);NET.on=false;
+ check(!slipSlow,'no time change in a room');
+ step();tryHit(A,P,STR[CHAIN[0]]);advancePlay(.04);
+ const left=slipSlow;
+ tryHit(A,P,STR[CHAIN[0]]);
+ check(near(slipSlow,left),'one slowdown per slip');
+ setup();check(!slipSlow,'restart clears slowdown');
+ keys.KeyK=true;update(1/120);
+ check(near(P.pWin,parryTime),'guard and slip use the same window');
+ for(let i=0;i<17;i++)update(1/120);
+ check(P.pWin>0&&!spellParry(P),'melee extension does not widen vanish');
  setup()
 }
 
@@ -131,6 +218,14 @@ async function main(){
    await p.locator('#tuneReset').click();
    assert(await switcher.isChecked())
   }
+  // Migrate the old default once, then respect an explicit 120 ms choice.
+  await p.evaluate(()=>localStorage.setItem('ea-tune-2',JSON.stringify({parry:120})));
+  await p.reload();
+  const slider=p.locator('#t_parry');
+  assert.equal(await slider.inputValue(),'190');
+  await slider.evaluate(input=>{input.value='120';input.dispatchEvent(new Event('input'))});
+  await p.reload();
+  assert.equal(await slider.inputValue(),'120');
   assert.deepEqual(errors,[]);
   console.log('Passed impact timing, settings, guard travel, pressure, camera, reduced motion and room rules')
  }finally{await browser.close()}
