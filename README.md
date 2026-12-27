@@ -40,6 +40,8 @@ Press light or heavy during a dodge to queue a single strike. The latest press w
 
 Choose **Bars** on the main menu to try the 20 starter spells. **Queue** is the default and remains available without erasing your assignments. The game saves the mode and slots in this browser. The demo makes all 55 spells available.
 
+In combat, the gold D-pad direction above the lower-left key shows your active bar. Each row pairs a controller button or keyboard number with its spell name and MP cost. Guarding shows the corresponding walls. A red cost means you need more magic.
+
 Open **Edit loadout** from the menu or pause screen. Pick a direction, select one of five slots and choose a spell. Search by name or filter by element and tier. The paired values show unguarded and guarded damage. Choose **Save & use bars** to apply the changes. Cancel discards the edits.
 
 With a controller in the editor, switch bars with L1 / R1, move with the D-pad or left stick, press ✕ to enter the spell list and ✕ again to equip. Square clears a slot, Circle cancels and Options saves.
