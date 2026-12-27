@@ -14,6 +14,14 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 - **Race**: a timed lap with hurdles, wall-runs and sentries. Co-op online.
 - **Boss fight**: you and two AI allies against a giant in a forest with climbable trees. Co-op online.
 
+## The three fighters
+
+In duels and Practice the Cedar Ring Guard faces the Sunstone Plaza Fighter. In a solo boss fight, Ren wears Sunstone and Sora wears the Basalt Pass Guard uniform.
+
+In two-player rooms the host always wears Cedar and the guest always wears Sunstone, on both screens. Both boss companions then wear Basalt, with a gold sash for Ren and a blue sash for Sora. In Battle Royale the three looks repeat by human seat. Bots, grunts and the Colossus keep their existing models.
+
+The looks share the existing combat rig and hitboxes. The base fighter remains visible while the models load or if a download fails.
+
 ## Battle Royale and climbing
 
 Choose **Battle Royale** and set the AI difficulty. Choose **Play solo** or **Create room**. Friends open **Battle Royale**, enter the six-character code and select **Join room**. The host starts the match when the human count looks right. Once the round begins, new players cannot join. A bot takes over any vacated guest slot.
@@ -177,11 +185,14 @@ node tests/combat.cjs
 node tests/combat.cjs --ce
 node tests/performance.cjs
 node tests/loadouts.cjs
+node tests/nations.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
 
 The performance checks simulate slow and fast displays in Chromium. They verify the game clock, input polling, menu cadence, resolution changes and matching fighter poses. To measure actual FPS, use the target device.
+
+The nation checks use two browser pages and a local room relay to compare both views, check independent companion rigs and verify assignments after mode switches, disconnects and bot takeover.
 
 Run `node tests/elements.cjs` for the optional 3,066-scenario sweep. Use `node tests/elements.cjs results.json` to keep a local log. The sweep uses seeded practice matches at 60 Hz with automatic healing and impact pauses disabled. It exercises the 20 single and double spells, side swaps, range and timing variations, walls, ground layers and follow-ups. Assertions cover finite state, mirrored damage tolerance, special contacts and duplicate detonations. The scenarios measure controlled conditions. They do not grade the balance of every result.
 
@@ -201,3 +212,4 @@ Each guest connects directly to the host (WebRTC, through [PeerJS](https://peerj
 - `js/peerjs.min.js`: [PeerJS](https://peerjs.com/) 1.5.4, MIT licence.
 - Quaternius’s [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) (CC0) provides the base punch clips. The C + E fallback adapts the jab, cross and lead uppercut from the [Motifect Combat Motion Pack](https://motifect.itch.io/motifect-combat-motion-pack) and the rear uppercut from [Cosindra’s Free Combat Animations](https://cosindra.itch.io/free-combat-animations-ue5-manny). Both packs permit use in games. The game contains retimed joint targets for this fighter. Get the original animation files directly from their creators.
 - `assets/fighter.glb`: character model by Quaternius, CC0 (see `assets/LICENSE-fighter-CC0.txt`).
+- `assets/cedar.glb`, `assets/sunstone.glb` and `assets/basalt.glb` adapt that base with custom models and extra joints for clothing and hair.
