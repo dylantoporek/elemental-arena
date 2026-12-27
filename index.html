@@ -3228,7 +3228,7 @@ function responsePhase(r){
 const reParry=f=>f.parried>0&&f.stun>0&&f.pWin>0;
 function clearParryStun(f){
  if(!reParry(f))return;
- f.stun=f.parried=0;f.response=null
+ f.stun=f.parried=f.guardTap=0;f.response=null
 }
 function giveCounter(f){
  if(!exchanges()||!striker(f)||f.atk>=0||f.stun>0||f.hp<=0||f.cast>0)return;
