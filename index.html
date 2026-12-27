@@ -48,6 +48,10 @@ svg{width:100%;max-width:300px;display:block;margin:0 auto}
 .tr label{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
 .tr output{color:var(--mute);font-variant-numeric:tabular-nums}
 .tr input{width:100%;accent-color:var(--acc);min-height:28px}
+.tr input[role=switch]{appearance:none;display:block;width:48px;min-height:26px;border-radius:20px;background:#475363;cursor:pointer;margin:3px 0;padding:3px}
+.tr input[role=switch]:before{content:"";display:block;background:#fff;border-radius:50%;width:20px;height:20px}
+.tr input[role=switch]:checked{background:#147e71}
+.tr input[role=switch]:checked:before{transform:translateX(22px)}
 #tuneOut{width:100%;margin-top:10px;background:#0f0b08;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:13px ui-monospace,monospace;padding:8px}
 .mp{margin-top:16px;padding-top:12px;border-top:1px solid #ffffff26;text-align:left}.mp h3{margin:0 0 6px;font-size:16px;letter-spacing:.04em}.mp .row{gap:8px;flex-wrap:wrap}.mp input{width:90px;padding:8px 10px;border-radius:8px;border:1px solid #ffffff40;background:#140a0b;color:#fff;font:600 16px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.15em}.mp .code{font:800 26px Barlow,sans-serif;letter-spacing:.2em;color:#ffe08a}.mp p{margin:6px 0;font-size:14px;opacity:.85}
 :root{--bg:#0b1316;--panel:#121f22;--line:#324042;--ink:#fff4dd;--mute:#bcc6be;--acc:#f5cb83}
@@ -178,6 +182,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <details><summary>Feel tuning</summary>
 <p>Adjust the timing, movement and camera during a match. Your browser saves these settings locally.</p>
 <p><a style="color:#f6d18a" href="?combat=ce" id="switchMoves">Play the C + E fallback (offline)</a> · Switching reloads the game. Online and Battle Royale use close combat.</p>
+<p>Press <kbd>Y</kbd> during a fight to compare weighted and original impacts. Guard pushback stays on in both. In two-player rooms the host sets pause timing.</p>
 <div class="tune" id="tuneBody"></div>
 <div class="row" style="margin-top:14px"><button id="tuneReset">Reset to defaults</button><button id="tuneCopy">Copy settings</button><span class="note" id="tuneMsg" role="status"></span></div>
 <textarea id="tuneOut" hidden readonly rows="4" aria-label="Your settings"></textarea></details>
@@ -256,7 +261,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <h2>Spell book</h2>
 <p>Queue up to three elements in any order. Repeating one twice makes it dominant. Three matching elements summon a dragon for 50 magic. All other triples cost 60.</p>
 <p>Compare direct damage against one player. Volleys show their full total. Paired numbers below each card follow the same order, unguarded / guarded. Burns and terrain are extra. A timed vanish avoids the hit.</p>
-<p>Binding spells mark the ground at release, up to 12 m away. Jump, dodge or run clear before the ring fills. The nearest caught enemy takes full damage. Others in the circle take half.</p>
+<p>Binding spells mark the ground at release, up to 12 m away. Jump, dodge or run clear before the ring fills. Holding guard reduces damage but still leaves you trapped. The nearest caught enemy takes full damage. Others in the circle take half.</p>
 <div id="bookFilters">
  <select id="bookTier" aria-label="Spell tier"><option value="">All tiers</option><option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option><option value="dragon">Dragons</option></select>
  <select id="bookElement" aria-label="Contains element"><option value="">All elements</option></select>
@@ -274,6 +279,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <script src="js/strike-motion.js"></script>
 <script src="js/loadouts.js"></script>
 <script src="js/nations.js"></script>
+<script src="js/impact.js"></script>
 <script>
 {
 /* ================= data ================= */
@@ -311,7 +317,7 @@ const spellOf=q=>q.length?S[spellKey(q)]:null;
 const castTime=sp=>CAST+(sp?.tier===3?(sp.dragon ? .34 : .25):0);
 const pair=(a,b,heavy,n,dmg,d,extra={})=>def(pk(a,b),{els:[a,b],cost:a===b?35:40,heavy,n,dmg,d,...extra});
 pair('fire','fire','fire','Meteor',20,'Explodes on impact. Earth shields the far side. Water cancels it. Air feeds it.',{spd:215,r:24,burn:2.5,falloff:true,ess:{hit:1.3,rad:1.2}});
-pair('water','water','water','Tidal wave',7,'Carries enemies into a crash. Lightning charges it once. Meteor halves the damage.',{crash:12,charge:8,ess:{trail:.018,rad:1.4,hit:1.2}});
+pair('water','water','water','Tidal wave',7,'Carries unguarded enemies. Guard stops the carry. The crash hits anyone still in range. Lightning charges it once. Meteor halves the damage.',{crash:12,charge:8,ess:{trail:.018,rad:1.4,hit:1.2}});
 pair('air','air','air','Air bullets',7,'Three fast, individually aimed shots. Each can feed a Fire Tornado.',{hits:3});
 pair('lightning','lightning','lightning','Discharge',19,'Shocks nearby enemies and destroys incoming shots.',{wetBonus:1.3});
 pair('earth','earth','earth','Spike trail',9,'Five marked eruptions chase a target. Each fighter can take up to three hits.',{hits:3});
@@ -320,7 +326,7 @@ const CMB=[
  ['fire','water','geyser','Geyser',25,'After a short warning, a steam column launches and soaks its victims for 3s. Follow with lightning.'],
  ['fire','air','tornado','Fire tornado',5,'Pulls enemies in. Fire and Air add 15% per feed, up to three. Tidal Wave turns it into steam.',{hits:4,burn:1.5}],
  ['fire','lightning','beam','Plasma beam',22,'Pierces fighters in a line after a short charge.',{burn:1.2}],
- ['water','air','glacier','Glacier',16,'Freezes an exposed target for 1.15s and lays ice.'],
+ ['water','air','glacier','Glacier',16,'Freezes even a guarding target for 1.15s and lays ice.'],
  ['water','lightning','cloud','Thunderhead',5.5,'Tracks and soaks its target. Move away from the four warning circles.',{hits:4,wetBonus:1.4}],
  ['water','earth','sink','Quicksand',9,'Pulls enemies into conductive mud. Water extends it. Fire dries it. Earth and ice end it.',{drain:2}],
  ['air','lightning','chain','Chain lightning',18,'Jumps to three more enemies. Each jump retains 80% of the last hit.',{wetBonus:1.3}],
@@ -421,7 +427,7 @@ function spellCard(s){
  const pairText=v=>hitNumber(v)+' / '+hitNumber(v*GUARD_FACTOR);
  const detail=[];
  if(s.hits)detail.push(pairText(perHit)+' per hit · up to '+s.hits+' hits');
- if(s.crash)detail.push('Carry '+pairText(s.dmg)+' · crash '+pairText(s.crash)+' · charged total '+pairText(base+s.charge));
+ if(s.crash)detail.push('Wave front '+pairText(s.dmg)+' · crash '+pairText(s.crash)+' · charged total '+pairText(base+s.charge));
  if(s.falloff)detail.push('Up to these values at the center. Damage falls with distance.');
  if(soaks)detail.push('Includes rain bonus. Dry hit '+pairText(s.dmg));
  else if(s.wetBonus)detail.push('Soaked '+pairText(base*s.wetBonus));
@@ -430,7 +436,7 @@ function spellCard(s){
  if(s.splash||s.arc)detail.push('Secondary hit '+pairText(s.dmg*.5));
  if(s.bind){
   detail.push('Ground mark · '+SEAL_DELAY+'s warning · jump or dodge');
-  detail.push('Bind '+s.bind+'s · guard prevents it');
+  detail.push('Bind '+s.bind+'s · binds through guard');
   detail.push('Others in the circle '+pairText(s.dmg*.5)+' · half bind time')
  }
  if(s.burn)detail.push('Burn up to +'+pairText(s.burn*BURN_DPS)+' over '+s.burn+'s');
@@ -520,6 +526,8 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 THREE.ColorManagement.legacyMode=false;
 const scene=new THREE.Scene();
+const impactsFX=createImpactFX(scene,K,RM,puff);
+let weighted=true;
 scene.fog=new THREE.Fog('#ded5b9',8,45);
 const cam=new THREE.PerspectiveCamera(52,16/9,.1,300);cam.position.set(0,6,16);
 scene.add(new THREE.HemisphereLight('#e0f4ff','#dbb792',.92));
@@ -939,7 +947,7 @@ function boltHit(b){
  if(P.blinkT>0||spellParry(P))return;
  const B=BOLT[b.el],l=Math.hypot(b.vx,b.vy)||1,ux=b.vx/l,uy=b.vy/l,blk=P.guard&&Math.cos(Math.atan2(-uy,-ux)-P.face)>.2;
  burst(P.x,P.y,P.z+30,[EL[b.el].c,'#ffffff'],26,260);shock(P.x,P.y,P.z+30,EL[b.el].c,blk?1.4:2.2,false,.3);
- if(blk){txt(P.x,P.y,P.z+BODY+30,'Blocked!','#bff7ea',true);dmgF(P,B.dmg*.15,null,true);P.vx+=ux*B.kb*.2;P.vy+=uy*B.kb*.2;return}
+ if(blk){txt(P.x,P.y,P.z+BODY+30,'Blocked!','#bff7ea',true);dmgF(P,B.dmg*.15,null,true);spellGuard(P,B.dmg,ux,uy);return}
  pkS.hits++;
  // on a wall a hit doesn't throw you off: it burns a chunk of your magic, so a second one might
  if(P.wall){dmgF(P,B.dmg);P.mana=Math.max(0,P.mana-30);txt(P.x,P.y,P.z+BODY+30,'-30 magic','#7ab4ff',true);impact(.25);return}
@@ -1810,7 +1818,7 @@ const puffTex=canvasTex(128,128,(g,s)=>{for(let i=0;i<9;i++){const x=s/2+(Math.r
 function mkPool(n,add){const a=[];for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:add?glowTex:puffTex,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,opacity:0}));s.visible=false;scene.add(s);a.push(s)}return a}
 const POOL={n:mkPool(380,false),a:mkPool(260,true),f:mkPool(360,false)};POOL.f.forEach(s=>s.material.map=glowTex);
 let puffs=[];
-function puff(o){const pool=o.fl?POOL.f:o.add?POOL.a:POOL.n,s=pool.pop();if(!s)return;s.visible=true;s.position.set(o.x,o.y,o.z);s.material.rotation=Math.random()*6.28;s.material.color.copy(C3(o.c0||'#ffffff'));s.material.opacity=0;s.scale.setScalar(o.s0??.5);
+function puff(o){const pool=o.fl?POOL.f:o.add?POOL.a:POOL.n,s=pool.pop();if(!s)return;s.visible=true;s.position.set(o.x,o.y,o.z);s.material.rotation=o.rotation??Math.random()*6.28;s.material.color.copy(C3(o.c0||'#ffffff'));s.material.opacity=0;s.scale.setScalar(o.s0??.5);
  puffs.push({s,pool,t:0,life:o.life||1,vx:o.vx||0,vy:o.vy||0,vz:o.vz||0,s0:o.s0??.5,s1:o.s1??1.5,a:o.a??.8,drag:o.drag??1.5,grav:o.grav||0,vr:o.vr??(Math.random()-.5)*1.5,c0:C3(o.c0||'#ffffff'),c1:o.c1?C3(o.c1):null,hold:o.hold||0,orbit:o.orbit||0,cx:o.cx??o.x,cz:o.cz??o.z})}
 function updPuffs(dt){for(const p of puffs){p.t+=dt;const u=p.t/p.life,s=p.s;if(u>=1){s.visible=false;p.pool.push(s);p.dead=true;continue}
  const k=Math.exp(-p.drag*dt);p.vx*=k;p.vy*=k;p.vz*=k;p.vy-=p.grav*dt;
@@ -2750,6 +2758,7 @@ document.getElementById('ground').innerHTML=Object.values(GDEF).map(g=>{
 }).join('');
 /* ================= game flow ================= */
 function clearWorld(){
+ impactsFX.clear();
  sandSweeps.length=0;
  gClear();
  for(const p of proj)projDispose(p);clearHeavies();
@@ -2815,7 +2824,7 @@ function netPost(dt){if(!NET.on)return;
  if(partner())puppetPost(A,NET.rp,dt);
  if(!NET.host&&NET.w&&state==='play')applyWorldPost(NET.w,dt)}
 // the host's world: the AI fighters and the run's numbers
-function worldRec(){const w={m:mode,e:NET.e,s:state};
+function worldRec(){const w={m:mode,e:NET.e,s:state,weighted};
  if(state==='play'||state==='over'||state==='pause'){
   if(mode==='horde'){w.hz=[hz.wave,hz.kills];w.F=foes.map((f,i)=>rec(f,{i:FOE_MODELS.indexOf(f.M),el:f.el,cs:f.caster?1:0,mh:f.maxHp,tg:fid(f.tgF)}))}
   if(mode==='boss'&&boss){w.B=rec(boss,{tg:fid(boss.ai.tg),rg:boss.ai.rage?1:0});w.L=allies.map(a=>rec(a))}}
@@ -2982,6 +2991,10 @@ addEventListener('keydown',e=>{
   if(c==='KeyM'){muted=!muted;if(!muted)enableSound();notice(P,muted?'Sound off':'Sound on');return}
   if(training()&&c==='KeyR'){start();return}
   if(training()&&c==='KeyV'){drill=(drill+1)%DRILLS.length;start();return}
+ }
+ if(state==='play'&&c==='KeyY'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  document.getElementById('t_weight').click();
+  notice(P,weighted?'Weighted impacts':'Original impacts');return
  }
  if(state==='play'&&c==='Tab'){if(!e.repeat)toggleLock();return}
  if(state==='play'&&multi()&&tgt&&(c==='KeyQ'||c==='KeyE')&&!e.repeat){switchTarget(c==='KeyE'?1:-1);return}
@@ -3209,7 +3222,7 @@ const pairSource=new WeakMap();
 function pairContact(f,o,Q,key,oldResponse){
  if(!key||!o.response||o.response===oldResponse)return;
  const follow=(Q.dur-Q.hitAt)/duelRate(f);
- const pair={key,seq:f.atkN,follow,side:techniques[key].tip.endsWith('R')?-1:1};
+ const pair={key,seq:f.atkN,follow,force:f.chgd?1.18:Q===STR[HEAVY_ID]||f.cmbStep===3?1:f.cmbStep===2?.78:.56,side:techniques[key].tip.endsWith('R')?-1:1};
  pairSource.set(pair,f);
  o.response.pair=pair;
  if(f.response?.kind==='turned')f.response.pair=pair
@@ -3541,6 +3554,28 @@ function pushFinisher(f,o,ux,uy){
  o.vx=o.vy=0;
  o.pressureT=0
 }
+// Guard displacement is independent of steering friction, frame rate and the
+// comparison setting. Resolve it before terrain, ledges and arena boundaries.
+// A new hit carries only the unspent distance, capped at 60 cm for volleys.
+function guardPush(f,dx,dy,distance){
+ if(f.boss||f.hp<=0)return;
+ let length=Math.hypot(dx,dy);
+ if(!length){dx=-Math.cos(f.face);dy=-Math.sin(f.face);length=1}
+ const ux=dx/length,uy=dy/length;
+ const old=f.guardSlide,remaining=old?(1-old.t)**2:0;
+ const x=ux*distance+(old?.x||0)*remaining,y=uy*distance+(old?.y||0)*remaining;
+ const scale=18/Math.max(18,Math.hypot(x,y));
+ f.guardSlide={x:x*scale,y:y*scale,t:0,duration:.095+distance*.004};
+}
+function advanceGuard(f,dt){
+ const slide=f.guardSlide;
+ if(f.dashT>0||f.wall||f.hp<=0||f.recoil){f.guardSlide=null;return}
+ const start=slide.t;
+ slide.t=Math.min(1,start+dt/slide.duration);
+ const delta=(1-start)**2-(1-slide.t)**2;
+ f.x+=slide.x*delta;f.y+=slide.y*delta;
+ if(slide.t===1)f.guardSlide=null
+}
 function advanceRecoil(f,dt){
  const push=f.recoil;
  if(!push)return;
@@ -3638,8 +3673,35 @@ function enableSound(){
  }
  if(sound.state==='suspended')sound.resume().catch(()=>{});
 }
+// The host chooses pause timing in two-player rooms. Local effects stay local.
+const weightedPause=()=>NET.on&&!NET.host?(NET.w?.weighted??weighted):weighted;
+function guardFeedback(t,dx,dy,distance){
+ const size=Math.hypot(dx,dy)||1,power=clamp(distance/15,.18,1);
+ impactsFX.ground(t,dx/size,dy/size,power,distance>=5);
+ if(t===P)impactsFX.bump(0,.18,1,power*.83);
+ if(t===P||Math.hypot(t.x-P.x,t.y-P.y)<310)foley('block',.6+power*.65)
+}
+function strikeFeedback(f,o,key,ux,uy,hx,hy,hh,heavy){
+ const side=techniques[key]?.tip.endsWith('R')?-1:1;
+ const up=['rise','spiral','flipKick','instep','knee','piston'].includes(key);
+ const down=['dive','chop','hammer','stomp'].includes(key);
+ const across=['kick','hook','backfist','wheel','sweep','elbow','heel'].includes(key);
+ const power=f.chgd?1.34:heavy?1:f.cmbStep===2?.67:.42;
+ if(f===P||o===P){
+  impactsFX.bump(across?side*(f===P?1:-1):0,up?1:down?-1:.16,across?.45:1,power);
+  fovKick=Math.min(fovKick,f.chgd?-2.6:heavy?-1.15:-.22)
+ }
+ if(heavy)impactsFX.wave(hx,hy,hh,ux,uy,f.chgd);
+ impactsFX.ground(o,ux,uy,power,false);
+ impactsFX.ground(f,-ux,-uy,power*.58,false);
+ if(Math.hypot(P.x-f.x,P.y-f.y)<340){
+  foley(heavy?'heavy':bodyStrike(key)?'body':'hit',power*.62+.5);
+  if(f.onG)foley('plant',power*.7)
+ }
+}
 function foley(kind,power=1){
  if(!sound||muted||sound.state!=='running')return;
+ if(weighted)return impactSound(sound,noise,kind,power);
  const t=sound.currentTime,swish=kind==='swish',ring=kind==='parry',block=kind==='block';
  const duration=swish?.135:ring?.285:block?.115:power>1?.195:.165;
  const envelope=(source,gain)=>{
@@ -4050,6 +4112,42 @@ function animateExchange(M,f){
    pose[4]+=f.response.pair.side*.09*give
   }
  }
+ // The limb recoils first, the torso travels through the hit and the hips
+ // settle last. All offsets end on the original recovery clock.
+ let compress=0,snapTurn=0;
+ if(weighted&&Q){
+  const back=time-1,side=techniques[key].tip.endsWith('R')?-1:1;
+  const power=f.chgd?1.15:f.chgOk||f.cmbStep===3?1:f.cmbStep===2?.74:.5;
+  const spring=E3(back/.11)*(1-E3((back-.11)/.33));
+  const drive=E3(back/.21)*(1-E3((back-.21)/.46));
+  const miss=f.whiff&&f.chgOk;
+  const travel=(miss?1.45:f.blocked?-.7:1)*power*drive;
+  compress=f.contact?spring*power*(f.blocked?.142:.054):0;
+  if(!turns[key]||turns[key][0]==='y'){
+   pose[0]-=.035*power*(load+drive);
+   pose[1]+=side*.074*travel;
+   pose[2]+=side*.145*travel;
+   pose[3]+=(miss?.19:.092)*travel;
+   pose[5]+=.057*travel
+  }
+ }else if(weighted&&!Q&&key!=='fall'){
+  const r=f.response,side=r.pair?.side||1,power=r.force??r.pair?.force??.55;
+  const first=E3(phase/.19)*(1-E3((phase-.22)/.31));
+  const settle=E3((phase-.12)/.29)*(1-E3((phase-.42)/.48));
+  if(recoilTracks[key]){
+   const fold=key==='fold';
+   pose[0]-=(fold?.084:.057)*settle*power;
+   pose[1]+=side*.11*settle*power;
+   pose[2]+=side*(key==='rock'?.33:.17)*first*power;
+   pose[3]+=(fold?.22:-.17)*first*power;
+   pose[5]-=.062*settle*power;
+   snapTurn=side*(fold?.09:.32)*first*power
+  }else if(['catch','check','brace','open'].includes(key)){
+   pose[0]-=.106*settle*power;
+   pose[3]-=.23*first*power;
+   pose[5]-=.075*settle*power
+  }
+ }
  const [height,hip,turn,lean,roll,shift]=pose;
  const gap=f.impactGap??(f.aimT?targetGap(f,f.aimT):.95);
  // A blocked strike meets the outside of the guard.
@@ -4074,7 +4172,7 @@ function animateExchange(M,f){
   rotW(b[name],UPV,twist*w);rotW(b[name],across,lean*w);rotW(b[name],forward,roll*w)
  }
  const snap=key==='glance'||key==='rock'?hit*(f.response.pair?.side||1):0;
- rotW(b['DEF-neck'],UPV,-clamp(turn,-1.2,1.2)*.86+.34*snap);
+ rotW(b['DEF-neck'],UPV,-clamp(turn,-1.2,1.2)*.86+.34*snap+snapTurn);
  rotW(b['DEF-neck'],across,-lean*.62);rotW(b['DEF-neck'],forward,-roll*.62);
  const head=joint('head');
  for(const side of ['L','R']){
@@ -4190,6 +4288,8 @@ function animateExchange(M,f){
    if(!left&&key==='rise')leg(hit,[-.18,.185,-.24],[-.19,.6,.38],[.25,-.68,.62]);
    if((key==='hammer'||key==='chop')&&!f.onG)leg(E3(f.z*K/(key==='chop'?.42:.82)),[s*.19,left?.47:.35,left?.06:-.36],[s*.23,.82,.66],[0,-1,-.25])
   }
+  if(compress&&techniques[key].tip==='foot'+side)ankle.addScaledVector(forward,-compress*.7);
+  if(compress&&techniques[key].tip==='shin'+side)pole.addScaledVector(forward,-compress);
   ik2(b['DEF-thigh'+side],b['DEF-shin'+side],b['DEF-foot'+side],ankle,pole,1);
   aimBone(b['DEF-foot'+side],joint('toe'+side).sub(joint('foot'+side)),toe);
 
@@ -4341,6 +4441,10 @@ function animateExchange(M,f){
   if(prepare){
    if(key==='jab'&&!left)arm(prepare,[-.36,.76,.015],[-.55,.75,-.21]);
    if(key==='body'&&left)arm(prepare,[.37,1.29,.08],[.47,1.16,-.12])
+  }
+  if(compress&&(techniques[key].tip.endsWith(side)||key==='thrust'||key==='hammer')){
+   hand.addScaledVector(forward,-compress);
+   elbow.addScaledVector(forward,-compress*.65)
   }
   ik2(b['DEF-upper_arm'+side],b['DEF-forearm'+side],b['DEF-hand'+side],hand,elbow,1)
  }
@@ -4653,6 +4757,7 @@ function upd(f,o,dt,free){
  if(f.atk>=0&&f.chgOk&&!f.hit&&standard)f.vx=f.vy=0;
  if(f.onG&&f.plat&&f.plat.mv){f.x+=f.plat.dx;f.y+=f.plat.dy;f.z+=f.plat.dz}
  f.x+=f.vx*dt;f.y+=f.vy*dt;
+ if(f.guardSlide)advanceGuard(f,dt);
  if(f.recoil)advanceRecoil(f,dt);
  if(solids.length){pushOut(f);if(mode==='parkour'&&f===P)wallRun(f,I,dt);else if((mode==='boss'&&f===P||inRoyale())&&!f.pup)manaClimb(f,I,dt)}
  const d=Math.hypot(f.x,f.y),lim=BOUND[mode]-FR;
@@ -4743,7 +4848,12 @@ function tryHit(f,o,Q,dt=0){
     f.afterStep=null;f.chgOk=false;f.entryTime=0
    }
    f.stun=Math.max(f.stun,standard?PARRY_STUN:.8);f.atk=-1;f.buffer=false;spend(f,10);if(own)o.sta=Math.min(100,o.sta+12);o.pWin=0;o.st.blocks++;
-   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);parryFx(hx,hy,hh);f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(key?.084:.092)*stopScale:.13;shake=Math.max(shake,key?2:6);return}
+   if(!standard)txt(o.x,o.y,o.z+BODY+40,'Parried!','#ffe08a',true);burst(hx,hy,hh,['#ffe08a','#ffffff'],26,300);parryFx(hx,hy,hh);f.vx-=ux*(standard?62:260);f.vy-=uy*(standard?62:260);hitstop=standard?(weightedPause()?.110:key?.084:.092)*stopScale:.13;
+   if(weighted){
+    if(o===P||f===P)impactsFX.bump(techniques[key]?.tip.endsWith('R')?-1:1,.36,.6,.9);
+    impactsFX.ground(o,ux,uy,.63,false)
+   }else shake=Math.max(shake,key?2:6);
+   return}
   airContact(f,o,Q,true,dt);
   if(standard||striker(o)){
    f.blocked=true;
@@ -4762,16 +4872,25 @@ function tryHit(f,o,Q,dt=0){
     f.buffer=false
    }
    f.link=false;f.punchCd=broken?0:.12;
-   o.vx+=ux*(broken?85:54);o.vy+=uy*(broken?85:54);
+   const distance=standard?(Q===STR[HEAVY_ID]?12+4*chargeFraction(f):
+     Q===STR[CHAIN[2]]?9:Q===STR[CHAIN[1]]?5:3):clamp(Q.dmg*.7+Q.kb*.02,3,15);
+   const push=broken?Math.max(13,distance):distance;
+   guardPush(o,ux,uy,push);
+   if(o.response)o.response.force=push/17;
    f.vx-=ux*50;f.vy-=uy*50;
    burst(hx,hy,hh,['#a5eaff','#ffffff'],broken?22:8,110);
-   hitstop=(key?(broken?.062:.032):(broken?.085:.04))*stopScale;shake=key?(broken?1.8:.6):(broken?4:1.5);foley(broken?'hit':'block');return
+   hitstop=(key?(broken?.062:.032):(broken?.085:.04))*stopScale;
+   if(weighted){
+    guardFeedback(o,ux,uy,push);
+    if(broken){foley('heavy',.8);impactsFX.wave(hx,hy,hh,ux,uy,f.chgd)}
+   }else{shake=key?(broken?1.8:.6):(broken?4:1.5);foley(broken?'hit':'block')}
+   return
   }
   // a block costs stamina; out of it, the guard caves in
   if(!brk&&striker(o)&&own){o.sta=Math.max(0,o.sta-Q.dmg*2.2);o.staT=.6;if(o.sta<=0){o.tired=true;o.guard=false;o.stun=.7;o.vx+=ux*300;o.vy+=uy*300;txt(o.x,o.y,o.z+BODY+40,'Guard broken!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],26,280);impact(.6);hitstop=.11;return}}
   if(brk){o.guard=false;o.stun=.6;o.vx+=ux*420;o.vy+=uy*420;txt(o.x,o.y,o.z+BODY+40,'Guard break!','#ff9a6a',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],30,300);shockBill(hx,hy,hh,'#9fe0ff',2.4);impact(.8);hitstop=.12;return}
   f.stun=Math.max(f.stun,striker(f)?.28:.55);
-  o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);o.vx+=ux*140;o.vy+=uy*140;hitstop=.08;shake=Math.max(shake,4);return}
+  o.mana=Math.min(100,o.mana+6);o.st.blocks++;txt(o.x,o.y,o.z+BODY+40,'Blocked!','#9fe0ff',true);burst(hx,hy,hh,['#9fe0ff','#ffffff'],16,220);guardPush(o,ux,uy,clamp(Q.dmg*.7+Q.kb*.02,3,15));hitstop=.08;shake=Math.max(shake,4);return}
  // strings of hits stun a little less each time, so a combo can be escaped once it drags on
  o.tkN=o.tkT>0?o.tkN+1:1;o.tkT=.7;const sm=Math.max(.4,1-.15*(o.tkN-1)),ck=f.chgd?1.35:1;
  dmgF(o,Q.dmg*ck*(f.tired?.85:1),f);
@@ -4807,11 +4926,16 @@ function tryHit(f,o,Q,dt=0){
   if(Q.tint&&!RM)shock(hx,hy,hh,Q.tint,setup?(key?.51:.87):.48,false,.155);
   burst(hx,hy,hh,['#fff7dc',accent,'#ffcb74'],key?(heavy?13:6):(heavy?23:11),heavy?185:105);
   shockBill(hx,hy,hh,'#ffe4ad',key?(heavy?.25:.16):(heavy?.48:.32),.09);
-  const pause=key?(f.chgd?.076:Q.pause):(heavy?.084:Q.hs*.5);
+  const pause=weightedPause()?(f.chgd?.115:Q===STR[HEAVY_ID]?.080:
+    Q===STR[CHAIN[2]]?.095:Q===STR[CHAIN[1]]?.058:.042):
+    key?(f.chgd?.076:Q.pause):(heavy?.084:Q.hs*.5);
   hitstop=pause*stopScale;
-  shake=key?(heavy?1.7:.52):(heavy?4:1.9);
-  fovKick=key?(heavy?-.73:-.18):(heavy?-1.5:-.55);
-  foley('hit',heavy?1.35:.9);
+  if(weighted)strikeFeedback(f,o,key,ux,uy,hx,hy,hh,heavy);
+  else{
+   shake=key?(heavy?1.7:.52):(heavy?4:1.9);
+   fovKick=key?(heavy?-.73:-.18):(heavy?-1.5:-.55);
+   foley('hit',heavy?1.35:.9)
+  }
   if(training())notice(o,'−'+Math.round(Q.dmg*ck));
   return
  }
@@ -5015,7 +5139,28 @@ const HEAVY={
 };
 /* ----- combo casts: every two-element mix gets its own move ----- */
 const HK={};
-function cDmg(f,t,d){dmgF(t,d*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f)}
+// Only discrete contacts count. The ongoing pull of a wave or pit, burn
+// ticks and ground hazards retain their existing rules.
+// Distances use 30 units per metre. Multi-hit spells split the movement
+// budget across their hits. Control effects never add an outward impulse.
+function spellGuard(t,damage,dx,dy,s){
+ if(s?.bind||s?.pull||['sink','glacier','magnet','tornado'].includes(s?.heavy))return;
+ const tier=s?.els?.length||1;
+ const distance=tier===3?clamp(4+damage*.11,5,8.5):
+  tier===2?clamp(1.8+damage*.075,2,3.6)/Math.sqrt(s.hits||1):
+  clamp(.35+damage*.04,.5,1.15);
+ guardPush(t,dx,dy,distance);
+ if(weighted&&t.hp>0){
+  reaction(t,'catch',.17+distance*.005);
+  if(t.response)t.response.force=distance/17;
+  guardFeedback(t,dx,dy,distance)
+ }
+}
+function spellDamageHit(f,t,d,s,dx=t.x-f.x,dy=t.y-f.y){
+ dmgF(t,d*(t.guard?GUARD_FACTOR:1),f);
+ if(t.guard)spellGuard(t,d,dx,dy,s)
+}
+function cDmg(f,t,d,s,dx,dy){spellDamageHit(f,t,d*(f.foe?.5:1),s,dx,dy)}
 // Melee uses only dashT. Spells also miss during the follow-through of a step.
 // The normal guard edge opens the same parry window as melee. Only an
 // actual incoming strike consumes it. Standing in residue never triggers it.
@@ -5085,17 +5230,20 @@ function tierStrike(u,p,secondary,a){
  const scale=secondary ? .5 : 1,bonus=u.wet>0?(s.wetBonus||1):1;
  // A boosted clash and wet bonus cannot stack into a lethal hit.
  const damage=Math.min(43,p.dmg*bonus)*scale;
- dmgF(u,damage*(u.guard?GUARD_FACTOR:1),p.o);
+ spellDamageHit(p.o,u,damage,s,Math.cos(a),Math.sin(a));
  if(s.soak){u.wet=Math.max(u.wet,s.soak);u.burn=0}
  if(!secondary)spellBurn(u,s.burn);
+ // Guard mitigates the pulse, not the snare. A successful timed vanish
+ // filters the target out before tierStrike, including on secondary hits.
+ if(s.bind&&!u.boss){
+  u.boundT=Math.max(u.boundT||0,s.bind*scale);
+  u.guardSlide=null;u.vx=u.vy=0;
+  txt(u.x,u.y,u.z+BODY+25,'Bound',colors[0],true)
+ }
  if(!u.guard){
   interrupt(u,p.o);
   u.stun=Math.max(u.stun,secondary ? .12 : s.stun||.18);
   if(s.slow)u.slow=Math.max(u.slow,s.slow*scale);
-  if(s.bind&&!u.boss){
-   u.boundT=Math.max(u.boundT||0,s.bind*scale);
-   txt(u.x,u.y,u.z+BODY+25,'Bound',colors[0],true)
-  }
   if(!secondary&&!u.boss){
    if(s.launch){u.vz=Math.max(u.vz,s.launch);u.onG=false}
    const force=s.kb||-(s.pull||0);
@@ -5116,7 +5264,7 @@ function tierContact(t,p){
   if(s.splash)shock(x,y,z+3,colors[1],s.splash*K,true,.32);
   for(const e of s.arc?targets.slice(0,1):targets){
    if(s.arc)bolt(W3(x,y,z+30),W3(e.x,e.y,e.z+30),'#ffe757',.06,.22,.9,10);
-   if(!dodged(e))tierStrike(e,p,true,a)
+   if(!dodged(e))tierStrike(e,p,true,Math.atan2(e.y-y,e.x-x))
   }
  }
  tierFloor(p,x,y);impactFX(p,x,y,z+26,1.25);impact(.7)
@@ -5210,7 +5358,7 @@ HEAVY.magma=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const m=new THREE.Group();
 HK.magma=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
  if(H.crash==null){const step=H.spd*dt;H.d+=step;H.x+=ca*step;H.y+=sa*step;const hh=34+40*clamp(H.d/90,0,1);
   for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const rx=t.x-H.x,ry=t.y-H.y,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;
-   if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,H.sp.dmg);spellBurn(t,H.sp.burn);
+   if(Math.abs(lat)<H.wd/2+rad(t)&&fw>-34&&fw<rad(t)+12&&t.z-H.z<hh+16){if(dodged(t)){H.hit.add(t);continue}H.hit.add(t);cDmg(f,t,H.sp.dmg,H.sp,ca,sa);spellBurn(t,H.sp.burn);
     if(!t.guard&&!t.boss){t.vx+=ca*380;t.vy+=sa*380;t.vz=Math.max(t.vz,300);t.onG=false}if(!t.guard){t.stun=Math.max(t.stun,.5);interrupt(t,f)}
     burst(t.x,t.y,t.z+20,['#ff6a1f','#ffd04a','#3a2218'],24,300);txt(t.x,t.y,t.z+BODY+40,'Scorched!','#ff7a2e',true);impact(.5)}}
   if(H.d>70&&H.d-H.lastF>80){H.lastF=H.d;addField('magma',H.x-ca*26,H.y-sa*26,f,.31)}
@@ -5233,7 +5381,7 @@ HEAVY.geyser=(f,o,sp)=>{const [x,y]=aimPoint(f,o,300,.45),t=tgtOf(f,o),z=t&&t.on
 HK.geyser=(H,f,dt)=>{H.t+=0;const T0=.6;
  if(H.t<T0){H.ring.material.opacity=Math.min(.85,H.t*2.4);H.ring.scale.setScalar((H.R+Math.sin(H.t*34)*6)*K);if(Math.random()<.8)burst(H.x+(Math.random()-.5)*H.R*1.4,H.y+(Math.random()-.5)*H.R*1.4,H.z+3,['#ffffff','#bfe6ff'],2,90,.9)}
  else{if(!H.fired){H.fired=true;H.col.visible=H.core.visible=true;
-   for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>90||dodged(t))continue;cDmg(f,t,H.sp.dmg);t.wet=3;t.burn=0;
+   for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>90||dodged(t))continue;cDmg(f,t,H.sp.dmg,H.sp);t.wet=3;t.burn=0;
     if(!t.guard&&!t.boss){t.vz=Math.max(t.vz,600);t.onG=false;t.vx*=.3;t.vy*=.3}if(!t.guard){t.stun=Math.max(t.stun,.7);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+44,'Geyser!','#eaf6ff',true)}
    addField('steam',H.x,H.y);E.splash(W3(H.x,H.y,20),2.6);shock(H.x,H.y,3,'#eaf6ff',4,true,.5);impact(.8)}
   const u=(H.t-T0)/.8,h=260*Math.min(1,u*6);H.col.scale.set(H.R*K*.8,h*K,H.R*K*.8);H.col.position.y=h*K/2;H.core.scale.set(H.R*K*.8,h*K*1.04,H.R*K*.8);H.core.position.y=h*K*.52;
@@ -5248,8 +5396,8 @@ HK.tornado=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const want=Math.at
  H.x+=Math.cos(H.a)*175*dt;H.y+=Math.sin(H.a)*175*dt;if(mode!=='parkour')[H.x,H.y]=inside(H.x,H.y,30);
  const R=48,fade=H.t>H.life-.4?clamp((H.life-H.t)/.4,0,1):clamp(H.t/.2,0,1);H.tick-=dt;
  for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>130||(H.counts.get(t)||0)>=H.sp.hits||spellSafe(t)||spellParry(t))continue;
-  if(!t.boss&&!t.guard){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;t.vz=Math.max(t.vz,90)}
-  if(H.tick<=0){H.counts.set(t,(H.counts.get(t)||0)+1);cDmg(f,t,H.sp.dmg*(1+(H.feed||0)*TORNADO_FEED_GAIN));spellBurn(t,H.sp.burn);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
+  if(!t.boss){t.vx+=dx/(d||1)*900*dt;t.vy+=dy/(d||1)*900*dt;if(!t.guard)t.vz=Math.max(t.vz,90)}
+  if(H.tick<=0){H.counts.set(t,(H.counts.get(t)||0)+1);cDmg(f,t,H.sp.dmg*(1+(H.feed||0)*TORNADO_FEED_GAIN),H.sp);spellBurn(t,H.sp.burn);if(!t.guard){t.stun=Math.max(t.stun,.22);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6a1f','#ffd04a'],8,200)}}
  if(H.tick<=0)H.tick=.24;
  for(const w of walls)if(!w.gone&&w.up>.5&&w.o!==f&&w.el==='water'&&wallTouch(w,H.x,H.y,30,R)){addField('steam',H.x,H.y);txt(H.x,H.y,90,'Snuffed!','#eaf6ff',true);H.t=H.life}
  H.m.position.copy(W3(H.x,H.y,H.z));H.rings.forEach((c,i)=>{c.rotation.y+=dt*(8+i*2.5)*(i%2?-1:1);c.position.x=Math.sin(H.t*6+i)*3*K*i;c.scale.set(Math.max(.01,fade)*(1+(H.feed||0)*.08),Math.max(.01,fade),Math.max(.01,fade)*(1+(H.feed||0)*.08));c.material.opacity=.78*fade});
@@ -5263,7 +5411,7 @@ HK.beam=(H,f,dt)=>{const T=tgtOf(f,H.tg),a=aimAt(f,H.tg);if(!H.fired)f.face=a;co
  if(!H.fired){H.fired=true;let L=470;const ca=Math.cos(f.face),sa=Math.sin(f.face),th=(mode==='boss'||inRoyale())&&T&&T.hp>0?T.z+PH:hh,slope=(th-hh)/Math.max(60,Math.hypot((T||f).x-f.x,(T||f).y-f.y));
   for(let d=0;d<L;d+=12){const x=hx+ca*d,y=hy+sa*d,h=hh+slope*d;const w=walls.find(w=>!w.gone&&w.up>.5&&w.o!==f&&wallTouch(w,x,y,h,8));if(w){wallDamage(w,40);L=d;break}}
   for(const t of enemiesOf(f)){const rx=t.x-hx,ry=t.y-hy,fw=rx*ca+ry*sa,lat=Math.abs(-rx*sa+ry*ca);if(fw<-10||fw>L+rad(t)||lat>24+rad(t))continue;const bh=hh+slope*fw;if(bh<t.z-10||bh>t.z+(t.tall||BODY)+30)continue;if(dodged(t))continue;
-   cDmg(f,t,H.sp.dmg);spellBurn(t,H.sp.burn);if(!t.guard&&!t.boss){t.vx+=ca*320;t.vy+=sa*320}if(!t.guard){t.stun=Math.max(t.stun,.4);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6ad5','#ffffff','#ffd04a'],26,320);txt(t.x,t.y,t.z+BODY+40,'Seared!','#ff8ae8',true)}
+   cDmg(f,t,H.sp.dmg,H.sp);spellBurn(t,H.sp.burn);if(!t.guard&&!t.boss){t.vx+=ca*320;t.vy+=sa*320}if(!t.guard){t.stun=Math.max(t.stun,.4);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ff6ad5','#ffffff','#ffd04a'],26,320);txt(t.x,t.y,t.z+BODY+40,'Seared!','#ff8ae8',true)}
   const g=new THREE.Group(),inner=new THREE.Group();g.add(inner);g.position.copy(W3(hx,hy,hh));g.rotation.y=-f.face;inner.rotation.z=Math.atan(slope);
   const outer=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,14,1,true),glowM('#ff5ad0',.75,true)),core=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10,1,true),glowM('#ffffff',.95,true));
   for(const [c,r] of[[outer,15],[core,6]]){c.rotation.z=Math.PI/2;c.scale.set(r*K,L*K,r*K);c.position.x=L*K/2;inner.add(c)}
@@ -5281,7 +5429,7 @@ HK.glacier=(H,f,dt)=>{const ca=Math.cos(H.a),sa=Math.sin(H.a);
    burst(H.x,H.y,H.z+8,['#e8f8ff','#9fdcff'],4,150,.6)}
   if(H.d-H.lastF>80){H.lastF=H.d;addField('ice',H.x,H.y,f)}
   for(const t of enemiesOf(f)){if(H.hit.has(t))continue;if(Math.hypot(t.x-H.x,t.y-H.y)>34+rad(t)||t.z-H.z>70)continue;H.hit.add(t);if(dodged(t))continue;
-   cDmg(f,t,H.sp.dmg);t.stun=Math.max(t.stun,t.boss?.3:t.guard?.4:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
+   cDmg(f,t,H.sp.dmg,H.sp);t.stun=Math.max(t.stun,t.boss?.3:1.15);t.vx*=.15;t.vy*=.15;t.burn=0;interrupt(t,f);E.shatter(W3(t.x,t.y,t.z+30),1);txt(t.x,t.y,t.z+BODY+40,'Frozen!','#bfeaff',true);impact(.4)}}
  else H.hold+=dt;
  for(const c of H.cr){const d=c.userData;d.u=Math.min(1,d.u+dt*9);const s=H.hold>.9?clamp(1-(H.hold-.9)/.35,0,1):1;c.scale.set(d.w*K*s,d.h*K*d.u*s,d.w*K*s);c.position.y=H.z*K+d.h*K*d.u*s*.42}
  if(H.hold>1.3)killH(H)};
@@ -5299,7 +5447,7 @@ HK.cloud=(H,f,dt)=>{const T=H.tg&&H.tg.hp>0?H.tg:null;if(T){const dx=T.x-H.x,dy=
  if(H.pend){const P2=H.pend;P2.t+=dt;P2.ring.material.opacity=Math.min(.9,P2.t*4);if(P2.t>=.3){scene.remove(P2.ring);disposeObj(P2.ring);H.pend=null;H.n++;H.next=H.t+.62;
   electricContact(f,P2.x,P2.y,H.z,44,220);
   for(let i=0;i<3;i++)bolt(W3(P2.x+(Math.random()-.5)*30,P2.y+(Math.random()-.5)*30,ch),W3(P2.x,P2.y,H.z+2),i?'#ffe83a':'#ffffff',.07,.28,.9,12);
-  for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;cDmg(f,t,H.sp.dmg*wet);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-P2.x,t.y-P2.y)>46+rad(t)||t.z-H.z>140||dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;cDmg(f,t,H.sp.dmg*wet,H.sp);if(!t.guard){t.stun=Math.max(t.stun,.45);interrupt(t,f)}burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);txt(t.x,t.y,t.z+BODY+44,wet>1?'Soaked strike!':'Strike!','#ffe83a',true)}
   shock(P2.x,P2.y,3,'#ffe83a',2.2,true,.3);impact(.45)}}
  if(H.t>=H.life&&!H.pend)killH(H)};
 
@@ -5337,7 +5485,7 @@ HK.sink=(H,f,dt)=>{
  if(!H.erupt&&H.t>=.18){H.erupt=true;
   gAdd('mud',H.x,H.y,H.R,.72,f);
   if(gAt('fire',H.x,H.y)>.1)H.drying=true;
-  for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,H.sp.dmg);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
+  for(const t of enemiesOf(f)){if(Math.hypot(t.x-H.x,t.y-H.y)>H.R+rad(t)||t.z-H.z>40||dodged(t))continue;cDmg(f,t,H.sp.dmg,H.sp);txt(t.x,t.y,t.z+BODY+40,'Stuck!','#c9a27e',true)}burst(H.x,H.y,8,['#5a3c22','#8a6440'],34,260,.6);shock(H.x,H.y,2,'#8a6440',H.R*K*2.2,true,.4)}
  if(H.erupt)for(const t of enemiesOf(f)){const dx=H.x-t.x,dy=H.y-t.y,d=Math.hypot(dx,dy);if(d>R+rad(t)||t.z-H.z>24||spellSafe(t))continue;t.slow=Math.max(t.slow||0,.4);
   if(!t.boss){const k=(t.guard?.4:1)*(.35+.65*d/R);t.vx+=dx/(d||1)*520*k*dt;t.vy+=dy/(d||1)*520*k*dt;t.vx*=Math.exp(-2.5*dt);t.vy*=Math.exp(-2.5*dt)}
   dmgF(t,H.sp.drain*dt*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f,true);if(Math.random()<.2)burst(t.x,t.y,4,['#5a3c22'],2,80,.8)}
@@ -5357,14 +5505,14 @@ HK.chain=(H,f,dt)=>{if(H.t<H.i*.09)return;const T=H.next;if(!T||T.hp<=0||H.i>=4)
  chainContact(f,H.prev,{x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6});
  if(T.onG)gAdd('charge',T.x,T.y,32,1.2,f);
  const tp=W3(T.x,T.y,T.z+(T.tall||BODY)*.6),pp=W3(H.prev.x,H.prev.y,H.prev.z);for(let i=0;i<3;i++)bolt(pp,tp,i?'#7fdcff':'#ffffff',.06,.3,.9,11);
- H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?H.sp.wetBonus:1;cDmg(f,T,H.sp.dmg*Math.pow(.8,H.i)*wet);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
+ H.hit.add(T);if(!dodged(T)){const wet=T.wet>0?H.sp.wetBonus:1;cDmg(f,T,H.sp.dmg*Math.pow(.8,H.i)*wet,H.sp);if(!T.guard){T.stun=Math.max(T.stun,.4);interrupt(T,f)}burst(T.x,T.y,T.z+30,['#bff3ff','#ffffff','#ffe83a'],18,260);txt(T.x,T.y,T.z+BODY+40,H.i?'Chain ×'+(H.i+1):'Zap!','#bff3ff',true)}
  H.prev={x:T.x,y:T.y,z:T.z+(T.tall||BODY)*.6};H.i++;let best=null,bd=230;for(const e of enemiesOf(f)){if(H.hit.has(e))continue;const d=Math.hypot(e.x-T.x,e.y-T.y);if(d<bd){bd=d;best=e}}H.next=best;if(!best)H.dead=true};
 
 // AIR+EARTH, Sandstorm: a wide blast of sand at close range that hurls enemies back and scours away their spells
 const sandSweeps=[];
 function resolveSand({f,x,y,a,R,half}){
  for(const t of enemiesOf(f)){const dx=t.x-x,dy=t.y-y,d=Math.hypot(dx,dy);if(d>R+rad(t)||Math.abs(angDiff(Math.atan2(dy,dx),a))>half+.15||Math.abs(t.z-f.z)>100||dodged(t))continue;
-  cDmg(f,t,S[pk('air','earth')].dmg);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?.5:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
+  const sand=S[pk('air','earth')];cDmg(f,t,sand.dmg,sand,dx,dy);t.slow=Math.max(t.slow||0,2);const k=t.boss?.2:t.guard?0:1;t.vx+=dx/(d||1)*560*k;t.vy+=dy/(d||1)*560*k;if(!t.guard){t.stun=Math.max(t.stun,.35);interrupt(t,f)}txt(t.x,t.y,t.z+BODY+40,'Sandblasted!','#e0c088',true)}
 }
 function sweepShot(p){
  if(p.dead||p.locked)return;
@@ -5395,7 +5543,7 @@ HEAVY.magnet=(f,o,sp)=>{const a=aimAt(f,o);f.face=a;const T=pickIn(f,o,a,390,.8)
  addH({k:'magnet',sp,o:f,T,t:0})};
 HK.magnet=(H,f,dt)=>{const T=H.T;if(!T||T.hp<=0||f.hp<=0){H.dead=true;return}const a=W3(f.x+Math.cos(f.face)*24,f.y+Math.sin(f.face)*24,f.z+PH),b=W3(T.x,T.y,T.z+(T.tall||BODY)*.55);
  if(Math.random()<.9)bolt(a,b,Math.random()<.5?'#9fb4ff':'#ffe83a',.035,.06,.45,9);
- if(!H.caught&&H.t>=.12){H.caught=true;if(dodged(T)){H.dead=true;return}cDmg(f,T,H.sp.dmg);if(!T.guard||T.boss){T.stun=Math.max(T.stun,T.boss?.2:.8);interrupt(T,f)}txt(T.x,T.y,T.z+BODY+40,T.boss?'Magnetised!':'Pulled!','#9fb4ff',true);burst(T.x,T.y,T.z+30,['#9fb4ff','#ffe83a','#8a6440'],18,240)}
+ if(!H.caught&&H.t>=.12){H.caught=true;if(dodged(T)){H.dead=true;return}cDmg(f,T,H.sp.dmg,H.sp);if(!T.guard||T.boss){T.stun=Math.max(T.stun,T.boss?.2:.8);interrupt(T,f)}txt(T.x,T.y,T.z+BODY+40,T.boss?'Magnetised!':'Pulled!','#9fb4ff',true);burst(T.x,T.y,T.z+30,['#9fb4ff','#ffe83a','#8a6440'],18,240)}
  if(H.caught&&!T.boss&&!T.guard&&H.t<.5){const tx=f.x+Math.cos(f.face)*62,ty=f.y+Math.sin(f.face)*62,dx=tx-T.x,dy=ty-T.y,d=Math.hypot(dx,dy);if(d>8){const s=Math.min(d/.05,950);T.vx=dx/d*s;T.vy=dy/d*s;T.vz=Math.max(T.vz,60)}else{T.vx*=.3;T.vy*=.3}}
  if(H.t>=.55){burst(T.x,T.y,T.z+30,['#9fb4ff','#ffffff'],10,180);H.dead=true}};
 
@@ -5414,7 +5562,7 @@ function earthCover(p,x,y,z){
 }
 function fireBlast(p){if(p.blasted)return;p.blasted=true;const f=p.o,R=115,h=Math.max(p.h,10);
  for(const t of enemiesOf(f)){const d=Math.hypot(t.x-p.x,t.y-p.y,(t.z+BODY/2-h)*.7);if(d>R+FR||p.passed.has(t)||earthCover(p,t.x,t.y,t.z+BODY/2)||dodged(t))continue;const k=1-clamp(d/(R+FR),0,1)*.5,ux=(t.x-p.x)/(Math.hypot(t.x-p.x,t.y-p.y)||1),uy=(t.y-p.y)/(Math.hypot(t.x-p.x,t.y-p.y)||1);
-  dmgF(t,p.dmg*k*(t.guard?GUARD_FACTOR:1),f);spellBurn(t,p.sp.burn);t.vx+=ux*380*k;t.vy+=uy*380*k;if(!t.guard){t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
+  spellDamageHit(f,t,p.dmg*k,p.sp,ux,uy);spellBurn(t,p.sp.burn);if(!t.guard){t.vx+=ux*380*k;t.vy+=uy*380*k;t.vz=Math.max(t.vz,240*k);t.onG=false;t.stun=Math.max(t.stun,.5);interrupt(t,f)}}
  for(const w of walls)if(!w.gone){
   const [normal,along]=wLoc(w,p.x,p.y);
   if(Math.hypot(normal,Math.max(0,Math.abs(along)-WLEN/2))<=R)wallDamage(w,14)
@@ -5528,7 +5676,7 @@ function heavyUpdate(dt){
     if(rnd()<.5)burst(f.x,f.y,bz+PH,['#ffe83a','#ffffff'],4,320,.5);
     // anything in reach while it flows gets hit, once
     for(const t of enemiesOf(f)){if(H.hit.has(t))continue;const d=Math.hypot(t.x-f.x,t.y-f.y);if(d>H.R+FR||Math.abs(t.z-f.z)>110)continue;H.hit.add(t);if(dodged(t))continue;const wet=t.wet>0?H.sp.wetBonus:1;
-     dmgF(t,H.sp.dmg*wet*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f)}t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200;
+     cDmg(f,t,H.sp.dmg*wet,H.sp);if(!t.guard){t.stun=Math.max(t.stun,.6);interrupt(t,f);t.vx+=(t.x-f.x)/(d||1)*200;t.vy+=(t.y-f.y)/(d||1)*200}
      for(let i=0;i<3;i++)bolt(body(),W3(t.x,t.y,t.z+BODY*(.3+rnd()*.5)),'#ffffff',.07,.3,.6,9);burst(t.x,t.y,t.z+30,['#ffe83a','#ffffff'],16,240);if(wet>1)txt(t.x,t.y,t.z+BODY+52,'Soaked: conducted!','#9fd0ff')}
     for(const p of proj)if(!p.dead&&!p.locked&&team(p.o)!==team(f)&&Math.hypot(p.x-f.x,p.y-f.y)<H.R){p.dead=true;if(p.blast)fireBlast(p);bolt(body(),W3(p.x,p.y,p.h),'#ffe83a',.05,.25,.6,7);impactFX(p,p.x,p.y,p.h,.6)}
     if(mode==='parkour'&&RACE.bolts)for(const b of RACE.bolts)if(!b.dead&&Math.hypot(b.x-f.x,b.y-f.y)<H.R){b.dead=true;bolt(body(),W3(b.x,b.y,b.h),'#ffe83a',.05,.25,.6,7)}
@@ -5549,7 +5697,7 @@ function heavyUpdate(dt){
       g.position.copy(W3(s.x,s.y,s.z));g.scale.y=.01;scene.add(g);s.spike=g;s.up=0;
       for(const t of enemiesOf(f)){if(Math.hypot(t.x-s.x,t.y-s.y)>FR+22||t.z-s.z>60||dodged(t))continue;
        const hits=H.counts.get(t)||0;if(hits>=H.sp.hits)continue;
-       H.counts.set(t,hits+1);cDmg(f,t,H.sp.dmg);if(!t.guard){t.vz=Math.max(t.vz,430);t.onG=false;t.stun=Math.max(t.stun,.6);interrupt(t,f)}else{t.vx+=(t.x-s.x)*4;t.vy+=(t.y-s.y)*4}
+       H.counts.set(t,hits+1);cDmg(f,t,H.sp.dmg,H.sp);if(!t.guard){t.vz=Math.max(t.vz,430);t.onG=false;t.stun=Math.max(t.stun,.6);interrupt(t,f)}
        txt(t.x,t.y,t.z+BODY+40,'Spiked!','#c9a27e',true);impact(.5)}
       E.shatter(W3(s.x,s.y,10),1);shock(s.x,s.y,3,'#a8743a',2.2,true,.35);burst(s.x,s.y,30,['#a8743a','#d9b48a'],20,280,.1)}}
     else{s.up=Math.min(1,s.up+dt*14);const sink=s.t>1.5?clamp((s.t-1.5)/.4,0,1):0;s.spike.scale.y=Math.max(.01,s.up*(1-sink));s.crack.material.opacity=.75*(1-sink);
@@ -5564,8 +5712,8 @@ function heavyUpdate(dt){
      if(Math.abs(lat)<H.wd/2+FR&&fw>-40&&fw<FR+14&&t.z-H.z<hh){
       if(H.evaded.has(t))continue;
       if(dodged(t)){H.evaded.add(t);continue}
-      if(!H.hit.has(t)){H.hit.add(t);cDmg(f,t,H.sp.dmg*(H.weakened?.5:1));interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,'Swept!','#6fb8ff',true)}
-      t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;if(!t.guard)t.stun=Math.max(t.stun,.25)}}}
+      if(!H.hit.has(t)){H.hit.add(t);cDmg(f,t,H.sp.dmg*(H.weakened?.5:1),H.sp,ca,sa);interrupt(t,f);txt(t.x,t.y,t.z+BODY+40,t.guard?'Guarded':'Swept!','#6fb8ff',true)}
+      t.wet=Math.max(t.wet||0,3);t.burn=0;if(!t.boss&&!t.guard){t.vx=ca*H.spd*1.05;t.vy=sa*H.spd*1.05;t.x=H.x+ca*(FR+16)-sa*lat;t.y=H.y+sa*(FR+16)+ca*lat;t.stun=Math.max(t.stun,.25)}}}
     // walls: a water wall joins it, lightning charges it, anything else breaks it early
     for(const w of walls){if(w.gone||w.up<.5)continue;const [lx,ly]=wLoc(w,H.x+ca*20,H.y+sa*20);if(Math.abs(lx)<WTH/2+20&&Math.abs(ly)<WLEN/2+H.wd/3){
      if(w.el==='water')continue;if(w.el==='lightning'){chargeWave(H);continue}
@@ -5577,7 +5725,7 @@ function heavyUpdate(dt){
    else{H.crash+=dt;const u=clamp(H.crash/.3,0,1);H.m.scale.set(1,1-u*.95,1);H.m.position.copy(W3(H.x+ca*u*40,H.y+sa*u*40,H.z));
     if(!H.crashed){H.crashed=true;const cx=H.x+ca*40,cy=H.y+sa*40;
      for(const t of enemiesOf(f)){const rx=t.x-cx,ry=t.y-cy,fw=rx*ca+ry*sa,lat=-rx*sa+ry*ca;if(Math.abs(lat)<H.wd/2+FR&&Math.abs(fw)<70&&t.z<120&&!H.evaded.has(t)&&!dodged(t)){
-      dmgF(t,(H.sp.crash+(H.charged?H.sp.charge:0))*(H.weakened?.5:1)*(t.guard?GUARD_FACTOR:1)*(f.foe?.5:1),f);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
+      cDmg(f,t,(H.sp.crash+(H.charged?H.sp.charge:0))*(H.weakened?.5:1),H.sp,ca,sa);t.vz=Math.min(t.vz,-200);t.slow=Math.max(t.slow||0,1.5);if(!t.guard)t.stun=Math.max(t.stun,H.charged?.7:.35);t.wet=3;interrupt(t,f)}}
      if(gOn)for(let i=-2;i<=2;i++)for(const k of[-.6,0,.6])gAdd('water',cx-sa*i*H.wd/4+ca*k*60,cy+ca*i*H.wd/4+sa*k*60,58,1,f);
      for(let i=-2;i<=2;i++)E.splash(W3(cx-sa*i*H.wd/4,cy+ca*i*H.wd/4,20),2);shock(cx,cy,3,'#6fb8ff',H.wd*K*1.4,true,.55);impact(.8);txt(cx,cy,120,H.charged?'Charged crash!':'Crash!','#6fb8ff',true);
      if(H.charged)for(let i=0;i<6;i++)bolt(W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,60),W3(cx-sa*(Math.random()-.5)*H.wd,cy+ca*(Math.random()-.5)*H.wd,2),'#ffe03a',.05,.3,.7,8)}
@@ -5601,9 +5749,9 @@ function castSpell(f,o,sp){
 function hitF(f,p){
  if(p.sp.tier===3)return tierContact(f,p);
  const sp=p.sp,blk=f.guard,a=Math.atan2(p.vy,p.vx),cond=f.wet>0&&sp.wetBonus;
- dmgF(f,p.dmg*(blk?GUARD_FACTOR:1)*(cond?sp.wetBonus:1),p.o);if(cond)txt(f.x,f.y,f.z+BODY+52,'Soaked: conducted!','#9fd0ff');
+ spellDamageHit(p.o,f,p.dmg*(cond?sp.wetBonus:1),sp,p.vx,p.vy);if(cond)txt(f.x,f.y,f.z+BODY+52,'Soaked: conducted!','#9fd0ff');
  if(blk)txt(f.x,f.y,f.z+BODY+40,'Guarded','#9fe0ff');
- if(sp.kb){f.vx+=Math.cos(a)*sp.kb*(blk?.4:1);f.vy+=Math.sin(a)*sp.kb*(blk?.4:1)}
+ if(!blk&&sp.kb){f.vx+=Math.cos(a)*sp.kb;f.vy+=Math.sin(a)*sp.kb}
  if(!blk)f.stun=Math.max(f.stun,.18);
  spellBurn(f,sp.burn);
  if(sp.slow)f.slow=Math.max(f.slow,sp.slow);
@@ -5611,6 +5759,7 @@ function hitF(f,p){
  if(!blk)interrupt(f,p.o);
  if(sp.field)addField(sp.field,p.x,p.y);residue([p],p.x,p.y);
  impactFX(p,p.x,p.y,p.h,1);shockBill(p.x,p.y,p.h,'#ffffff',1.6,.2);
+ if(blk&&weighted)return;
  if(p.dmg>=16)impact(.9);else shake=Math.max(shake,Math.min(10,p.dmg/2));
 }
 function clashOutcome(a,b,bal,mx,my,mh){
@@ -5897,6 +6046,7 @@ function update(dt){
  if(mode==='arena'&&koT<=0&&(P.hp<=0||A.hp<=0)){koT=1.8;const l=P.hp<=0?P:A;bigTxt('K.O.!','#ffffff',1.6);burst(l.x,l.y,l.z+30,['#ffffff',l===P?'#4ff0dd':'#ff5c7a'],100,420);shock(l.x,l.y,l.z+30,'#ffffff',4,false,.6);impact(2)}
 }
 function fx(dt){
+ impactsFX.update(dt);
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;if(p.g)p.vh-=600*dt;if(p.h<0){p.h=0;p.vh*=-.3}const k=Math.pow(.06,dt);p.vx*=k;p.vy*=k;p.t-=dt}parts=parts.filter(p=>p.t>0);
  for(const t of texts){t.h+=32*dt;t.t-=dt}texts=texts.filter(t=>t.t>0);
  for(const s of shocks){s.t-=dt;const u=1-s.t/s.d,e=1-Math.pow(1-u,3);s.m.scale.setScalar(.1+s.size*e);s.m.material.opacity=(s.flat?.9:s.bill?1:.5)*(1-u);if(s.bill)s.m.quaternion.copy(cam.quaternion);if(s.t<=0){scene.remove(s.m);s.m.material.dispose()}}
@@ -6106,7 +6256,7 @@ function supportFoot(M,f){
  const side=knee||brace||techniques[key]?.tip==='footL'?'R':'L';
  const lead=q?phase/q.h:phase,back=q?(phase-q.h)/(1-q.h):phase;
  const load=brace?1:E3((lead-(knee?.84:leg?.42:.48))/(knee?.14:.34));
- const weight=load*(1-E3((back-(brace?.24:.32))/.46));
+ const weight=load*(1-E3((back-(brace?.24:weighted?.43:.32))/.46));
  const id=q?f.atkN:f.response;
  if(!weight){flow.plant=null;return}
  const toe=jointAt(M,'toe'+side),ankle=jointAt(M,'foot'+side);
@@ -6356,6 +6506,7 @@ function syncFighters(t,dt){
 }
 function render(t,dt){
  if(!P)return;
+ impactsFX.restore(cam,look);
  if(inRoyale())brRender();
  models.A.root.visible=mode==='arena'||partner();
  syncFighters(t,dt);
@@ -6435,6 +6586,7 @@ function render(t,dt){
  const k=camInit?1:1-Math.exp(-rate*dt);camInit=false;
  cam.position.lerp(camPos,k);look.lerp(camLook,1-Math.exp(-(rate+4)*dt));
  if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake*.025;cam.position.y+=(Math.random()-.5)*shake*.025}
+ if(weighted&&state==='play')impactsFX.camera(cam,look,dt);
  cam.lookAt(look);
  const rushFov=!RM&&state==='play'&&mode==='arena'&&lockOn&&koT<=0?
   3.5*E3((Math.hypot(P.vx,P.vy)-125)/160)+(P.evd>0?2.5*P.evd/STEP_EVADE:0):0;
@@ -6457,6 +6609,7 @@ function render(t,dt){
  let n=0;for(const p of parts){if(n>=MAXP)break;const a=clamp(p.t/p.m,0,1);pPos[n*3]=p.x*K;pPos[n*3+1]=p.h*K;pPos[n*3+2]=p.y*K;pCol[n*3]=p.c.r*a;pCol[n*3+1]=p.c.g*a;pCol[n*3+2]=p.c.b*a;n++}
  pGeo.setDrawRange(0,n);pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;
  renderer.render(scene,cam);
+ if(weighted)impactsFX.refract(renderer,cam);
 }
 
 /* ================= HUD ================= */
@@ -6610,6 +6763,9 @@ function drawHUD(){
   ['dash','Dash speed',300,1000,10,()=>DASHV,v=>DASHV=v,v=>Math.round(v)],
   ['dashcd','Dash cooldown (s)',.2,2,.05,()=>DASHCD,v=>DASHCD=v,v=>v.toFixed(2)],
   ['Combat'],
+  ['weight','Weighted impacts (Y)',0,1,1,()=>Number(weighted),v=>{
+   weighted=!!v;if(!weighted)impactsFX.clear()
+  },v=>v?'Weighted':'Original'],
   ['link','Rhythm window (ms)',60,180,5,()=>linkWindow*1000,v=>linkWindow=v/1000,v=>Math.round(v)],
   ['parry','Parry window (ms)',60,200,5,()=>parryTime*1000,v=>parryTime=v/1000,v=>Math.round(v)],
   ['stop','Impact pause',0,1.5,.05,()=>stopScale,v=>stopScale=v,v=>'×'+v.toFixed(2)],
@@ -6627,7 +6783,13 @@ function drawHUD(){
  ];
  const rows=DEFS.filter(d=>d.length>1),DEF={};rows.forEach(d=>DEF[d[0]]=d[5]());
  const body=document.getElementById('tuneBody'),inputs={};
- const apply=(d,v)=>{d[6](v);inputs[d[0]].value=v;inputs[d[0]].out.textContent=d[7](v)};
+ const apply=(d,v)=>{
+  d[6](v);
+  const input=inputs[d[0]];
+  if(input.type==='checkbox')input.checked=!!v;
+  else input.value=v;
+  input.out.textContent=d[7](v)
+ };
  const save=()=>{try{localStorage.setItem('ea-tune-2',JSON.stringify(current()))}catch(_){}};
  const current=()=>{const o={};rows.forEach(d=>o[d[0]]=+(+d[5]()).toFixed(3));return o};
  for(const d of DEFS){
@@ -6635,7 +6797,10 @@ function drawHUD(){
   const w=document.createElement('div');w.className='tr';const id='t_'+d[0];
   w.innerHTML=`<label for="${id}"><span>${d[1]}</span><output></output></label><input type="range" id="${id}" min="${d[2]}" max="${d[3]}" step="${d[4]}">`;
   const inp=w.querySelector('input');inp.out=w.querySelector('output');inputs[d[0]]=inp;
-  inp.addEventListener('input',()=>{const v=+inp.value;d[6](v);inp.out.textContent=d[7](v);save()});
+  if(d[0]==='weight'){
+   inp.type='checkbox';inp.setAttribute('role','switch');
+   inp.addEventListener('change',()=>{apply(d,Number(inp.checked));save();inp.blur()})
+  }else inp.addEventListener('input',()=>{apply(d,+inp.value);save()});
   body.appendChild(w);
  }
  // the grav row must be applied before jump so jump height is kept

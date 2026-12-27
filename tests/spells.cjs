@@ -54,8 +54,11 @@ function exercise(){
    P.ctl.cast=true;direct=0;first=-1;tick=0;frame();
    check(P.spell===s&&P.mana<.1&&!P.q.length,s.n+' cost and queue');
    style='practice';
+   let slide=0,freeze=0;
    for(tick=1;tick<285;tick++){
     frame();
+    if(A.guardSlide)slide=Math.max(slide,Math.hypot(A.guardSlide.x,A.guardSlide.y));
+    freeze=Math.max(freeze,A.stun);
     if(proj.length&&tick%3===0){
      for(const p of proj){
       const v=Math.hypot(p.vx,p.vy)||1;
@@ -65,9 +68,16 @@ function exercise(){
    }
    check(Number.isFinite(A.hp)&&direct>0,s.n+' connects '+guard);
    if(!guard)contact=first;
+   else{
+    const control=s.bind||s.pull||['sink','glacier','magnet','tornado'].includes(s.heavy);
+    const cap=[0,1.15,3.6,8.5][s.els.length];
+    check(control?slide===0:slide>0&&slide<=cap+.001,s.n+' guarded slide '+slide);
+    if(s.heavy==='glacier')check(near(freeze,1.15),'guard does not shorten the freeze');
+    if(s.heavy==='water')check(near(direct,s.dmg*.6)&&A.x<76,'guard stops carry before the remote crash')
+   }
    const max=(s.heavy==='cloud'?1:s.wetBonus||1)*stats[+guard];
    check(direct<=max+.001,s.n+' hit cap '+direct+' vs '+max);
-   if(!s.falloff&&s.heavy!=='tornado')
+   if(!s.falloff&&s.heavy!=='tornado'&&!(guard&&s.heavy==='water'))
     check(near(direct,stats[+guard]),s.n+' card '+direct+' vs '+stats[+guard]);
    hits.push([+direct.toFixed(2),+(100-A.hp).toFixed(2)])
   }
@@ -161,7 +171,7 @@ function exercise(){
   fresh();castSpell(P,A,s);A.z=120;heavyUpdate(.46);
   check(A.hp===100&&!A.boundT,s.n+' another floor');
   fresh(true);for(let i=0;i<14;i++)frame();castSpell(P,A,s);heavyUpdate(.46);
-  check(near(A.hp,100-s.dmg*.6)&&!A.boundT,s.n+' guard prevents root');
+  check(near(A.hp,100-s.dmg*.6)&&near(A.boundT,s.bind)&&!A.guardSlide,s.n+' guard reduces damage but still binds');
   fresh();A.q=['air'];raiseWall(A);castSpell(P,A,s);heavyUpdate(.46);
   check(!proj.length&&walls[0].hp===WALL.air.hp&&A.boundT>0,s.n+' no projectile reflection');
   fresh(false,460);castSpell(P,A,s);heavyUpdate(.46);
@@ -200,7 +210,7 @@ function exercise(){
  P.brTarget=tgt=one;lockOn=true;
  castSpell(P,one,freeze);heavyUpdate(.46);
  check(one.hp===82&&two.hp===91&&near(three.hp,94.6),'area hit and guarded splash');
- check(one.boundT===1&&two.boundT===.5&&!three.boundT,'splash bind and guard immunity');
+ check(one.boundT===1&&two.boundT===.5&&three.boundT===.5&&!three.guardSlide,'guarded secondary is bound in place');
  for(let n=0;n<12;n++)upd(two,one,1/60,true);
  two.ctl.guard=true;two.ctl.mx=1;upd(two,one,1/60,true);
  castSpell(P,one,spellOf(['lightning','fire','lightning']));hitF(one,proj[0]);

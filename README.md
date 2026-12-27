@@ -82,7 +82,7 @@ Queue order is interchangeable. For traveling triples, the first element on the 
 
 **Ground binds** use a two-handed downward press. Winter Prison, Drowning Mire, Lodestone, Clay Coffin, Kiln Seal, Static Frost, Permafrost and Storm Cage mark the target’s position at release, up to 12 m away. With lock off the mark lands 9 m straight ahead. The warning circle stays put for 450 ms and pulses once. Its radius is 2 m. These spells bypass projectile walls and cannot clash in flight.
 
-Jump, dodge or leave the circle before it fills. Guarding prevents the bind and reduces the hit. A timed guard can still trigger a vanish. The nearest grounded enemy caught on the marked surface takes full damage and bind duration. Other enemies caught take half of each. A marked patch can still leave terrain effects even if nobody is caught.
+Jump, dodge or leave the circle before it fills. A held guard reduces damage by 40% but the bind still catches you, even on secondary hits. The trap adds no outward push. A timed guard can still trigger a vanish. The nearest grounded enemy caught on the marked surface takes full damage and bind duration. Other enemies caught take half of each. A marked patch can still leave terrain effects even if nobody is caught.
 
 **Tap K or R1 / RB as a spell lands** while grounded. Aim with WASD or the left stick. A successful parry moves you up to 4 m and protects against spells for 240 ms. Without input it tries a side step. A blocked route shortens or redirects the move. In tight quarters the evasion still works in place. The guard window defaults to 120 ms in a duel and 170 ms in group fights, with a half-second cooldown. Holding guard normally reduces direct spell damage by 40%. Later pulses and lingering hazards can still connect.
 
@@ -119,7 +119,20 @@ Height takes priority over distance. All five strings use the same strike timing
 
 At default speed, the first light connects in 111 ms. The second and third take 174 ms and 209 ms from the start of each strike. A tapped heavy takes 230 ms. Holding Triangle or U still charges for up to 450 ms. The timings include the swing and exclude the brief pause on contact.
 
-In a duel, clean light hits pause for 34, 44 and 69 ms respectively. A successful parry pauses for 84 ms. Its input window stays at 120 ms, and you can counter as soon as the deflection starts. Battle Royale runs the same swings without pausing the whole match on contact.
+**Press Y during a fight** or use **Feel tuning → Combat → Weighted impacts** to compare the two presentations. The browser saves your choice. Weighted is on by default. It adds follow-through, bracing and recoil poses, layered sounds, directional camera movement, and dust, skids and pressure waves. Reduced motion suppresses the added camera movement and field effects.
+
+| Contact | Original | Weighted |
+| --- | ---: | ---: |
+| Three clean lights | 34 / 44 / 69 ms | 42 / 58 / 95 ms |
+| Tapped heavy | 54 ms | 80 ms |
+| Charged heavy | 76 ms | 115 ms |
+| Melee parry | 84 ms | 110 ms |
+
+These are pauses at default tuning in the normal duel. The parry input window stays at 120 ms. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
+
+**Holding guard** costs no stamina on its own. A blocked melee hit spends 2.2 times the base damage and delays regeneration for 0.65 s. The three lights cost 11, 17.6 and 22 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
+
+**Attacking spells** cost the blocker no stamina. At full strength, a typical single hit moves a stationary blocker about 2–4 cm at tier one, 6–12 cm at tier two or 17–28 cm at tier three. Volleys use smaller pushes per hit. Holding guard against Tidal Wave stops the carry. Its crash still hits anyone in range. A trap or pull adds no outward shove. Glacier freezes through guard for 1.15 s, Quicksand and Fire Tornado still pull inward, and lingering damage never adds a slide.
 
 **Attacking from above.** Jump close to your opponent and tap Square or J near the top. Each hit or block sends you back into the air. Tap again for the falling elbow and once more to push off with both feet. A held guard still prevents damage and takes the normal stamina cost. A block gives the attacker the full recovery before the next strike. A miss or parry stops the rebound.
 
@@ -186,6 +199,7 @@ node tests/combat.cjs --ce
 node tests/performance.cjs
 node tests/loadouts.cjs
 node tests/nations.cjs
+node tests/impact.cjs
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium binary. The test exercises the actual game script with a simulated clock. It covers strikes, defense, links, spacing, held poses, directional attacks, simulated gamepad controls, close-range spell evasion, casting, sparring and other mode startup. It also samples elbow and knee angles, foot movement and ground clearance through each light chain and charged heavy at 30, 60 and 120 Hz. Separate checks cover contact poses during the impact pause. Controller hardware and online match latency need separate playtests.
