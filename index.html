@@ -6500,9 +6500,9 @@ function duelHUD(){
   label(line,31,486,12,route===returnMoves?jade:gold);
   label(input[0]+'   '+nextName(P,entry)+'      '+input[1]+'   '+heavyName(P,entry),31,512,16);
  }else if(padOn&&padPrev[7]){
-  label(P.guard?'TAP A SLOT   ·   RAISE WALL':'TAP A SLOT   ·   CAST SPELL',31,459,12,gold)
+  label(P.guard?'TAP A SLOT   ·   RAISE WALL':'TAP A SLOT   ·   CAST SPELL',240,512,12,gold)
  }else if(!move){
-  label(input[0]+'   '+nextName(P,entry)+'      '+input[1]+'   '+heavyName(P,entry),31,459,13,white)
+  label(input[0]+'   '+nextName(P,entry)+'      '+input[1]+'   '+heavyName(P,entry),240,512,13,white)
  }
  if(training())label((padOn?'Touchpad   ':'V   ')+DRILLS[drill]+(padOn?'     Create   Reset':'     R   Reset'),W-31,460,13,white,'right');
  if(P.parried>0){
@@ -6562,7 +6562,7 @@ function drawHUD(){
   hc.font='italic 42px Georgia,serif';hc.fillStyle='#ffefcf';hc.shadowColor='#081014';hc.shadowBlur=8;hc.fillText(big.s,W/2,H*.29);hc.restore()}
  else if(big){const u=1-big.t/big.m,sc=u<.1?2-u*10:1,al=clamp(big.t/big.m*4,0,1);hc.save();hc.globalAlpha=al;hc.translate(W/2,H*.42);hc.scale(sc,sc);hc.rotate(-.05);outText(big.s,0,0,96,big.c,'center',12);hc.restore()}
  if(bars.enabled&&!SG&&P.hp>0){
-  bars.draw(hc,P,padOn,padPrev[7],mode==='arena',training(),WCOST)
+  bars.draw(hc,P,padOn,padPrev[7],training(),WCOST)
  }else if(mode!=='arena'){
  // bottom strip
  hc.fillStyle='#140a0b99';hc.fillRect(0,H-40,W,40);
