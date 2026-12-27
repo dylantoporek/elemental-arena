@@ -434,7 +434,7 @@ function exercise() {
       tick(48);
       const gap = Math.hypot(P.x-A.x,P.y-A.y);
       check(gap > 80 && gap < 96 && Math.abs(A.y) <= AR-FR+.01 && Math.abs(P.y) <= AR-FR+.01,
-        'finish beyond opener range in court and against wall');
+        'finisher preserves its full push in court and against wall');
       const damage = P.st.dmg;
       if (edge) {
         keys.KeyW = true;
@@ -442,14 +442,12 @@ function exercise() {
         keys.KeyW = false;
       }
       tap('KeyJ');
-      tick(32);
-      if (edge) check(P.st.dmg > damage, 'a short approach gets back into range');
-      else check(P.whiff && P.st.dmg === damage, 'stationary fourth light misses');
+      tick(39);
+      check(P.st.dmg>damage,'a fresh light closes the finisher gap '+edge);
     }
   }
 
-  // Mashing through the entire string should not sneak a fourth hit
-  // in during the push, even if the defender is pinned to the rim.
+  // A queued opener closes the gap at the rim without erasing the push.
   { const chain = CHAIN;
     fresh(32);
     A.y = FR - AR;
@@ -458,8 +456,8 @@ function exercise() {
       P.ctl.punch = true;
       tick(1);
     }
-    check(P.whiff && P.atkN === 4 && P.st.dmg === chain.reduce((sum,id)=>sum+STR[id].dmg,0),
-      'buffered fourth strike misses even at rim');
+    check(P.contact && P.atkN === 4 && P.st.dmg === STR[CHAIN[0]].dmg+chain.reduce((sum,id)=>sum+STR[id].dmg,0),
+      'buffered fourth strike closes even at rim');
   }
 
   fresh(32);
@@ -472,6 +470,32 @@ function exercise() {
   tick(50);
   check(A.st.blocks === 1 && !P.st.combos && !A.recoil && Math.abs(P.y-A.y)<55,
     'guarding the last hit prevents finisher knockback');
+
+  // An immediate fourth light still leaves time for a deliberate defense.
+  for(const answer of ['block','parry','slip','side']){
+    fresh();A.ctl.punch=true;
+    let responded=false,third=0;
+    for(let i=0;i<350;i++){
+      if(A.contact&&A.atk>=0&&A.atkN<=3&&!A.buffer)A.ctl.punch=true;
+      if(A.st.combos){
+        if(!third)third=clock;
+        if(answer==='block')keys.KeyK=true;
+        if(!responded&&A.atkN===4&&P.stun<=0&&Math.abs(A.y-P.y)<39){
+          if(answer==='parry')tap('KeyK');
+          if(answer==='side')keys.KeyD=true;
+          if(answer==='side'||answer==='slip')tap('ShiftLeft');
+          responded=true
+        }
+      }
+      tick(1);
+      if(A.atkN===4&&(A.hit||A.stun>0))break
+    }
+    check(responded&&clock-third>.43&&A.st.dmg===23,'defense after finisher '+answer);
+    if(answer==='block')check(P.st.blocks===1&&A.blocked,'block returning opener');
+    if(answer==='parry')check(A.parried>0,'parry returning opener');
+    if(answer==='slip')check(A.slippedStrike&&A.punchCd>.44,'slip returning opener');
+    if(answer==='side')check(!A.slippedStrike&&A.whiff,'travel out of returning opener')
+  }
 
   // Even the fastest jab link must leave a usable defensive window.
   const defaultRate = ATKS;
@@ -1397,6 +1421,49 @@ function exercise() {
 
   // Context changes the technique, never the combo clock or input count.
   if (exchanges()) {
+    // A target is optional for a jump-heavy, including one outside
+    // tracking range and one thrown without lock-on in free space.
+    for(const locked of [true,false])for(const held of [true,false]){
+      fresh(350);lockOn=locked;tap('Space');tick(25);
+      const height=P.z;
+      check(height>40&&!P.onG&&heavyName(P)===techniques.hammer.name,'airborne heavy preview');
+      padKey('KeyU',true);if(!held)padKey('KeyU',false);
+      tick(2);
+      check(!P.aimT&&P.atk===HEAVY_ID&&moveKey(P)==='hammer'&&!P.onG,'no-target hammer starts in air');
+      if(held){
+        tick(38);
+        check(!P.onG&&P.heldDive&&Math.abs(P.z-height)<.01,'free hammer can hang while charging')
+      }
+      for(let i=0;i<80&&!P.hit;i++)tick(1);
+      check(P.whiff&&!P.st.dmg&&P.stepTaken<=FULL_DRIVE+.01&&moveKey(P)==='hammer','free hammer has finite reach');
+      padKey('KeyU',false);tick(85);
+      check(P.onG&&P.atk<0&&P.atkN===1,'hammer recovers once');
+    }
+    for(const form of [...Object.keys(forms),'counter'])for(const hz of [30,60,120]){
+      fresh(form==='medium'?53:form==='long'?88:32);
+      if(form==='above'){P.z=78;P.onG=false}
+      if(form==='below'){A.z=38;A.onG=false}
+      if(form==='counter')giveCounter(P);
+      tap('KeyJ');
+      let hits=0,third=0;
+      for(let n=0;n<4*hz&&hits<6;n++){
+        tick(1,1/hz);
+        if(P.atk<0||!P.hit||P.atkN<=hits)continue;
+        hits++;
+        check(P.contact&&P.impactGap<1.16,form+' reaches hit '+hits+' at '+hz);
+        if(hits===3)third=clock;
+        if(hits===4){
+          check(clock-third>.43,form+' real defensive gap');
+          const peer=mk('Peer','#aaa',0,16),lag=NET.lag;
+          peer.seen={a:3,c:0,w:0,j:0,d:0};
+          NET.lag=.18;puppetPre(peer,rec(P));NET.lag=lag;
+          check(peer.afterFinish&&peer.entryTime===P.entryTime&&peer.atkT<=STR[CHAIN[0]].hitAt*.18,
+             form+' peer preserves the approach before contact')
+        }
+        if(hits<6)tap('KeyJ')
+      }
+      check(hits===6&&P.st.dmg===46,form+' two full strings at '+hz)
+    }
     const clocks={};
     for (const [form,distance,expected] of [
       ['close',32,['jab','hook','kick','knee']],

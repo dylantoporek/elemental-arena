@@ -161,6 +161,8 @@ While locked on, press forward or leave the stick neutral to attack the selected
 
 A fresh grounded flying kick steps in from up to 3.4 m. That adds up to 0.8 m of travel and 75 ms of startup. The step is vulnerable. A retreat, sidestep or earlier strike can beat it. The fighter must still reach the same contact distance to land the kick. Airborne attacks keep their usual range.
 
+Press Triangle or U during a jump to start the diving hammer, even in empty space or beyond tracking range. You can hold it in midair to charge, then release to dive along your aim. A distant strike can still miss.
+
 Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signals a guard break. At 450 ms of charge the fighter automatically rushes up to 4.4 m and then strikes. This can reach an opponent 5 m away. The rush commits to a direction on release, so a well-timed sidestep can still beat it.
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
@@ -169,7 +171,7 @@ Tap **Square / J** once per move. After a miss or block, a queued tap continues 
 
 A blocked first or second light still lets you press for the next light, with full recovery and no rhythm bonus. Holding guard absorbs the string while stamina lasts. A timely parry can reverse it and a dodge can escape. Dropping guard to punch cannot interrupt a continued string. At normal speed, the defender can attack again if you wait more than 160 ms after recovering from a blocked hit.
 
-A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. The extra entry step is unavailable for an immediate fourth strike. Move about a third of a metre closer or wait for the combo to reset.
+A clean third strike pushes the fighters about 2.9 m apart. At the edge of the court the attacker recoils to make room. Press Square or J again to step back into range and start the next string. The step follows the original opponent’s knockback and gives them time to block, parry or dodge. Changing targets uses normal opener range. The fighter must still reach the opponent to deal damage.
 
 ## Training in the autumn court
 

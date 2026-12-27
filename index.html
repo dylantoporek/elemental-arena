@@ -2721,7 +2721,7 @@ const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
 function rec(f,more){const w=f.wall;return Object.assign({seal:f.seal&&clock-f.seal.time<SEAL_DELAY?f.seal:undefined,bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),ps:f.parried||0,cover:!!f.coverOnly,gd:f.guard||f.parried>0&&f.ctl.guard?1:0,rc:f.recharging?1:0,
- mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,cs:f.cmbStep,cf:f.chainForm,run:f.entryTime||0,jg:f.juggled||0,rt:f.returning?1:0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
+ mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,cs:f.cmbStep,cf:f.chainForm,af:f.afterFinish||undefined,run:f.entryTime||0,jg:f.juggled||0,rt:f.returning?1:0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
@@ -2738,7 +2738,18 @@ function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
  f.juggled=r.jg||0;f.boundT=r.root||0;f.blinkT=r.bt||0;
  f.ctl.mx=r.mx;f.ctl.my=r.my;f.ctl.guard=!!r.gd;f.recharging=!!r.rc;f.face=r.f;f.hp=r.hp;f.stun=r.st;f.parried=r.ps||0;f.coverOnly=!!r.cover;f.mana=r.mn;
  f.ctl.altHeld=!!r.cg;if(striker(f))f.sta=r.sa??100;
- if(r.a!==s.a){s.a=r.a;if(r.la<STR.length&&striker(f)){f.cmbStep=r.cs|0;startStrike(f,r.la,null,r.cf);f.entryTime=r.run||0;f.returning=!!r.rt}else startAtk(f,r.la);f.atkT=Math.min(NET.lag,ATK[r.la].hitAt-.04)}
+ if(r.a!==s.a){
+  s.a=r.a;
+  const q=ATK[r.la];
+  if(r.la<STR.length&&striker(f)){
+   f.cmbStep=r.cs|0;f.afterFinish=!!r.af;
+   startStrike(f,r.la,null,r.cf);f.entryTime=r.run||0;f.returning=!!r.rt
+  }else startAtk(f,r.la);
+  // Room lag is real time. Convert it to the slower wind-up clock so
+  // the replay never skips the step that puts the next attack in reach.
+  const lead=NET.lag*q.hitAt/(q.hitAt+f.entryTime);
+  f.atkT=Math.min(lead,f.afterFinish?q.hitAt*.18:q.hitAt-.04)
+ }
  if(r.c!==s.c){s.c=r.c;const sp=S[r.lc];if(sp){f.atk=-1;f.cast=castTime(sp)-Math.min(NET.lag,castTime(sp)*.6);f.spell=sp}}
  if(r.w!==s.w){s.w=r.w;if(EL[r.lw]){f.q=[r.lw];f.mana=100;f.wallCd=0;f.cast=0;f.atk=-1;raiseWall(f)}}
  if(r.j!==s.j){s.j=r.j;f.ctl.jump=true}
@@ -3072,7 +3083,8 @@ function atkTarget(f,preview=false){
  if(!preview)f.aimDir=dir;
  let best=null,score=Infinity;
  for(const e of enemiesOf(f)){
-  if(Math.abs(e.z-f.z)>=(exchanges()?88:70)||inRoyale()&&!brVisible(f,e))continue;
+  const falling=f.afterFinish&&f.finishTarget===e&&e.juggled>0;
+  if((!falling&&Math.abs(e.z-f.z)>=(exchanges()?88:70))||inRoyale()&&!brVisible(f,e))continue;
   const d=Math.hypot(e.x-f.x,e.y-f.y)-((e.rad||FR)-FR);
   if(d>TRACK+(f.chgOk?20:0))continue;
   const delta=Math.abs(angDiff(Math.atan2(e.y-f.y,e.x-f.x),dir));
@@ -3101,7 +3113,7 @@ function spendMagic(f,cost){
 // [contact distance, maximum forward step]. Longer steps bring the
 // fighter into range without extending the fist hitbox.
 const reach={'Snap jab':[31,33],'Wide cross':[34,37],'Lead uppercut':[28,31],'Rear uppercut':[35,32]};
-const CHARGE_TIME=.45,CHARGED_SWING=.19,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=8;
+const CHARGE_TIME=.45,CHARGED_SWING=.19,BREAK_TIME=.32,FULL_DRIVE=132,CHAIN_STEP=18;
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
 const fullHeavy=f=>f.chgOk&&f.chg>=CHARGE_TIME;
 // The four timing slots remain stable for input buffers, AI and network replay.
@@ -3131,6 +3143,9 @@ const PARRY_STUN=.60,SLIP_RECOVERY=.45;
 const BODY_GAP=23,CLOSE_RANGE=40;
 const extraRadius=f=>(f?.rad||FR)-FR;
 const bodyGap=(a,b)=>BODY_GAP+extraRadius(a)+extraRadius(b);
+function jumpHeavy(f,target){
+ return exchanges()&&(!f.onG||f.vz>0)&&!f.wall&&(!target||f.z>=target.z)
+}
 function chooseForm(f,target){
  if(!exchanges())return 'close';
  if(!target)return 'long';
@@ -3192,7 +3207,9 @@ function previewMoves(f,entry=entryMoves(f)){
 }
 function heavyName(f,entry=entryMoves(f)){
  if(!exchanges())return STR[HEAVY_ID].n;
- return f.atk===HEAVY_ID?moveName(f):techniques[entry[HEAVY_ID]].name
+ if(f.atk===HEAVY_ID)return moveName(f);
+ if((!f.onG||f.vz>0)&&jumpHeavy(f,atkTarget(f,true)))return techniques.hammer.name;
+ return techniques[entry[HEAVY_ID]].name
 }
 function nextName(f,entry=entryMoves(f)){
  const next=nextLight(f);
@@ -3302,14 +3319,28 @@ function prepareStep(f,o,Q){
  const target=Math.max(BODY_GAP,range-(follow?9:5))+radius;
  f.stepGap=Math.max(0,d-target);
  const flying=f.atk===CHAIN[0]&&f.chainForm==='long';
- // A fresh long opener gets a short, vulnerable run-up. Spend extra
- // time only on the part beyond the usual kick. No chase after a finisher.
+ // Keep the finisher push. A new light can step back into range of that
+ // opponent, including during the last part of the airborne knockback.
+ const chase=f.afterFinish&&o&&o===f.finishTarget&&f.atk===CHAIN[0]&&
+  !f.wall&&!f.boundT&&!f.tired&&o.dashT<=0&&o.evd<=0&&facing>.58;
+ f.finishTarget=null;
  const runIn=flying&&f.onG&&o?.onG&&!f.wall&&!f.boundT&&!f.tired&&
-  !f.afterFinish&&o.dashT<=0&&o.evd<=0&&facing>.58;
+  o.dashT<=0&&o.evd<=0&&facing>.58;
  const extra=runIn?clamp(d-radius-(LONG_REACH-5),0,ENTRY_REACH-LONG_REACH):0;
  f.entryTime=extra/320;
- if(f.entryTime)markLaunch(f);
  f.stepLimit=flying?LONG_REACH+extra-range:drive+(follow?CHAIN_STEP:0);
+ if(chase){
+  // Give the defender time to guard, slip or parry after hit-stun. For
+  // a launcher, time this step to the existing fall, without re-aiming.
+  const rate=duelRate(f),since=clock-f.finishAt;
+  const drop=o.juggled?Math.max(0,o.z-supportAt(o.x,o.y,o.z)[0]):0;
+  const fall=drop?(o.vz+Math.sqrt(o.vz**2+2*GRAV*drop))/GRAV:0;
+  const windup=Math.max(.49-since,Math.min(.55,fall));
+  f.entryTime=Math.max(f.entryTime,windup*rate-Q.hitAt);
+  f.stepLimit=ENTRY_REACH-range;
+  f.stepGap=Math.max(0,Math.max(d,FINISH_GAP)-target)
+ }
+ if(f.entryTime)markLaunch(f);
  f.drive=facing>.58?Math.min(f.stepGap,f.stepLimit):drive*.55;
  f.readStep=!!o&&facing>.58&&!f.chgOk&&f.drive<f.stepLimit&&o.dashT<=0&&o.evd<=0;
  f.stepTarget=target;
@@ -3320,7 +3351,7 @@ function advanceStrike(f,o,Q,from,to){
  if(from>=Q.hitAt||to<=from)return;
  const wind=f.chgOk?Q.wu/Q.h:.08;
  // Carry momentum into the kick and brake just before extension.
- const phase=t=>E3((t/Q.hitAt-wind)/(1-wind-(f.entryTime||0)*1.6));
+ const phase=t=>E3((t/Q.hitAt-wind)/(1-wind-Math.min(.22,f.entryTime||0)*1.6));
  const dx=o?o.x-f.x:0,dy=o?o.y-f.y:0;
  const gap=o?Math.hypot(dx,dy):Infinity,radius=(o?.rad||FR)-FR;
  if(from<Q.hitAt*.58&&f.aimT&&!f.pup&&!f.chg){
@@ -3366,7 +3397,7 @@ function advanceStrike(f,o,Q,from,to){
  if(!f.swingSound&&to>Q.hitAt*.62){f.swingSound=true;foley('swish',Q.rising?1.04:.72)}
 }
 function swingRate(f,Q){
- return f.entryTime?duelRate(f)*Q.hitAt/(Q.hitAt+f.entryTime):duelRate(f)
+ return f.entryTime&&(!f.hit||!f.afterFinish)?duelRate(f)*Q.hitAt/(Q.hitAt+f.entryTime):duelRate(f)
 }
 function fighterDefense(f,I,dt){
  f.bufferT=Math.max(0,(f.bufferT||0)-dt);
@@ -3436,7 +3467,6 @@ function strikeInput(f,I,defending){
 function notice(f,label,color='#ffda89'){
  f.notice={label,color,until:clock+.62};
 }
-// Aerial links use vertical impulses. Never attach the fighters together.
 // A miss or block preserves the route. Only clean hits earn a fast link.
 const canContinueString=f=>!f.slippedStrike&&f.cmbStep>0&&f.cmbStep<CHAIN.length;
 // Time each arc from the next strike's contact clock, including slower AI.
@@ -3450,7 +3480,8 @@ function aimDive(f,target,t){
  // Commit to a point in space once. A sidestep or a jump can still win.
  t=clamp(t,.055,.33);
  const height=f.chgOk?11:f.cmbStep===2?12:f.cmbStep===3?22:18;
- f.vz=clamp((target.z+height-f.z)/t+GRAV*t*.5,-570,Math.min(235,Math.max(0,f.vz)+95))
+ const floor=target?target.z:supportAt(f.x,f.y,f.z)[0];
+ f.vz=clamp((floor+height-f.z)/t+GRAV*t*.5,-570,Math.min(235,Math.max(0,f.vz)+95))
 }
 function airborne(f,vz){
  f.onG=false;f.plat=null;f.flip=-1;f.vz=vz
@@ -3567,10 +3598,11 @@ function duelHitStun(f,o,Q,stun){
  o.pressureT=(recovery+.20)/rate;
  return Math.min(stun,Math.max(earliest*.45,earliest-.15))
 }
-// Even the flying kick falls 10 units short after a finisher.
-// Leave a little ground to cover. At the rim, transfer unused push to recoil.
+// At the rim, transfer unused push to the attacker. Remember who was
+// displaced so the next input cannot chase a different opponent.
 const FINISH_GAP=88,FINISH_TIME=.23;
 function pushFinisher(f,o,ux,uy){
+ f.finishTarget=o;f.finishAt=clock;
  const [x,y]=inside(f.x+ux*FINISH_GAP,f.y+uy*FINISH_GAP,FR);
  const [rx,ry]=inside(x-ux*FINISH_GAP,y-uy*FINISH_GAP,FR);
  o.recoil={x:x-o.x,y:y-o.y,t:0};
@@ -3768,7 +3800,7 @@ const striker=f=>!f.foe&&!f.boss;
 function spend(f,n){if(f.pup||!striker(f))return;f.sta=Math.max(0,f.sta-n);f.staT=.6;if(f.sta<=0&&!f.tired){f.tired=true;if(f===P||f===A||f.ally)txt(f.x,f.y,f.z+BODY+36,'Out of breath','#ffd27a')}}
 function nextStrike(f,k,dir=f.pressDir){
  if(!f.pup&&(f.sta<1||f.tired)){if(f===P&&!texts.some(x=>x.s==='Out of breath'))txt(f.x,f.y,f.z+BODY+36,'Out of breath','#ffd27a');return}
- f.afterFinish=f.comboT>0&&f.cmbStep===CHAIN.length;
+ f.afterFinish=k==='l'&&f.comboT>0&&f.cmbStep===CHAIN.length&&!!f.finishTarget;
  f.cmbStep=k==='a'?0:f.comboT>0&&f.cmbStep<CHAIN.length?f.cmbStep+1:1;
  startStrike(f,k==='a'?HEAVY_ID:CHAIN[f.cmbStep-1],dir)
 }
@@ -4647,9 +4679,11 @@ function startAtk(f,s,replayForm=null){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.a
   // Pick only at the start, after directional targeting. Follow-ups keep the
   // same motion family even when the opener has closed the entire gap.
   if(f.pup&&Object.hasOwn(forms,replayForm))f.chainForm=replayForm;
+  else if(s===HEAVY_ID&&jumpHeavy(f,T))f.chainForm='above';
   else if(s===CHAIN[0]||s===HEAVY_ID)f.chainForm=f.returning?'close':chooseForm(f,T);
-  if(f.chainForm==='above'&&T&&!f.onG&&!f.pup)aimDive(f,T,STR[s].hitAt/duelRate(f));
-  prepareStep(f,T,STR[s]);return
+  prepareStep(f,T,STR[s]);
+  if(f.chainForm==='above'&&!f.onG&&!f.pup)aimDive(f,T,(STR[s].hitAt+f.entryTime)/duelRate(f));
+  return
  }
  let lk=1;if(!T&&f.aimDir!=null)f.face=f.aimDir;if(T){const d=Math.hypot(T.x-f.x,T.y-f.y)-((T.rad||FR)-FR);f.face=Math.atan2(T.y-f.y,T.x-f.x);if(d<ATK[s].range*.6)lk=.35}if(f.tired)lk*=.7;
  const l=ATK[s].lunge*lk;f.vx+=Math.cos(f.face)*l;f.vy+=Math.sin(f.face)*l;}
@@ -4821,7 +4855,7 @@ function upd(f,o,dt,free){
   f.heldDive=true;
   f.vz=0
  }else if(!f.onG||f.vz>0){
-  if(f.heldDive&&f.atk===HEAVY_ID&&f.aimT&&!f.pup){
+  if(f.heldDive&&f.atk===HEAVY_ID&&!f.pup){
    const left=STR[f.atk].hitAt-f.atkT;
    aimDive(f,f.aimT,(left+(CHARGED_SWING-left)*chargeFraction(f))/duelRate(f))
   }
