@@ -1036,7 +1036,7 @@ function exercise() {
       if (defense==='parry') keys.KeyK=true;
       else tap('ShiftLeft');
       tick(10);
-      check(P.hp===100 && counterReady(P) && nextName(P)==='Rib counter',
+      check(P.hp===100 && counterReady(P) && nextName(P)===(defense==='parry'?'Rising palm':'Rib counter'),
         defense+' opens counter');
       check(P.response?.kind===defense && Math.abs(P.y-16)<1, defense+' stays in range');
       if(defense==='parry'){
@@ -1056,11 +1056,32 @@ function exercise() {
         if(P.hit && P.contact && P.atk>=0 && P.cmbStep<3 && !P.buffer)tap('KeyJ');
         tick(1);
       }
-      check(seen.join()==='body,elbow,sweep' && P.st.combos===1 && P.st.dmg===23,
-        defense+' chains into a single sweep '+seen);
+      check(seen.join()===(defense==='parry'?'palm,backfist,thrust':'body,elbow,sweep') && P.st.combos===1 && P.st.dmg===23,
+        defense+' gets its own counter string '+seen);
       check(A.response?.kind==='fall' && A.vz===0 && !!A.recoil, 'grounded breakfall');
       tick(63);
       check(!A.response && !counterReady(P) && nextName(P)==='Flying kick', 'clean reset after counter knockback');
+    }
+    for(const action of ['wait','dodge','counter']){
+      fresh(32);
+      nextStrike(A,'l');
+      tick(10);keys.KeyK=true;tick(10);keys.KeyK=false;
+      check(stoppedStrike(A)?.key==='jab'&&A.atk<0&&parryFraction(P)>0,'held contact without an active attack');
+      if(action==='dodge'){
+        keys.KeyD=true;tap('ShiftLeft');tick(3);keys.KeyD=false;
+        check(P.dashT>0&&!stoppedStrike(A)&&!P.response?.hold,'step releases the contact pose');
+        check(parryFraction(P)>0&&nextName(P)==='Rising palm','step preserves parry window');
+        continue
+      }
+      for(let i=0;i<80&&P.counterT>.025;i++){
+        tick(1);
+        check(exchangeAction(P)==='parry'&&stoppedStrike(A)?.key==='jab'&&A.atk<0,'pose lasts with shockwave');
+      }
+      check(P.counterT>0&&P.counterT<=.025,'reach final frames of the window');
+      if(action==='counter')tap('KeyJ');
+      tick(5);
+      check(!stoppedStrike(A)&&!parryFraction(P)&&exchangeAction(P)!=='parry','release both at '+action);
+      check(action==='counter'?moveKey(P)==='palm':P.atk<0,'late input or natural expiry')
     }
     fresh(32);
     keys.KeyK=true;
@@ -1439,11 +1460,19 @@ function exercise() {
       padKey('KeyU',false);tick(85);
       check(P.onG&&P.atk<0&&P.atkN===1,'hammer recovers once');
     }
-    for(const form of [...Object.keys(forms),'counter'])for(const hz of [30,60,120]){
+    const cadence=new Map(),openers=new Set();
+    for(const form of [...Object.keys(forms),'counter','parry'])for(const hz of [30,60,120])for(let v=0;v<3;v++){
       fresh(form==='medium'?53:form==='long'?88:32);
+      P.rotations={[form]:v,continuation:v};
+      const base=form==='counter'?returnMoves:form==='parry'?parryMoves:variations[form][v];
+      const expected=[...base.slice(0,3),...variations.continuation[v]];
+      if(forms[form])openers.add(expected.slice(0,3).join());
+      const frames=[];
       if(form==='above'){P.z=78;P.onG=false}
       if(form==='below'){A.z=38;A.onG=false}
       if(form==='counter')giveCounter(P);
+      if(form==='parry')giveCounter(P,.53);
+      check(previewMoves(P)===base&&nextName(P)===techniques[base[0]].name,form+' stable preview');
       tap('KeyJ');
       let hits=0,third=0;
       for(let n=0;n<4*hz&&hits<6;n++){
@@ -1451,19 +1480,28 @@ function exercise() {
         if(P.atk<0||!P.hit||P.atkN<=hits)continue;
         hits++;
         check(P.contact&&P.impactGap<1.16,form+' reaches hit '+hits+' at '+hz);
+        frames.push(n);
+        check(moveKey(P)===expected[hits-1],form+' variation '+v+' hit '+hits);
+        if(hits<6)check(nextName(P)===techniques[expected[hits]].name,form+' preview after hit '+hits);
         if(hits===3)third=clock;
         if(hits===4){
           check(clock-third>.43,form+' real defensive gap');
           const peer=mk('Peer','#aaa',0,16),lag=NET.lag;
           peer.seen={a:3,c:0,w:0,j:0,d:0};
           NET.lag=.18;puppetPre(peer,rec(P));NET.lag=lag;
-          check(peer.afterFinish&&peer.entryTime===P.entryTime&&peer.atkT<=STR[CHAIN[0]].hitAt*.18,
+          check(moveKey(peer)===expected[3]&&peer.afterFinish&&peer.entryTime===P.entryTime&&peer.atkT<=STR[CHAIN[0]].hitAt*.18,
              form+' peer preserves the approach before contact')
         }
         if(hits<6)tap('KeyJ')
       }
-      check(hits===6&&P.st.dmg===46,form+' two full strings at '+hz)
+      check(hits===6&&P.st.dmg===46,form+' two full strings at '+hz);
+      const key=form+hz,signature=JSON.stringify([frames,P.sta]);
+      if(!v)cadence.set(key,signature);
+      check(cadence.get(key)===signature,form+' variation preserves hit frames and stamina');
+      check(P.rotations.continuation===(v+1)%3&&(!forms[form]||P.rotations[form]===(v+1)%3),
+        form+' rotate once per string')
     }
+    check(openers.size===15,'fifteen different light strings');
     const clocks={};
     for (const [form,distance,expected] of [
       ['close',32,['jab','hook','kick','knee']],

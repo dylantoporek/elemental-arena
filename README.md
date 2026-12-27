@@ -108,17 +108,17 @@ Hold **L2 / LT** or **C** for 150 ms while grounded to plant your feet and recov
 
 ## Melee strikes
 
-Tap Square or J once per hit. The first press selects a three-hit string using your aimed opponent's position. The moves stay in that order as you close in or land. You can redirect later strikes or stop after any hit. Triangle or U selects its own heavy when you begin the attack.
+Tap Square or J once per hit. Height takes priority over distance on the first press. Each fighter cycles through three strings per starting position, keeping the selected moves as they close in or land. You can aim later strikes elsewhere or stop after any hit. Every light string uses the same timing, stamina costs and damage (5 + 8 + 10). Triangle or U selects a heavy at the start of the attack.
 
-| Starting position | Square / J | Triangle / U |
-| --- | --- | --- |
-| Close, up to 1.33 m | Snap jab → body hook → high kick | Driving knee |
-| Medium, up to 2.13 m | Sliding kick → spring knee → cartwheel heel | Turning back kick |
-| Long, beyond 2.13 m | Flying kick → spinning backfist → twin palm | Flying elbow |
-| At least 0.4 m above | Diving heel → falling elbow → twin stomp | Double hammer |
-| At least 0.4 m below | Skyward fist → rising instep → backflip kick | Spiral uppercut |
+| Start | First string | Second string | Third string | Heavy |
+| --- | --- | --- | --- | --- |
+| Close, up to 1.33 m | Snap jab → body hook → high kick | Step-in elbow → crescent kick → spinning backfist | Driving knee → body hook → spiral uppercut | Driving knee |
+| Medium, up to 2.13 m | Sliding kick → spring knee → cartwheel heel | Spring knee → knife hand → turning back kick | Rising palm → spinning backfist → crescent kick | Turning back kick |
+| Long, beyond 2.13 m | Flying kick → spinning backfist → twin palm | Flying elbow → body hook → cartwheel heel | Diving heel → step-in elbow → turning back kick | Flying elbow |
+| At least 0.4 m above | Diving heel → falling elbow → twin stomp | Falling elbow → diving heel → double hammer | Knife hand → spring knee → diving heel | Double hammer |
+| At least 0.4 m below | Skyward fist → rising instep → backflip kick | Spring knee → skyward fist → spiral uppercut | Rising palm → crescent kick → rising instep | Spiral uppercut |
 
-Height takes priority over distance. All five strings use the same strike timing, stamina costs and damage (5 + 8 + 10). The HUD shows the moves available at your current spacing.
+Tap light again after a finisher knocks the opponent away to pursue the same target. The follow-up rotates independently through **flying kick → rising palm → turning back kick**, **flying elbow → rising instep → double hammer**, and **spring knee → spinning backfist → high kick**. Each hit still needs a press. The defender has time to block, slip or parry the approach.
 
 At default speed, the first light connects in 111 ms. The second and third take 174 ms and 209 ms from the start of each strike. A tapped heavy takes 230 ms. Holding Triangle or U still charges for up to 450 ms. The timings include the swing and exclude the brief pause on contact.
 
@@ -141,11 +141,14 @@ These are pauses at default tuning in the normal duel. The **Melee parry and sli
 
 **Attacking from below.** Catch a descending fighter with the skyward fist. A clean hit launches the opponent and carries you up after them. Tap again to kick them higher, then finish with a backflip kick. You can guard, parry or air-dash once the stun wears off. Three launches are the limit before landing. The Colossus stays grounded. A high jump can still clear the opening fist.
 
-A successful melee parry sends a white shockwave outward. It fades as the counter window runs down and clears if you counter or get interrupted. A spell vanish keeps its gold flash. Press **Square / J** while the wave is visible. The hit can land later. Reduced motion keeps the timing ring visible.
+A successful melee parry sends a white shockwave outward. The guard braces against the incoming strike until the window closes or the fighters move apart. Stepping away releases the pose and leaves the remaining counter time available. It fades as the counter window runs down and clears if you counter or get interrupted. A spell vanish keeps its gold flash. Press **Square / J** while the wave is visible. The hit can land later. Reduced motion keeps the timing ring visible.
 
 A dodge leaves a teal afterimage. Paired teal arcs mark an evaded attack. In solo play and online duels, slipping a melee hit in place slows both fighters to 12% speed for 210 ms. The action eases back to full speed over the next 210 ms. Empty slips, directional dodges, spell evades and online group fights keep normal speed. Reduced motion skips the afterimages, glints and arcs.
 
-Parry or evade an incoming melee strike at close range. The HUD changes to **rib counter → elbow → low sweep**. Press Square or J within 530 ms of game time after parrying a fighter or 430 ms after a close evade to start this chain. You can press during your step or while still holding guard after a parry. Each follow-up needs a fresh input. A held block alone gives no counter. The sweep knocks the opponent away along the ground into a breakfall. A high kick launches them. Both finishers leave the same gap.
+Press Square or J to counter after a successful defense. Each follow-up needs a fresh input. Both finishers send the opponent into a grounded breakfall.
+
+- **Parry** gives 530 ms of game time to start **rising palm → spinning backfist → twin palm**. You can press while still holding guard. An ordinary block gives no counter.
+- **Slip or close evade** gives 430 ms to start **rib counter → step-in elbow → low sweep**. You can press during the step.
 
 A melee parry staggers the attacker for 600 ms. During that stagger, a fresh R1 or K press timed within 190 ms of the return strike can parry it. A grounded fighter can vanish through a spell with a tap in the last 120 ms. Holding guard early, dodging or punching cannot cancel the stagger. This extra defense only applies after a parry.
 
@@ -167,7 +170,7 @@ Hold U or Triangle to charge the selected heavy. The white mark at 320 ms signal
 
 On a clean full-charge hit, tap J or Square at contact to start a fresh three-hit chain. The heavy leaves the opponent close enough to follow up. They can still guard, parry or step out.
 
-Tap **Square / J** once per move. After a miss or block, a queued tap continues the same string at the end of the swing. You can also tap during the next 420 ms. This applies to all five light strings and the rib counter string. Missing grants no extra reach, hit pressure or timing bonus. A successful stationary slip or parry cancels the queued follow-up. The defender can block, parry or dodge between hits. After a clean hit, a counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
+Tap **Square / J** once per move. After a miss or block, a queued tap continues the same string at the end of the swing. You can also tap during the next 420 ms. This applies to every light string, including continuations and both counters. Missing grants no extra reach, hit pressure or timing bonus. A successful stationary slip or parry cancels the queued follow-up. The defender can block, parry or dodge between hits. After a clean hit, a counterpunch has to wait until the sequence breaks. If the attacker hesitates for more than 200 ms after recovery at normal speed, the defender can attack again.
 
 A blocked first or second light still lets you press for the next light, with full recovery and no rhythm bonus. Holding guard absorbs the string while stamina lasts. A timely parry can reverse it and a dodge can escape. Dropping guard to punch cannot interrupt a continued string. At normal speed, the defender can attack again if you wait more than 160 ms after recovering from a blocked hit.
 

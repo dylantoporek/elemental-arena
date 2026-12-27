@@ -224,7 +224,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>A</kbd> <kbd>D</kbd></dt><dd>Circle left / right</dd>
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
 <dt><kbd>Shift</kbd></dt><dd>Tap without a direction to slip in place at melee range or step back farther out. Hold a direction to travel, including back to retreat. Time the slip just before a hit to counter. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
-<dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. After a parry or close evade, tap light to counter to the ribs, then elbow and sweep.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 3.4 m.</dd>
+<dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. Tap again after a finisher to continue. A parry opens a rising palm counter. A close evade opens a rib counter.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 3.4 m.</dd>
 <dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. At full charge you rush forward up to 4.4 m before striking. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Press J while the white shockwave is visible to start a counter. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
 <dt><kbd>K</kbd> + <kbd>1–5</kbd></dt><dd>Raise a wall using the spell’s first element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
@@ -2721,7 +2721,7 @@ const r1=v=>Math.round(v*10)/10;
 function fid(f){if(!f)return null;if(f===P)return NET.host?'h':'g';if(f===A)return NET.host?'g':'h';if(f===boss)return'b';const i=allies.indexOf(f);if(i>=0)return'a'+i;const j=foes.indexOf(f);return j>=0?'f'+j:null}
 function netFighter(id){if(!id)return null;if(id==='h')return NET.host?P:A;if(id==='g')return NET.host?A:P;if(id==='b')return boss;if(id[0]==='a')return allies[+id.slice(1)];if(id[0]==='f')return foes[+id.slice(1)];return null}
 function rec(f,more){const w=f.wall;return Object.assign({seal:f.seal&&clock-f.seal.time<SEAL_DELAY?f.seal:undefined,bn:f.blinks||0,bt:r1(f.blinkT||0),root:r1(f.boundT||0),x:r1(f.x),y:r1(f.y),z:r1(f.z),vx:Math.round(f.vx),vy:Math.round(f.vy),vz:Math.round(f.vz),f:Math.round(f.face*100)/100,hp:r1(f.hp),mn:Math.round(f.mana),st:r1(f.stun),ps:f.parried||0,cover:!!f.coverOnly,gd:f.guard||f.parried>0&&f.ctl.guard?1:0,rc:f.recharging?1:0,
- mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,cs:f.cmbStep,cf:f.chainForm,af:f.afterFinish||undefined,run:f.entryTime||0,jg:f.juggled||0,rt:f.returning?1:0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
+ mx:Math.round(f.ctl.mx*100)/100,my:Math.round(f.ctl.my*100)/100,a:f.nAtk||0,la:f.lAtk||0,cs:f.cmbStep,cf:f.chainForm,route:f.route?routes.indexOf(f.route):undefined,af:f.afterFinish||undefined,run:f.entryTime||0,jg:f.juggled||0,rt:f.returning?1:0,sa:Math.round(f.sta??100),cg:f.ctl.altHeld?1:0,c:f.nCast||0,lc:f.lCast||'',w:f.nWall||0,lw:f.lWall||'',j:f.nJ||0,d:f.dashN||0,wl:w?(w.up?2:1):0,wn:w?[r1(w.nx),r1(w.ny)]:0},more||{})}
 // drive a puppet from what was sent: inputs, facing, health; replay any new actions
 function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
  const s=f.seen||(f.seen={a:r.a,c:r.c,w:r.w,j:r.j,d:r.d});
@@ -2743,7 +2743,8 @@ function puppetPre(f,r){if(!r)return;f.pup=true;receiveSeal(f,r);
   const q=ATK[r.la];
   if(r.la<STR.length&&striker(f)){
    f.cmbStep=r.cs|0;f.afterFinish=!!r.af;
-   startStrike(f,r.la,null,r.cf);f.entryTime=r.run||0;f.returning=!!r.rt
+   startStrike(f,r.la,null,r.cf);f.entryTime=r.run||0;f.returning=!!r.rt;
+   f.route=Number.isInteger(r.route)?routes[r.route]:null
   }else startAtk(f,r.la);
   // Room lag is real time. Convert it to the slower wind-up clock so
   // the replay never skips the step that puts the next attack in reach.
@@ -3136,6 +3137,30 @@ const forms={
  above:['dive','chop','stomp','hammer'],
  below:['rise','instep','flipKick','spiral']
 };
+// Pick once, at the start of a string. The rotation belongs to the fighter
+// and to the starting context, so reading the HUD never advances it.
+const parryMoves=['palm','backfist','thrust'];
+const variations={
+ close:[forms.close,['elbow','crescent','backfist'],['knee','hook','spiral']],
+ medium:[forms.medium,['piston','axe','heel'],['palm','backfist','crescent']],
+ long:[forms.long,['spear','hook','wheel'],['dive','elbow','heel']],
+ above:[forms.above,['chop','dive','hammer'],['axe','piston','dive']],
+ below:[forms.below,['piston','rise','spiral'],['palm','crescent','instep']],
+ continuation:[['fly','palm','heel'],['spear','instep','hammer'],['piston','backfist','kick']]
+};
+const routes=[...Object.values(variations).flat(),returnMoves,parryMoves];
+function nextRoute(f,group,commit=false){
+ const options=variations[group],i=f.rotations?.[group]||0;
+ if(commit){
+  f.rotations??={};
+  f.rotations[group]=(i+1)%options.length
+ }
+ return options[i]
+}
+function activeMoves(f){
+ if(f.returning)return f.route===parryMoves?parryMoves:returnMoves;
+ return f.route||forms[f.chainForm]||normalMoves
+}
 const LONG_REACH=78,ENTRY_REACH=102; // bounded footwork, same 31-unit contact test
 const PARRY_STUN=.60,SLIP_RECOVERY=.45;
 // Bodies close to the same distance everywhere. Only oversized enemies
@@ -3155,6 +3180,9 @@ function chooseForm(f,target){
  return gap<=CLOSE_RANGE?'close':gap<=64?'medium':'long'
 }
 const techniques={
+ palm:{name:'Rising palm',tip:'handL',height:43},
+ axe:{name:'Knife hand',tip:'handR',height:38},
+ crescent:{name:'Crescent kick',tip:'footL',height:43},
  slide:{name:'Sliding kick',tip:'footL',height:8},
  piston:{name:'Spring knee',tip:'shinL',height:33},
  wheel:{name:'Cartwheel heel',tip:'footR',height:44},
@@ -3189,7 +3217,7 @@ function counterReady(f){
 }
 function moveKey(f,id=f.atk){
  if(id===HEAVY_ID)return (forms[f.chainForm]||normalMoves)[id];
- return (f.returning?returnMoves:forms[f.chainForm]||normalMoves)[id]
+ return activeMoves(f)[id]
 }
 function moveName(f,id=f.atk){
  if(!exchanges())return STR[id].n;
@@ -3199,11 +3227,16 @@ function moveName(f,id=f.atk){
 function entryMoves(f){
  return exchanges()?forms[chooseForm(f,atkTarget(f,true))]:normalMoves
 }
+const formNames=new Map(Object.entries(forms).map(([name,row])=>[row,name]));
 function previewMoves(f,entry=entryMoves(f)){
- if(counterReady(f))return returnMoves;
- if((f.atk>=0&&!f.chgOk)||(f.comboT>0&&f.cmbStep>0&&f.cmbStep<CHAIN.length))
-  return f.returning?returnMoves:forms[f.chainForm]||normalMoves;
- return entry
+ if(!exchanges())return normalMoves;
+ if(counterReady(f))return f.parrySpan?parryMoves:returnMoves;
+ if(f.atk>=0||f.comboT>0){
+  if(f.cmbStep>0&&f.cmbStep<CHAIN.length)return activeMoves(f);
+  if(f.cmbStep===CHAIN.length&&f.finishTarget&&atkTarget(f,true)===f.finishTarget)
+   return nextRoute(f,'continuation')
+ }
+ return nextRoute(f,formNames.get(entry)||'close')
 }
 function heavyName(f,entry=entryMoves(f)){
  if(!exchanges())return STR[HEAVY_ID].n;
@@ -3214,8 +3247,7 @@ function heavyName(f,entry=entryMoves(f)){
 function nextName(f,entry=entryMoves(f)){
  const next=nextLight(f);
  if(!exchanges())return next.n;
- if(counterReady(f))return techniques.body.name;
- const route=f.cmbStep===CHAIN.length?entry:previewMoves(f,entry);
+ const route=previewMoves(f,entry);
  return techniques[route[STR.indexOf(next)]].name
 }
 const deflects=kind=>['parry','catch','brace','turned','check','open'].includes(kind);
@@ -3239,7 +3271,30 @@ function pairContact(f,o,Q,key,oldResponse){
 }
 // Retiming is purely visual. Both rigs sample simulation time, including
 // hit-stop. The tail still ends on the original reaction expiry.
+const parryDefenders=new WeakMap();
+function holdParry(f,o,key){
+ if(!o.response||!counterReady(o))return;
+ const hold={key,id:f.atk};
+ parryDefenders.set(hold,o);
+ o.response.hold=hold;
+ if(key&&f.response?.kind==='turned')f.response.hold=hold
+}
+function holdingParry(r){
+ const guard=parryDefenders.get(r.hold);
+ return guard?.response?.hold===r.hold&&counterReady(guard)
+}
+// Only sample the interrupted strike for display. Its hit has already
+// resolved and its attack slot must stay empty throughout the stagger.
+function stoppedStrike(f){
+ const r=f.response;
+ return r?.hold&&r.kind==='turned'&&holdingParry(r)&&f.atk<0?r.hold:null
+}
 function responsePhase(r){
+ if(r.hold){
+  const guard=parryDefenders.get(r.hold);
+  const age=guard.parrySpan-guard.counterT;
+  return .29+.055*E3(age/.084)-.025*E3((age-.084)/.14)
+ }
  const elapsed=1-r.left/r.duration;
  if(r.evadeAt!=null){
   const peak=r.evadeAt/r.duration;
@@ -3952,6 +4007,7 @@ function exchangeAction(f){
  if(!exchanges()&&(f.atk>=0||f.response?.kind!=='slip'))return null;
  if(f.hp<=0||f.wall||f.flip>=0&&!STR[f.atk]||f.cast>0||f.recharging||SG)return null;
  if(STR[f.atk])return moveKey(f);
+ if(f.response?.hold&&!holdingParry(f.response))return null;
  if(f.atk>=0||!f.response||(!f.onG&&!f.response.pair&&f.response.kind!=='lift'))return null;
  if(f.stun<=0&&(f.guard||f.dashT>0)&&!deflects(f.response.kind)&&
     f.response.kind!=='lean'&&f.response.kind!=='slip')return null;
@@ -3980,6 +4036,14 @@ function motionSample(keys,t){
 // lateral tilt and forward weight transfer, all relative to the fighter.
 const readyPose=[.865,-.28,-.46,.16,0,0];
 const closeTracks={
+ // Sink into the rear hip and lift through the open lead hand.
+ palm:[[.26,.64,.15,.32,.4,.16,-.075],[.63,.72,-.17,-.36,.19,.04,.018],
+       [1,.91,-.61,-.94,.045,-.18,.118],[1.2,.96,-.67,-1.02,-.06,-.21,.1],[1.62,.79,-.3,-.52,.19,-.08,.015]],
+ // Load across the opposite shoulder, then cut down through the center.
+ axe:[[.32,.89,-.59,-.95,.06,-.28,-.085],[.68,.84,-.08,-.22,.23,-.09,.04],
+      [1,.69,.41,.81,.42,.21,.125],[1.24,.61,.53,.98,.61,.26,.075],[1.67,.77,.08,.18,.22,.07,0]],
+ crescent:[[.3,.73,.11,.26,.28,.09,-.045],[.64,.83,-.45,-.17,-.05,.21,-.04],
+           [1,.93,-1.12,-.65,-.36,.44,-.07],[1.17,.94,-1.24,-.8,-.42,.39,-.06],[1.65,.74,-.32,-.21,.18,.07,0]],
  // Keep the weight low through the slide. The same leg folds into a knee.
  slide:[[.31,.67,-.38,-.65,.18,.13,0],[.72,.47,-.65,-.41,-.24,.35,.08],
        [1,.39,-.52,-.33,-.34,.43,.015],[1.24,.38,-.63,-.3,-.28,.4,.08],[1.69,.7,-.22,-.07,.41,.14,.02]],
@@ -4041,6 +4105,9 @@ for(const track of Object.values(closeTracks)){
 }
 // Tuck on recovery instead of dragging an extended leg back through the target.
 // Lateral, vertical and forward ankle path, then the toe's pitch component.
+const crescentArc=[[0,.175,.105,.195,-.35],[.34,.2,.16,.14,-.36],
+ [.61,.49,.78,.28,-.23],[.82,.43,1.22,.56,.04],[1,.025,1.43,.72,.15],
+ [1.17,-.28,1.28,.59,.06],[1.43,.18,.72,.43,-.38],[1.72,.23,.18,.21,-.55],[2,.175,.105,.195,-.35]];
 const highArc=[[0,-.175,.105,-.195,-.35],[.34,-.24,.18,-.24,-.53],
  [.56,-.39,.43,-.07,-.61],[.79,-.485,1.01,.43,-.07],[1,0,1.42,.71,.18],
  [1.17,.32,1.35,.63,.19],[1.42,.35,.82,.27,-.12],[1.66,-.07,.29,.08,-.52],[2,-.175,.105,-.195,-.35]];
@@ -4091,10 +4158,10 @@ const turns={
  stomp:['x',[[0,0],[.24,.08],[.67,-.42],[1,-1.07],[1.24,-.83],[1.68,-.21],[2,0]]]
 };
 function turnPose(M,f,dt){
- const flow=M.flow,turn=turns[exchangeAction(f)];
+ const flow=M.flow,stop=stoppedStrike(f),turn=turns[stop?.key||exchangeAction(f)];
  if(!turn&&!flow.turn)return;
  if(turn){
-  const q=STR[f.atk],u=f.chgOk?strikePoseTime(f,q):f.atkT/q.dur;
+  const q=STR[stop?.id??f.atk],u=stop?q.h:f.chgOk?strikePoseTime(f,q):f.atkT/q.dur;
   const time=u<=q.h?u/q.h:1+(u-q.h)/(1-q.h);
   const angle=motionSample(turn[1],Math.min(2,time))[0];
   flow.turn={axis:turn[0],angle:angDiff(angle,0)};
@@ -4113,13 +4180,14 @@ function turnPose(M,f,dt){
 }
 
 function animateExchange(M,f){
- const key=exchangeAction(f);
- if(!key)return false;
- const Q=STR[f.atk],b=M.bones,V=THREE.Vector3;
+ const action=exchangeAction(f);
+ if(!action)return false;
+ const stop=stoppedStrike(f),key=stop?.key||action;
+ const Q=STR[stop?.id??f.atk],b=M.bones,V=THREE.Vector3;
  const rest=readyPose;
  let load=0,hit=0,through=0,phase=0,pose,time=0,prepare=0,coil=0;
  if(Q){
-  const u=f.chgOk?strikePoseTime(f,Q):clamp(f.atkT/Q.dur,0,1);
+  const u=stop?Q.h:f.chgOk?strikePoseTime(f,Q):clamp(f.atkT/Q.dur,0,1);
   phase=Math.min(1,u/Q.h);
   const back=Math.max(0,(u-Q.h)/(1-Q.h));
   time=phase+back;
@@ -4144,7 +4212,7 @@ function animateExchange(M,f){
   // input, whiff or block never forces the next move or moves the hitbox.
   if(f.link&&f.contact&&!f.blocked&&f.buffer&&back>0){
    const id=f.buffer==='a'?HEAVY_ID:CHAIN[f.cmbStep%CHAIN.length];
-   const next=id===CHAIN[0]?'jab':moveKey(f,id);
+   const next=id===CHAIN[0]?nextRoute(f,'continuation')[0]:moveKey(f,id);
    // Ease in from the actual button edge. A late press must not jump
    // straight to a half-loaded pose. Repeated taps keep the blend moving.
    const start=Math.max(.16,((f.linkAt??Q.hitAt)-Q.hitAt)/(Q.dur-Q.hitAt));
@@ -4208,7 +4276,10 @@ function animateExchange(M,f){
   const r=f.response,side=r.pair?.side||1,power=r.force??r.pair?.force??.55;
   const first=E3(phase/.19)*(1-E3((phase-.22)/.31));
   const settle=E3((phase-.12)/.29)*(1-E3((phase-.42)/.48));
-  if(recoilTracks[key]){
+  if(r.hold&&key==='parry'){
+   // Take the weight on bent knees, then settle behind the braced wrist.
+   pose[0]-=.084*settle;pose[3]-=.15*first;pose[5]-=.047*first
+  }else if(recoilTracks[key]){
    const fold=key==='fold';
    // Snap the ribs away first. On body shots the hips retreat as
    // the shoulders pitch forward. Finishers lift the chest and trail the arms.
@@ -4229,7 +4300,7 @@ function animateExchange(M,f){
  const [height,hip,turn,lean,roll,shift]=pose;
  const gap=f.impactGap??(f.aimT?targetGap(f,f.aimT):.95);
  // A blocked strike meets the outside of the guard.
- const blocked=f.blocked&&f.contact;
+ const blocked=stop||f.blocked&&f.contact;
  const reach=blocked?clamp(gap-.24,.49,.92):clamp(gap-.165,.54,.92);
  const v=(x,y,z)=>fr2w(M,f,[x,y,z],0,new V());
  const axis=(x,y,z)=>v(x,y,z).sub(M.root.position);
@@ -4274,6 +4345,12 @@ function animateExchange(M,f){
     leg(load,[.31,.37,.21],[.19,.77,.83],[.1,-.85,-.24]);
     leg(hit,[.035,1.07,-reach-.055],[.12,1.18,-.27],[.04,-.88,-.21])
    }else leg(Math.max(load,hit),[-.09,.105,.035],[-.19,.49,.56],[-.26,-.33,.89])
+  }else if(key==='crescent'){
+   if(left){
+    const [x,y,z,pitch]=motionSample(crescentArc,time);
+    ankle.copy(v(x,y,z+hit*(reach-.72)));
+    pole.lerp(v(x+.23,1.56,.49),hit);toe.copy(axis(x,pitch,.95))
+   }else leg(hit,[-.13,.105,-.02],[-.29,.56,.49],[-.68,-.47,.48])
   }else if(key==='instep'){
    if(left){
     const [x,y,z]=motionSample(instepArc,time);
@@ -4378,6 +4455,21 @@ function animateExchange(M,f){
    if(e)elbow.lerp(v(...e),w)
   };
   switch(key){
+   case 'palm':
+    if(left){
+     arm(load,[.2,.77,.11],[.43,.86,-.14]);
+     arm(hit,[.01,1.43+.12*through,reach+.025],[.21,.91,.43])
+    }else arm(hit,[-.34,1.16,.08],[-.48,1.03,-.15]);
+    break;
+   case 'axe':
+    if(!left){
+     arm(load,[.18,1.83,.16],[-.38,1.68,.06]);
+     arm(hit,[-.04-.19*through,1.28-.35*through,reach],[-.29,1.4,.36])
+    }else arm(hit,[.29,1.34,.22],[.43,1.14,.08]);
+    break;
+   case 'crescent':
+    arm(hit,left?[.47,1.28,.2]:[-.67,1.19,-.22],[s*.48,1.04,-.11]);
+    break;
    case 'slide':
     arm(Math.max(load,hit),left?[.29,.92,.44]:[-.35,.09,-.36],
      left?[.48,.76,.16]:[-.57,.48,-.13]);
@@ -4497,7 +4589,11 @@ function animateExchange(M,f){
    case 'catch':case 'check': arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31]);break;
    case 'brace': arm(hit,[s*.16,1.13,.38],[s*.29,.86,.2]);break;
    case 'parry':
-    if(!left){
+    if(f.response.hold){
+     const low=bodyStrike(f.response.hold.key);
+     arm(hit,left?[.16,low?1.27:1.56,.33]:[-.105,low?1.12:1.48,.47],
+      [s*.34,low?.88:1.12,left?.13:.23])
+    }else if(!left){
      const sweep=E3((phase-.22)/.35);
      arm(hit,[-.12-.42*sweep,1.52-.07*sweep,.46-.16*sweep],[-.42,1.16,.18-.12*sweep])
     }
@@ -4681,6 +4777,11 @@ function startAtk(f,s,replayForm=null){f.nAtk=(f.nAtk||0)+1;f.lAtk=s;f.atkN=(f.a
   if(f.pup&&Object.hasOwn(forms,replayForm))f.chainForm=replayForm;
   else if(s===HEAVY_ID&&jumpHeavy(f,T))f.chainForm='above';
   else if(s===CHAIN[0]||s===HEAVY_ID)f.chainForm=f.returning?'close':chooseForm(f,T);
+  if(s===HEAVY_ID||!exchanges())f.route=null;
+  else if(s===CHAIN[0]&&!f.pup){
+   const group=f.afterFinish&&T&&f.finishTarget===T?'continuation':f.chainForm;
+   f.route=f.returning?(f.parrySpan?parryMoves:returnMoves):nextRoute(f,group,true)
+  }
   prepareStep(f,T,STR[s]);
   if(f.chainForm==='above'&&!f.onG&&!f.pup)aimDive(f,T,(STR[s].hitAt+f.entryTime)/duelRate(f));
   return
@@ -4728,7 +4829,11 @@ function upd(f,o,dt,free){
    f.face=Math.atan2(o.y-f.y,o.x-f.x)
   }
  }
- if(f.response&&(f.response.left-=dt)<=0)f.response=null;
+ if(f.response?.hold){
+  // Let a fighter leave the pose without spending the counter window.
+  if(!holdingParry(f.response)||f.dashT>0||f.cast>0||f.recharging||
+    (f.stun<=0&&(f.ctl.jump||Math.hypot(f.ctl.mx,f.ctl.my)>.32)))f.response=null
+ }else if(f.response&&(f.response.left-=dt)<=0)f.response=null;
  if(f.stun>0||f.cast>0||f.recharging)f.counterT=0;
  for(const k of['evadeCue','punchCd','pressureT','dashCd','dashT','stun','slow','burn','floorBurn','shockCd','wet','hurt','comboT','relT','land','skid','take','hero','rollT','wrCd','wallCd','evd','tkT','pWin','parryCd','parried','blinkT','boundT'])f[k]=Math.max(0,(f[k]||0)-dt);
  if(f.punchCd<1e-9)f.punchCd=0;
@@ -4945,6 +5050,7 @@ function tryHit(f,o,Q,dt=0){
    giveCounter(o,standard?.53:.43);
    reaction(o,lowStrike(key)?'check':'parry',.30);
    reaction(f,'turned',.40);
+   holdParry(f,o,key);
    if(standard){foley('parry');notice(o,'Parry');f.hitN=(f.hitN||0)+1}
    if(standard){
     f.parried=PARRY_STUN;f.gPrev=!!f.ctl.guard;f.pWin=f.parryCd=0;
@@ -5008,13 +5114,13 @@ function tryHit(f,o,Q,dt=0){
   o.vx+=ux*impulse;o.vy+=uy*impulse
  }
  if(o.boss)o.vz=0;
- else if(key==='stomp')o.vz=o.onG?0:Math.min(-215,o.vz);
- else if(Q.launch&&key!=='sweep')o.vz=setup?115:Q.launch*(standard?.68:1);
+ else if(key&&f.chainForm==='above'&&finisher)o.vz=o.onG?0:Math.min(-215,o.vz);
+ else if(Q.launch&&!(f.returning&&finisher))o.vz=setup?115:Q.launch*(standard?.68:1);
  airContact(f,o,Q,false,dt);
  const stun=standard?duelHitStun(f,o,Q,Math.min(.49,Q.stun*.72)*sm):Q.stun*sm;
  o.response=null;o.flip=-1;
  if(f.chainForm==='below'&&o.juggled)reaction(o,'lift',.34);
- else if(key==='sweep'||key==='stomp')reaction(o,'fall',.345);
+ else if(finisher&&key&&(f.returning||f.chainForm==='above'))reaction(o,'fall',.345);
  else if(bodyStrike(key))reaction(o,'fold',key==='hook'?.275:.31);
  else if(key==='jab'||key==='backfist'||key==='hammer'||key==='instep'||key==='slide'||key==='dive')reaction(o,'glance',.335);
  else if(elbowStrike(key))reaction(o,'rock',.37);
@@ -6361,10 +6467,10 @@ function alignStrike(M,fit){
 // Keep the ball of the supporting foot in world space as the hips turn.
 // Allow a real step on long drives, and release before recovery or a dodge.
 function supportFoot(M,f){
- const flow=M.flow,key=exchangeAction(f),q=STR[f.atk];
+ const flow=M.flow,stop=stoppedStrike(f),key=stop?.key||exchangeAction(f),q=STR[stop?.id??f.atk];
  const brace=!q&&f.response?.pair&&key&&key!=='fall'&&key!=='lift';
  if(!f.onG||!key||turns[key]||['fly','slide','spear','piston'].includes(key)||(!q&&!brace)||f.dashT>0){flow.plant=null;return}
- const phase=q?strikePoseTime(f,q):responsePhase(f.response);
+ const phase=stop?q.h:q?strikePoseTime(f,q):responsePhase(f.response);
  const leg=footStrike(key),knee=kneeStrike(key);
  const side=knee||brace||techniques[key]?.tip==='footL'?'R':'L';
  const lead=q?phase/q.h:phase,back=q?(phase-q.h)/(1-q.h):phase;
@@ -6416,9 +6522,13 @@ function meetGuard(M,f,other,o){
   key=pair.key;
   const parry=r.kind==='parry';
   if(parry?o.response?.kind!=='turned':!o.blocked||o.atk<0)return;
-  // Release the contact as the hand sweeps out or the blow recoils.
+  // Fit the two limbs while the counter is live. Stop fitting as soon
+  // as either fighter acts, even if the white ring is still visible.
   const age=r.duration*(1-DEFLECT_START)-r.left;
-  weight=1-E3(age/(parry?.132:pair.follow*.46))
+  if(r.hold){
+   if(!holdingParry(r)||o.response?.hold!==r.hold)return;
+   weight=1
+  }else weight=1-E3(age/(parry?.132:pair.follow*.46))
  }else{
   const q=STR[o.atk];
   if(!f.guard||f.stun>0||!q||o.hit||o.aimT!==f||o.chgOk&&o.chg&&o.chargeAt==null)return;
@@ -6426,6 +6536,10 @@ function meetGuard(M,f,other,o){
   weight=E3((o.atkT/q.hitAt-.55)/.45)
  }
  if(weight<=0||lowStrike(key))return;
+ if(r?.hold&&M.root.position.distanceTo(other.root.position)<1.4){
+  const palm=jointAt(M,'handR');
+  alignStrike(other,{key,target:palm,weight:.93})
+ }
  const tip=other.bones['DEF-'+techniques[key].tip].getWorldPosition(new THREE.Vector3());
  const d=tip.sub(M.root.position),c=Math.cos(f.yaw),s=Math.sin(f.yaw);
  const x=d.x*c-d.z*s,z=d.x*s+d.z*c;
@@ -6777,7 +6891,7 @@ function duelHUD(){
   label(padOn?'LEFT STICK   AIM STRIKE':'WASD   AIM STRIKE',31,460,11,white);
   const route=previewMoves(P,entry);
   const line=exchanges()?CHAIN.map(id=>techniques[route[id]].name.toUpperCase()).join('   ›   '):'JAB   ›   WIDE CROSS   ›   UPPERCUT';
-  label(line,31,486,12,route===returnMoves?jade:gold);
+  label(line,31,486,12,route===returnMoves||route===parryMoves?jade:gold);
   label(input[0]+'   '+nextName(P,entry)+'      '+input[1]+'   '+heavyName(P,entry),31,512,16);
  }else if(padOn&&padPrev[7]){
   label(P.guard?'TAP A SLOT   ·   RAISE WALL':'TAP A SLOT   ·   CAST SPELL',240,512,12,gold)
