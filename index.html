@@ -93,6 +93,10 @@ button{font:600 14px system-ui,sans-serif}
 #online:after{content:"+";margin-left:.5em}
 #online[aria-expanded=true]:after{content:"−"}
 #ov #diff p{max-width:34ch;margin:0 0 1.8cqw}
+#duelSeat{display:flex;gap:6px;margin:0 0 1.1cqw}
+#duelSeat button{flex:1;white-space:nowrap;padding:0 .65cqw}
+#duelSeat button[aria-pressed=true]{background:#f9cf8426;color:var(--acc);border-color:var(--acc)}
+#duelSeat button:is(:focus-visible,.padf){outline:2px solid #fff;outline-offset:2px}
 #ov .levels{grid-template-columns:1fr}
 #ov .levels button:after{content:"→";margin-left:auto;color:var(--acc)}
 #ov .levels button:before{content:"";width:5px;height:14px;transform:skew(-16deg);background:var(--acc);margin-right:15px}
@@ -103,6 +107,7 @@ button{font:600 14px system-ui,sans-serif}
 summary{cursor:pointer}
 .mp{margin-top:.4cqw;padding-top:.5cqw}
 .help{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;font-size:13px;margin:18px 0;color:var(--mute)}
+body.watching .help:not(.watch-help),body:not(.watching) .watch-help{display:none}
 .help b{color:var(--acc);margin-right:5px}
 section h2,#tune summary{font:normal 27px Georgia,serif}
 @container (max-width:850px){#ovBody{width:53cqw}#ov h2{font-size:5.2cqw;margin:6px 0 14px}#ov p{margin:6px 0}}
@@ -189,6 +194,10 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
   <div id="diff" hidden>
    <div class="kicker">Duel &nbsp; / &nbsp; Choose difficulty</div>
    <h2 id="duelTitle"></h2>
+   <div id="duelSeat" role="group" aria-label="Duel type">
+    <button id="playDuel" aria-pressed="true">Play vs CPU</button>
+    <button id="watchDuel" aria-pressed="false">Watch CPU vs CPU</button>
+   </div>
    <p id="hint"></p>
    <div class="levels" role="group" aria-label="Choose difficulty">
     <button data-d="easy">Easy</button>
@@ -202,6 +211,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </div>
 
 <p id="storageNote" role="status" hidden>Browser storage is unavailable. Your loadout will last until you reload.</p>
+<div class="help watch-help"><span><b>CPU 1</b> vs <b>CPU 2</b></span><span><b>P / Options</b> Pause</span><span><b>R</b> Watch again after knockout</span></div>
 <div class="help">
 <span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span id="castHelp"><b>Arrows</b> Bar &nbsp; <b>1–5</b> Cast</span><span><b>P</b> Pause</span>
 </div>
@@ -2749,7 +2759,11 @@ function clearWorld(){
  for(const mesh of slipstreams)mesh.visible=false;
  if(SG)endBeams();SG=null;
 }
+// A second, independent decision clock exists only in a local watched duel.
+let watchBrain=null;
 function reset(){
+ watchBrain=null;
+ document.body.classList.remove('watching');
  bars.close();
  brCleanup();clearWorld();foes.forEach(f=>f.M.root.visible=false);foes=[];tgt=null;
  allies.forEach(a=>a.M.root.visible=false);allies=[];if(boss){boss.M.root.visible=false;boss=null}grove.visible=false;if(window.ARENA_OBJS)ARENA_OBJS.forEach(o=>o.visible=true);gPlane.visible=gGlow.visible=true;
@@ -2759,7 +2773,17 @@ function reset(){
  for(const M of [models.P,models.A]){M.ft=M.flow=null;M.climb=M.stw=M.rush=M.soleLift=0}
  for(const k in keys)keys[k]=false;
 }
-function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
+function start({watch=false}={}){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
+ if(watch&&!NET.rm&&!NET.on&&!training()){
+  document.body.classList.add('watching');
+  P.name='CPU 1';A.name='CPU 2';
+  watchBrain={...ai};
+  // Vary the initial reaction times so the fighters do not always strike in sync.
+  for(const brain of [ai,watchBrain]){
+   brain.t=.6+Math.random()*.4;
+   brain.strafe=Math.random()<.5?-1:1
+  }
+ }
  if(training())P.mana=100;
  if(!NET.on){P.y=training()?16:55;A.y=-P.y}
  P.face=-Math.PI/2;A.face=Math.PI/2;camInit=true;camHold=0;solids=[];state='play';ov.hidden=true;introT=training()?0:1.15;netStarted()}
@@ -2972,8 +2996,17 @@ function moveMenuFocus(buttons,dir,vertical){
 function difficulty(button){
  const panel=document.getElementById('diff');
  document.getElementById('duelTitle').textContent=button.textContent;
- document.getElementById('hint').textContent=button.dataset.style==='mixed'?
-  'Face a rival who uses both melee attacks and spells.':'Your rival fights hand to hand. You can still cast spells.';
+ const mixed=button.dataset.style==='mixed';
+ const play=document.getElementById('playDuel'),watch=document.getElementById('watchDuel');
+ function selectSeat(watching){
+  play.setAttribute('aria-pressed',String(!watching));
+  watch.setAttribute('aria-pressed',String(watching));
+  document.getElementById('hint').textContent=watching?
+   (mixed?'Both CPUs use melee and spells.':'Both CPUs fight hand to hand.')+' Choose their difficulty.':
+   mixed?'Face a rival who uses both melee attacks and spells.':'Your rival fights hand to hand. You can still cast spells.'
+ }
+ play.onclick=()=>selectSeat(false);watch.onclick=()=>selectSeat(true);
+ selectSeat(false);
  document.getElementById('home').hidden=true;
  panel.hidden=false;
  const selected=panel.querySelector('[data-d="'+diff+'"]');
@@ -2989,7 +3022,7 @@ function difficulty(button){
   if(state!=='menu'||panel.hidden||NET.rm)return;
   diff=level.dataset.d;
   style=button.dataset.style;
-  start()
+  start({watch:watch.getAttribute('aria-pressed')==='true'})
  }
 }
 function bindMenu(){
@@ -3022,10 +3055,13 @@ function pause(on){
   return
  }
  if(on){
-  cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;
-  if(P.ctl.quick){P.ctl.quick=null;P.ctl.cast=false}
+  if(!watchBrain){
+   cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;
+   if(P.ctl.quick){P.ctl.quick=null;P.ctl.cast=false}
+  }
   state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="pauseLoadout">Edit loadout</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
-  document.getElementById('pauseLoadout').onclick=openLoadout;
+  const edit=document.getElementById('pauseLoadout');
+  if(watchBrain)edit.remove();else edit.onclick=openLoadout;
   document.getElementById('res').onclick=()=>pause(false);
   document.getElementById('quit').onclick=showMenu
  }
@@ -3039,6 +3075,14 @@ function gameOver0(){
   ov.hidden=false;document.getElementById('again').onclick=startBoss;document.getElementById('menu').onclick=showMenu;return}
  if(mode==='horde'){state='over';ovBody.innerHTML=`<h2>Overwhelmed</h2><p>You reached wave ${hz.wave} and knocked out ${hz.kills} foe${hz.kills===1?'':'s'} in ${clock.toFixed(1)}s. Damage dealt ${Math.round(P.st.dmg)} · attacks blocked ${P.st.blocks} · dodged ${P.st.dodges}.</p><div class="row"><button class="go" id="again">Retry (R)</button><button id="menu">Menu</button></div>`;ov.hidden=false;document.getElementById('again').onclick=startHorde;document.getElementById('menu').onclick=showMenu;return}
  state='over';const win=A.hp<=0&&P.hp>0;
+ if(watchBrain){
+  const result=P.hp<=0&&A.hp<=0?'Draw':(win?P:A).name+' wins';
+  const stats=f=>f.name+' · '+Math.round(f.st.dmg)+' damage · '+f.st.blocks+' blocks';
+  ovBody.innerHTML=`<h2>${result}</h2><p>${style==='melee'?'Sparring':'Elemental'} · ${diff} · ${clock.toFixed(1)}s</p>
+   <p>${stats(P)}<br>${stats(A)}</p><div class="row"><button class="go" id="again">Watch again (R)</button><button id="menu">Menu</button></div>`;
+  ov.hidden=false;document.getElementById('again').onclick=()=>start({watch:true});
+  document.getElementById('menu').onclick=showMenu;return
+ }
  ovBody.innerHTML=`<h2>${win?'Victory':'Defeat'}</h2><p>Damage dealt ${Math.round(P.st.dmg)} · taken ${Math.round(A.st.dmg)} · clashes won ${P.st.won} of ${P.st.clash} · full combos ${P.st.combos} · casts interrupted ${P.st.intr} · attacks dodged ${P.st.dodges}<br>Fight time ${clock.toFixed(1)}s${NET.rm?'':' on '+diff}.</p><div class="row"><button class="go" id="again">Rematch (R)</button><button id="menu">Menu</button></div>`;
  ov.hidden=false;document.getElementById('again').onclick=start;document.getElementById('menu').onclick=showMenu;
 }
@@ -3053,7 +3097,7 @@ addEventListener('keydown',e=>{
  if(e.target.closest?.('input,textarea,select')&&!(state==='play'&&e.target.type==='range'&&/^(Key|Digit|Shift)/.test(c)))return;
  if(state==='lobby'){if(c==='Escape')showMenu();return}
  if(state==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Tab'].includes(c))e.preventDefault();
- if(state==='over'&&inRoyale()&&(c==='KeyR'||c==='Enter')){document.getElementById('again')?.click();return}
+ if(state==='over'&&(inRoyale()||watchBrain)&&(c==='KeyR'||c==='Enter'&&!e.target.closest?.('button'))){document.getElementById('again')?.click();return}
  if(state==='menu'){
   if(e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();return}
   if(c.startsWith('Arrow')){
@@ -3070,7 +3114,7 @@ addEventListener('keydown',e=>{
   }
   return
  }
- if(state==='over'&&(c==='KeyR'||c==='Enter')){if(NET.rm&&!NET.host)return;(mode==='horde'?startHorde:mode==='boss'?startBoss:start)();return}
+ if(state==='over'&&!watchBrain&&(c==='KeyR'||c==='Enter')){if(NET.rm&&!NET.host)return;(mode==='horde'?startHorde:mode==='boss'?startBoss:start)();return}
  if(spectating()){if(['KeyQ','ArrowLeft','Digit3'].includes(c)&&!e.repeat){specCycle(-1);return}if(['KeyE','ArrowRight','Digit2'].includes(c)&&!e.repeat){specCycle(1);return}
   if(restartShown()&&(c==='KeyR'||c==='Space')&&!e.repeat){document.getElementById('midRestart').click();return}}
  if(state==='play'&&mode==='arena'&&!e.repeat){
@@ -3082,6 +3126,7 @@ addEventListener('keydown',e=>{
   document.getElementById('t_weight').click();
   notice(P,weighted?'Weighted impacts':'Original impacts');return
  }
+ if(watchBrain&&state==='play'&&c!=='KeyP'&&c!=='Escape')return;
  if(state==='play'&&c==='Tab'){if(!e.repeat)toggleLock();return}
  if(state==='play'&&multi()&&tgt&&(c==='KeyQ'||c==='KeyE')&&!e.repeat){switchTarget(c==='KeyE'?1:-1);return}
  if(c==='Escape'||c==='KeyP'){if(e.repeat)return;if(state==='play')pause(true);else if(state==='pause')pause(false);return}
@@ -3913,51 +3958,51 @@ function drillThink(dt){
 }
 // The rival picks a short sequence, then yields space. Each attack gets a single
 // reaction roll, independent of render rate. Magic remains available to the player.
-function sparThink(dt){
- const I=A.ctl,D=DIFF[diff],dx=P.x-A.x,dy=P.y-A.y,d=Math.hypot(dx,dy)||1;
+function sparThink(dt,f=A,o=P,brain=ai){
+ const I=f.ctl,D=DIFF[diff],dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1;
  const x=dx/d,y=dy/d;
- ai.t-=dt;ai.guardT-=dt;ai.hold-=dt;ai.modeT-=dt;
- I.mx=I.my=0;I.guard=ai.guardT>0;A.coverOnly=I.guard;I.altHeld=ai.hold>0;
- if(avoidSeal(A,D))return;
- if(A.stun>0){ai.remaining=0;ai.t=Math.max(ai.t,.09);return}
- if(A.atk>=0&&!A.slippedStrike){
-  if(ai.remaining>0&&A.contact&&!A.buffer&&A.atkT>=STR[A.atk].hitAt+.07&&d<60&&A.sta>14){
-   ai.remaining--;if(Math.random()<.24)I.alt=true;else I.punch=true;
+ brain.t-=dt;brain.guardT-=dt;brain.hold-=dt;brain.modeT-=dt;
+ I.mx=I.my=0;I.guard=brain.guardT>0;f.coverOnly=I.guard;I.altHeld=brain.hold>0;
+ if(avoidSeal(f,D))return;
+ if(f.stun>0){brain.remaining=0;brain.t=Math.max(brain.t,.09);return}
+ if(f.atk>=0&&!f.slippedStrike){
+  if(brain.remaining>0&&f.contact&&!f.buffer&&f.atkT>=STR[f.atk].hitAt+.07&&d<60&&f.sta>14){
+   brain.remaining--;if(Math.random()<.24)I.alt=true;else I.punch=true;
   }
   return;
  }
- if(P.atk>=0&&!P.hit&&ai.seen!==P.atkN&&d<78){
-  ai.seen=P.atkN;
+ if(o.atk>=0&&!o.hit&&brain.seen!==o.atkN&&d<78){
+  brain.seen=o.atkN;
   const r=Math.random(),delay=diff==='hard'?(exchanges()?.084:.11):diff==='easy'?.26:.17;
   // A held cover is not a timed read. Keep the overall defensive odds
   // but reserve a portion of the guard decisions for a real parry.
   const step=D.dg*.32;
-  ai.reaction=r<step?'step':r<D.ag*.72?(r<step+D.ag*.135?'parry':'block'):null;
-  ai.reactAt=clock+delay;
+  brain.reaction=r<step?'step':r<D.ag*.72?(r<step+D.ag*.135?'parry':'block'):null;
+  brain.reactAt=clock+delay;
  }
- if(ai.reaction&&clock>=ai.reactAt){
-  if(ai.seen===P.atkN&&P.atk>=0&&!P.hit){
-   if(ai.reaction==='step'&&A.sta>22&&A.dashCd<=0){
-    I.mx=-y*ai.strafe;I.my=x*ai.strafe;I.dash=true;I.guard=false;
-   }else{I.guard=true;A.coverOnly=ai.reaction!=='parry';ai.guardT=.32}
+ if(brain.reaction&&clock>=brain.reactAt){
+  if(brain.seen===o.atkN&&o.atk>=0&&!o.hit){
+   if(brain.reaction==='step'&&f.sta>22&&f.dashCd<=0){
+    I.mx=-y*brain.strafe;I.my=x*brain.strafe;I.dash=true;I.guard=false;
+   }else{I.guard=true;f.coverOnly=brain.reaction!=='parry';brain.guardT=.32}
   }
-  ai.reaction=null;
+  brain.reaction=null;
  }
- // Punish a successful read, using the same input and stamina rules as P.
- if(counterReady(A)&&diff!=='easy'&&!I.dash&&A.dashT<=0&&A.sta>=15&&d<=59&&A.punchCd<=0){
-  I.punch=true;I.guard=false;ai.guardT=0;ai.remaining=diff==='hard'?2:1;ai.t=.58;return
+ // Punish a successful read, using the same input and stamina rules as the opponent.
+ if(counterReady(f)&&diff!=='easy'&&!I.dash&&f.dashT<=0&&f.sta>=15&&d<=59&&f.punchCd<=0){
+  I.punch=true;I.guard=false;brain.guardT=0;brain.remaining=diff==='hard'?2:1;brain.t=.58;return
  }
- if(I.dash||I.guard||A.dashT>0||A.atk>=0)return;
- if(ai.modeT<=0){ai.strafe=Math.random()<.5?-1:1;ai.modeT=.65+Math.random()*.85}
- const tired=A.sta<22||A.tired,ready=ai.t<=0&&!tired;
+ if(I.dash||I.guard||f.dashT>0||f.atk>=0)return;
+ if(brain.modeT<=0){brain.strafe=Math.random()<.5?-1:1;brain.modeT=.65+Math.random()*.85}
+ const tired=f.sta<22||f.tired,ready=brain.t<=0&&!tired;
  const gap=ready?32:tired?100:57;
- const toward=clamp((d-gap)/27,-.78,1),circle=(ready?.05:.36)*ai.strafe;
+ const toward=clamp((d-gap)/27,-.78,1),circle=(ready?.05:.36)*brain.strafe;
  I.mx=x*toward-y*circle;I.my=y*toward+x*circle;
  if(ready&&d<44){
-  ai.remaining=Math.floor(Math.random()*(diff==='easy'?2:3));
-  if(P.guard||Math.random()<.21){I.alt=true;ai.hold=P.guard?.65:0;I.altHeld=P.guard}
+  brain.remaining=Math.floor(Math.random()*(diff==='easy'?2:3));
+  if(o.guard||Math.random()<.21){I.alt=true;brain.hold=o.guard?.65:0;I.altHeld=o.guard}
   else I.punch=true;
-  ai.t=.55+D.th*(1+Math.random()*1.7);
+  brain.t=.55+D.th*(1+Math.random()*1.7);
  }
 }
 let sound=null,noise=null,muted=false;
@@ -4105,7 +4150,7 @@ function updateFootwork(f,o,I){
 }
 const closeFootwork=f=>f.closeReady&&f.onG&&!f.wall&&f.dashT<=0;
 
-const playerFighter=f=>f===P||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
+const playerFighter=f=>(f===P&&!watchBrain)||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
 const freeStride=f=>!closeFootwork(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
 function stanceOn(f){
  return (closeFootwork(f)||f.guard||f.atk>=0||f.evd>0)&&striker(f)&&!f.recharging&&
@@ -6315,7 +6360,7 @@ function startStruggle(a,b){
  const b0=clamp((pa-pb)/(pa+pb),-.6,.6);
  const arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36*3),3));
  const arc=new THREE.LineSegments(arcGeo,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,blending:THREE.AdditiveBlending}));arc.frustumCulled=false;scene.add(arc);
- SG={a,b,t:0,dur:1.5,bal:b0*.5,drift:b0,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ch:(a.h+b.h)/2,pSide:a.o===P?1:-1,acc:0,ring:0,
+ SG={a,b,t:0,dur:1.5,bal:b0*.5,drift:b0,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ch:(a.h+b.h)/2,pSide:a.o===P?1:-1,acc:0,watchAcc:0,ring:0,
   beams:[mkBeam(VCOL[vkOf(a.sp)]),mkBeam(VCOL[vkOf(b.sp)])],arc,key:reactKey(a,b)};
  a.locked=b.locked=true;
  bigTxt('Clash!','#ffe08a',.9);impact(1.2);
@@ -6326,6 +6371,10 @@ const MASH={easy:3.2,normal:5.6,hard:8};
 function updateStruggle(dt){
  const s=SG;s.t+=dt;s.bal+=s.drift*.45*dt;
  s.acc+=dt*MASH[diff]*(.7+Math.random()*.6);while(s.acc>=1){s.acc--;mash(-s.pSide)}
+ if(watchBrain){
+  s.watchAcc+=dt*MASH[diff]*(.7+Math.random()*.6);
+  while(s.watchAcc>=1){s.watchAcc--;mash(s.pSide)}
+ }
  const off=clamp(s.bal,-1,1)*45,x=s.cx+s.ux*off,y=s.cy+s.uy*off;
  s.a.x=x-s.ux*s.a.r*.9;s.a.y=y-s.uy*s.a.r*.9;s.a.h=s.ch;s.b.x=x+s.ux*s.b.r*.9;s.b.y=y+s.uy*s.b.r*.9;s.b.h=s.ch;
  {const w=new THREE.Vector3(x*K,s.ch*K,y*K);ambientFX(s.key,w);ambientFX(s.key,w)}
@@ -6335,7 +6384,7 @@ function updateStruggle(dt){
  if(Math.abs(s.bal)>=1||s.t>=s.dur){
   const a=s.a,b=s.b;a.locked=b.locked=false;endBeams();SG=null;sgCool=1.6;
   const w=clashOutcome(a,b,s.bal,x,y,s.ch);impact(2);hitstop=.1;
-  bigTxt(w?(w.o===P?'You win the clash!':'Clash lost!'):'Even!',w?(w.o===P?'#4ff0dd':'#ff5c7a'):'#ffffff',1);
+  bigTxt(w?(watchBrain?w.o.name+' wins the clash!':w.o===P?'You win the clash!':'Clash lost!'):'Even!',w?(w.o===P?'#4ff0dd':'#ff5c7a'):'#ffffff',1);
  }
 }
 
@@ -6478,12 +6527,19 @@ function update(dt){
  clock+=introT>0?0:dt;sgCool=Math.max(0,sgCool-dt);
  const free=introT<=0;
  if(free){
-  readMovement(P.ctl);
-  // A buffered parry after guard release must not turn a quick cast into a wall.
-  P.ctl.guard=!!keys.KeyK||(!P.ctl.quick&&P.guardTap>0);
-  P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU;
+  if(!watchBrain){
+   readMovement(P.ctl);
+   // A buffered parry after guard release must not turn a quick cast into a wall.
+   P.ctl.guard=!!keys.KeyK||(!P.ctl.quick&&P.guardTap>0);
+   P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU
+  }
   if(koT<=0&&mode==='arena'&&!NET.on){
-   if(training())drillThink(dt);else if(style==='melee')sparThink(dt);else aiThink(dt)
+   if(training())drillThink(dt);
+   else{
+    const think=style==='melee'?sparThink:aiThink;
+    if(watchBrain)think(dt,P,A,watchBrain);
+    think(dt,A,P,ai)
+   }
   }
   if(multi()){if(lockOn){tgt=pickTarget();if(!tgt)lockOn=false}else tgt=null;if(koT<=0&&mode==='horde'&&owner())for(const f of foes)foeThink(f,dt)}
  }
@@ -7180,9 +7236,14 @@ function duelHUD(){
    hc.globalAlpha=1
   }
  };
- meter(P,false,'YOU',jade);meter(A,true,NET.on?(NET.host?'P2':'P1'):training()?'PARTNER':'RIVAL',red);
+ meter(P,false,watchBrain?P.name:'YOU',jade);meter(A,true,watchBrain?A.name:NET.on?(NET.host?'P2':'P1'):training()?'PARTNER':'RIVAL',red);
  const seconds=Math.floor(clock),minutes=Math.floor(seconds/60);
  label(minutes+' : '+String(seconds%60).padStart(2,'0'),480,43,24,white,'center','Georgia,serif');
+ if(watchBrain){
+  label((style==='melee'?'SPARRING':'ELEMENTAL')+'  ·  '+diff.toUpperCase(),480,62,10,gold,'center');
+  label(padOn?'OPTIONS   PAUSE':'P   PAUSE',480,512,11,white,'center');
+  hc.restore();return
+ }
  label(lockOn?'LOCKED':'FREE',480,62,10,gold,'center');
  if(SG){hc.restore();return}
  const move=STR[P.atk],input=padOn?['□','△']:['J','U'];
@@ -7286,14 +7347,14 @@ function drawHUD(){
   const pc=EL[(s.pSide===1?s.a:s.b).els[0]].c,ac=EL[(s.pSide===1?s.b:s.a).els[0]].c;
   hc.fillStyle='#140a0b';hc.fillRect(x-4,y-4,w+8,26);hc.fillStyle=pc;hc.fillRect(x,y,w*pv,18);hc.fillStyle=ac;hc.fillRect(x+w*pv,y,w*(1-pv),18);
   hc.fillStyle='#ffffff';hc.fillRect(x+w*pv-3,y-8,6,34);hc.strokeStyle='#fff';hc.lineWidth=2;hc.strokeRect(x-1,y-1,w+2,20);
-  if(Math.floor(performance.now()/120)%2)outText(padOn&&bars.enabled?'Mash □!':'Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
+  if(!watchBrain&&Math.floor(performance.now()/120)%2)outText(padOn&&bars.enabled?'Mash □!':'Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
  }
  fighterOverlay();
  // big text
  if(big&&mode==='arena'){hc.save();hc.globalAlpha=clamp(big.t/big.m*3,0,1);hc.textAlign='center';
   hc.font='italic 42px Georgia,serif';hc.fillStyle='#ffefcf';hc.shadowColor='#081014';hc.shadowBlur=8;hc.fillText(big.s,W/2,H*.29);hc.restore()}
  else if(big){const u=1-big.t/big.m,sc=u<.1?2-u*10:1,al=clamp(big.t/big.m*4,0,1);hc.save();hc.globalAlpha=al;hc.translate(W/2,H*.42);hc.scale(sc,sc);hc.rotate(-.05);outText(big.s,0,0,96,big.c,'center',12);hc.restore()}
- if(bars.enabled&&!SG&&P.hp>0){
+ if(bars.enabled&&!watchBrain&&!SG&&P.hp>0){
   bars.draw(hc,P,padOn,padPrev[7],training(),WCOST)
  }else if(mode!=='arena'){
  // bottom strip
@@ -7419,6 +7480,8 @@ function padPoll(dt){
   if(edge(1)&&state==='menu'&&!document.getElementById('diff').hidden)document.getElementById('modeBack').click();
   else if(edge(0)&&bs.length)(i<0?(ovBody.querySelector('.go')||bs[0]):bs[i]).click();
   if(edge(9)&&state==='pause')pause(false);
+ }else if(watchBrain){
+  if(edge(9))pause(true)
  }else{
   if(edge(6))beginRecharge('L2');
   if(!b[6]&&padPrev[6])releaseRecharge('L2');

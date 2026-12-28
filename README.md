@@ -6,6 +6,10 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 A duel starts with **150 HP**, **100 stamina** and **40 magic** per fighter. Stamina and magic both cap at 100.
 
+## Watch a duel
+
+Choose **Elemental** or **Sparring**, select **Watch CPU vs CPU**, then pick Easy, Normal or Hard for both fighters. Elemental allows melee and spells, including live clashes. Sparring is hand to hand. Both fighters make their own decisions each match. Press **P**, **Esc** or **Options** to pause or leave. After a knockout, choose **Watch again** for a fresh match with the same settings. Returning to the menu defaults to **Play vs CPU**.
+
 ## Air transitions and status effects
 
 During a light, tap jump to leave the ground once the strike connects. For example, press Square twice, tap Cross during the second hit, then press Square again to start an aerial string. Use J, J, Space, J on the keyboard. Jumping alone never throws the next hit. A block or miss takes normal recovery, and a parry, slip, stun or bind stops the transition.
