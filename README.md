@@ -167,6 +167,8 @@ At default speed, the first light connects in 111 ms. The second and third take 
 
 These are pauses at default tuning in the normal duel. The **Melee parry and slip** slider sets the timing for both defenses. The default is 190 ms before contact. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
 
+In the default animation set, a successful ordinary block redirects a straight punch with the forearm, rolls the shoulders with a hook, tucks an elbow against a body shot, or braces with both arms for a heavy. The brace follows the existing pushback. These animations grant no evasion or counter window. Low sweeps, spells, guard breaks and timed parries keep their own reactions.
+
 **Holding guard** costs no stamina on its own. A blocked melee hit spends 1.65 times the base damage and delays regeneration for 0.65 s. The three lights cost 8.25, 13.2 and 16.5 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
 
 **Attacking spells** cost the blocker no stamina. At full strength, a typical single hit moves a stationary blocker about 2–4 cm at tier one, 6–12 cm at tier two or 17–28 cm at tier three. Volleys use smaller pushes per hit. Holding guard against Tidal Wave stops the carry. Its crash still hits anyone in range. A trap or pull adds no outward shove. Glacier freezes through guard for 1.15 s, Quicksand and Fire Tornado still pull inward, and lingering damage never adds a slide.

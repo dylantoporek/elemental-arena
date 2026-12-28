@@ -3445,6 +3445,14 @@ function reaction(f,kind,duration){
  const immediate=deflects(kind);
  f.response={kind,duration,left:duration*(immediate ? 1-DEFLECT_START : 1)}
 }
+// Only the render pose depends on this selection. Some light strings
+// borrow a heavy's technique, so read the actual attack slot first.
+function guardMotion(key,Q){
+ if(Q===STR[HEAVY_ID])return 'brace';
+ if(key==='hook'||key==='backfist'||key==='elbow'||key==='wheel'||key==='crescent'||key==='kick')return 'roll';
+ if(bodyStrike(key)||key==='dive'||key==='bolt'||key==='instep')return 'tuck';
+ return 'redirect'
+}
 // Resolve a pair only after the simulation confirms contact. Snapshot the
 // strike, since a parry clears the attack and a fast link replaces it early.
 const pairSource=new WeakMap();
@@ -3452,6 +3460,9 @@ function pairContact(f,o,Q,key,oldResponse){
  if(!key||!o.response||o.response===oldResponse)return;
  const follow=(Q.dur-Q.hitAt)/duelRate(f);
  const pair={key,seq:f.atkN,follow,force:f.chgd?1.18:Q===STR[HEAVY_ID]||f.cmbStep===3?1:f.cmbStep===2?.78:.56,side:techniques[key].tip.endsWith('R')?-1:1};
+ // Keep the existing block result and clock. Parry, broken guard, low
+ // checks and spell reactions never pick up a melee cover animation.
+ if(o.response.kind==='catch'||o.response.kind==='brace')pair.cover=guardMotion(key,Q);
  pairSource.set(pair,f);
  o.response.pair=pair;
  if(f.response?.kind==='turned')f.response.pair=pair
@@ -4434,6 +4445,10 @@ function animateExchange(M,f){
  const stop=stoppedStrike(f),key=stop?.key||action;
  const Q=STR[stop?.id??f.atk],b=M.bones,V=THREE.Vector3;
  const rest=readyPose;
+ const cover=!Q&&f.response.pair?.cover;
+ // Mirror the attacker: their right arm arrives at our left side.
+ const guardSide=cover?-f.response.pair.side:0;
+ let followThrough=0;
  let load=0,hit=0,through=0,phase=0,pose,time=0,prepare=0,coil=0;
  if(Q){
   const u=stop?Q.h:f.chgOk?strikePoseTime(f,Q):clamp(f.atkT/Q.dur,0,1);
@@ -4501,6 +4516,42 @@ function animateExchange(M,f){
    pose[4]+=across*.44;
    pose[0]-=(line.high?.02:.055)*Math.abs(drive);
    pose[5]-=(deflect?.025:.05)*drive
+  }
+  if(cover){
+   // Meet the blow first. Let the shoulder and hip follow in sequence
+   // through the attacker's recovery, then return to the normal guard.
+   followThrough=E3((phase-DEFLECT_START)/(.5-DEFLECT_START))*(1-E3((phase-.52)/.48));
+   const turn=guardSide*(RM?.68:1);
+   switch(cover){
+    case 'redirect':
+     pose[1]-=turn*.15*followThrough;
+     pose[2]-=turn*(.18*hit+.39*followThrough);
+     pose[4]+=turn*.17*followThrough;
+     break;
+    case 'roll':
+     pose[0]-=.083*followThrough;
+     pose[1]+=turn*.36*followThrough;
+     pose[2]+=turn*(.32*hit+.55*followThrough);
+     pose[3]+=.22*followThrough;
+     pose[4]+=turn*(.14*hit+.23*followThrough);
+     pose[5]-=.055*followThrough;
+     break;
+    case 'tuck':
+     pose[1]-=turn*.24*followThrough;
+     pose[2]-=turn*.45*hit;
+     pose[3]+=.19*hit;
+     pose[4]-=turn*.26*hit;
+     pose[5]-=.052*followThrough;
+     break;
+    case 'brace':
+     pose[0]-=.085*followThrough;
+     pose[1]+=.19*hit;
+     pose[2]+=.28*hit;
+     pose[3]+=.24*hit-.18*followThrough;
+     pose[4]*=1-hit;
+     pose[5]-=.087*followThrough;
+     break
+   }
   }
   if(f.response.pair&&recoil){
    // Load the back leg just after the shoulders turn, then push off it.
@@ -4694,6 +4745,9 @@ function animateExchange(M,f){
     leg(Math.max(hit,float),[.05-.47*float,.14+.35*float,-.54*hit],[.5,.52,-.13],[.04,-1,-.28])
    }
    else leg(hit,[-.24,.11,.29],[-.43,.67,.69],[-.42,-.4,.9])
+  }else if(cover==='brace'){
+   // Widen the base around the existing guard slide. No root displacement.
+   leg(followThrough,[s*.245,.105,left?.28:-.34],[s*.38,.55,.59],[s*.38,-.38,1])
   }else if(key==='slip'||key==='lean'){
    ankle.lerp(v(.18*s,.11,s*.31),hit);
    if(!left)pole.lerp(v(-.21,.21,.48),hit)
@@ -4886,8 +4940,32 @@ function animateExchange(M,f){
    case 'fold':
     arm(hit,weighted?[s*.165,left?.75:.88,.29]:[s*.13,left?.91:1.04,.37],[s*.38,.8,-.035]);
     break;
-   case 'catch':case 'check': arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31]);break;
-   case 'brace': arm(hit,[s*.16,1.13,.38],[s*.29,.86,.2]);break;
+   case 'check': arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31]);break;
+   case 'catch':case 'brace':{
+    const near=s===guardSide;
+    if(!cover){
+     // Preserve unpaired reactions, including the raised spell guard.
+     if(key==='brace')arm(hit,[s*.16,1.13,.38],[s*.29,.86,.2]);
+     else arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31])
+    }else if(cover==='redirect'){
+     if(near)arm(hit,[s*(.065+.35*followThrough),1.52-.12*followThrough,.44-.10*followThrough],
+       [s*(.22+.22*followThrough),1.12,.21]);
+     else arm(hit,[s*.165,1.48,.19],[s*.33,1.13,.05])
+    }else if(cover==='roll'){
+     const low=f.response.pair.key==='hook';
+     if(near)arm(hit,[s*.23,(low?1.28:1.56)-.1*followThrough,.23],
+       [s*.41,low?.86:1.19,.12]);
+     else arm(hit,[-s*.025,1.44-.08*followThrough,.36],[s*.31,1.12,.22])
+    }else if(cover==='tuck'){
+     if(near)arm(hit,[s*.09,1.22,.315],[s*.195,.79,.15]);
+     else arm(hit,[s*.18,1.43,.17],[s*.38,1.06,.05])
+    }else{
+     const level=techniques[f.response.pair.key].height<36?1.31:1.55;
+     arm(hit,[s*.074,level-.095*followThrough,.42-.17*followThrough],
+       [s*.245,level-.36,.27-.14*followThrough])
+    }
+    break
+   }
    case 'parry':
     if(f.response.hold){
      const low=bodyStrike(f.response.hold.key);
@@ -6879,7 +6957,12 @@ function meetGuard(M,f,other,o){
   if(r.hold){
    if(!holdingParry(r)||o.response?.hold!==r.hold)return;
    weight=1
-  }else weight=1-E3(age/(parry?.132:pair.follow*.46))
+  }else{
+   // Meet the actual strike before rotating away. Release a moving
+   // cover earlier so the contact solver cannot pin the wrist in place.
+   const fitTime=pair.cover&&pair.cover!=='brace'?.32:.46;
+   weight=1-E3(age/(parry?.132:pair.follow*fitTime))
+  }
  }else{
   const q=STR[o.atk];
   if(!f.guard||f.stun>0||!q||o.hit||o.aimT!==f||o.chgOk&&o.chg&&o.chargeAt==null)return;
