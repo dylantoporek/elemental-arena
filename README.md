@@ -196,15 +196,15 @@ A grounded long opener reaches up to 4.53 m with up to 75 ms of extra startup. T
 
 ### Heavy attacks
 
-Tap Triangle or U for a heavy. Each range alternates between two attacks for each height. The starting distance sets the maximum rush, even if the opponent moves away while you charge. Jumping allows a diving attack in empty space. The horizontal range includes the strike itself.
+Tap or hold Triangle or U for a heavy. Every heavy reaches up to **5.60 m** horizontally, including the final strike. The starting distance and height select the animation. You can still dive in empty space and miss from too far away.
 
-| Initial gap | Ground | Diving | Rising | Full charge reach |
-| --- | --- | --- | --- | --- |
-| Close | Driving knee / twin palm | Falling elbow / knife hand | Rising elbow / rising palm | 3.90 m |
-| Medium | Turning back kick / lunging cross | Double hammer / twin stomp | Spiral uppercut / skyward fist | 5.60 m |
-| Long | Flying elbow / flying kick | Diving heel / plunging fist | Rising instep / spring knee | 7.43 m |
+| Initial gap | Ground | Diving | Rising |
+| --- | --- | --- | --- |
+| Close | Driving knee / twin palm | Falling elbow / knife hand | Rising elbow / rising palm |
+| Medium | Turning back kick / lunging cross | Double hammer / twin stomp | Spiral uppercut / skyward fist |
+| Long | Flying elbow / flying kick | Diving heel / plunging fist | Rising instep / spring knee |
 
-A tap reaches up to 2.97 m. The white mark at 320 ms signals a guard break. At 450 ms the fighter automatically rushes forward. The direction locks on release so a well-timed step can still evade the attack.
+Holding delays the strike and increases knockback. At the white mark (320 ms), a clean hit deals 35% more damage and a blocked hit breaks guard. At 450 ms the fighter automatically rushes forward. The direction locks on release so a well-timed step can still evade the attack.
 
 Press Square or J on any clean heavy hit to begin a new light string. The fighter skips an opening string if it contains the heavy you just used. In open space a tap leaves about 1.20 m, a half charge 1.93 m and a full charge 2.67 m between fighters. A wall can shorten the slide. The Colossus resists displacement. The defender can guard, parry or dodge before the light connects.
 

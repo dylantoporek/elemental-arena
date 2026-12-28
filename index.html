@@ -225,7 +225,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
 <dt><kbd>Shift</kbd></dt><dd>Tap without a direction to slip in place at melee range or step back farther out. Hold a direction to travel, including back to retreat. Time the slip just before a hit to counter. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
 <dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. Tap again after a finisher to continue. A parry opens a rising palm counter. A close evade opens a rib counter.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 4.53 m.</dd>
-<dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. A full charge reaches up to 3.9 m, 5.6 m or 7.43 m depending on your starting distance. Tap J on a clean hit to start a light chain.</dd>
+<dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Tap or hold for the same 5.6 m reach. Hold to delay impact, hit harder and break guard. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Press J while the white shockwave is visible to start a counter. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
 <dt><kbd>K</kbd> + <kbd>1–5</kbd></dt><dd>Raise a wall using the spell’s first element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Cast from the active bar. Switch bars with the arrow keys.</dd>
@@ -243,7 +243,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>Left stick</dt><dd>Face your target up close. Run in or hold a direction after a dodge to sprint past them. Ease off to square up again. Use R1 to block.</dd>
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge. Tap ○ with the stick centered to slip at close range. Hold back and tap ○ to retreat.</dd>
-<dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
+<dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Tap or hold △ to rush up to 5.6 m. Hold to break guard. Tap □ on contact to follow up.</dd>
 <dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick. Tap □ during the white shockwave to counter.</dd>
 <dt>D-pad</dt><dd>Select a spell bar.</dd>
 <dt>R2 + □, △, ○, ✕ or L1</dt><dd>Cast a spell. Hold R1 as well to raise a wall. Tap □ repeatedly during a clash.</dd>
@@ -3200,10 +3200,11 @@ function spendMagic(f,cost){
 // unit. All extra range comes from travel before the hit frame.
 const extended=distance=>Math.round(distance*4/3);
 const stepBudget=(hit,step)=>[hit,extended(hit+step)-hit];
+// One horizontal limit for every heavy, including the contact distance.
+const HEAVY_REACH=168,HEAVY_CONTACT=35,HEAVY_DRIVE=HEAVY_REACH-HEAVY_CONTACT;
 const reach={'Snap jab':stepBudget(31,33),'Wide cross':stepBudget(34,37),
- 'Lead uppercut':stepBudget(28,31),'Rear uppercut':stepBudget(35,32)};
+ 'Lead uppercut':stepBudget(28,31),'Rear uppercut':[HEAVY_CONTACT,HEAVY_DRIVE]};
 const CHARGE_TIME=.45,CHARGED_SWING=.19,BREAK_TIME=.32,CHAIN_STEP=extended(18);
-const HEAVY_REACH=extended(35+132),FULL_DRIVE=HEAVY_REACH-reach['Rear uppercut'][0];
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
 const fullHeavy=f=>f.chgOk&&f.chg>=CHARGE_TIME;
 // The four timing slots remain stable for input buffers, AI and network replay.
@@ -3298,13 +3299,12 @@ function chooseForm(f,target){
  return gap<=CLOSE_RANGE?'close':gap<=64?'medium':'long'
 }
 // Two signatures per distance, with separate level, descending and
-// rising sets. Lock both the technique and its reach tier on button down.
+// rising sets. Only the technique depends on the initial distance.
 const heavyKeys=[
  'knee','thrust', 'heel','cross', 'spear','fly',
  'chop','axe', 'hammer','stomp', 'dive','bolt',
  'rake','palm', 'spiral','rise', 'instep','piston'
 ];
-const heavyDrives=[117-35,168-35,FULL_DRIVE];
 function selectHeavy(f,target,form,commit=false){
  const gap=target?Math.hypot(f.x-target.x,f.y-target.y)-extraRadius(target):Infinity;
  const band=gap<=CLOSE_RANGE?0:gap<=64?1:2;
@@ -3546,12 +3546,12 @@ function prepareStep(f,o,Q){
 }
 function advanceStrike(f,o,Q,from,to){
  if(from>=Q.hitAt||to<=from)return;
- const wind=f.chgOk?Q.wu/Q.h:.08;
+ const wind=.08;
  // Carry momentum into the kick and brake just before extension.
  const phase=t=>E3((t/Q.hitAt-wind)/(1-wind-Math.min(.22,f.entryTime||0)*1.6));
  const dx=o?o.x-f.x:0,dy=o?o.y-f.y:0;
  const gap=o?Math.hypot(dx,dy):Infinity,radius=(o?.rad||FR)-FR;
- if(from<Q.hitAt*.58&&f.aimT&&!f.pup&&!f.chg){
+ if(from<Q.hitAt*.58&&f.aimT&&!f.pup&&!f.chg&&f.chargeAt==null){
   const turn=Math.min(to-from,Q.hitAt*.58-from)*5;
   f.face+=clamp(angDiff(Math.atan2(dy,dx),f.face),-turn,turn);
  }
@@ -3569,18 +3569,19 @@ function advanceStrike(f,o,Q,from,to){
    f.drive+=extra/left
   }
  }
- let travel=f.drive*(phase(to)-phase(from));
- if(f.chg>0){
-  // Pick one route on release. A sidestep after commitment still wins.
+ let travel;
+ if(f.chgOk){
+  // Taps and holds commit once, after the wind-up. Do not spend any
+  // travel while charging or steer after the rush has started.
+  const windup=Q.wu*Q.dur;
+  if(to<=windup||f.ctl.altHeld&&f.chg<CHARGE_TIME)return;
   if(f.chargeAt==null){
-   f.chargeAt=from;
-   const power=chargeFraction(f),angle=Math.atan2(dy,dx);
+   f.chargeAt=Math.max(from,windup);
+   const angle=Math.atan2(dy,dx);
    const targetable=o&&o.hp>0&&o.dashT<=0&&o.evd<=0&&Math.cos(angle-f.face)>.64;
    if(targetable&&!f.pup)f.face=angle;
-   const limit=f.heavyIndex==null?FULL_DRIVE:heavyDrives[(f.heavyIndex>>1)%3];
-   const budget=f.stepLimit+(limit-f.stepLimit)*power-f.stepTaken;
-   const goal=targetable?gap-radius-26:f.stepGap-f.stepTaken;
-   f.extraDrive=clamp(goal,0,Math.max(0,budget));
+   const goal=targetable?gap-radius-26:f.stepGap;
+   f.extraDrive=clamp(goal,0,HEAVY_DRIVE);
    if(fullHeavy(f)&&f.extraDrive>12){
     markLaunch(f);shock(f.x,f.y,f.z+2,Q.tint,1.05,true,.18)
    }
@@ -3588,7 +3589,7 @@ function advanceStrike(f,o,Q,from,to){
   // Drive first, then extend the limb in the last part of the swing.
   const release=t=>E3((t-f.chargeAt)/((Q.hitAt-f.chargeAt)*.8));
   travel=f.extraDrive*(release(to)-release(from))
- }else if(f.chgOk&&f.ctl.altHeld)travel=0;
+ }else travel=f.drive*(phase(to)-phase(from));
  if(dx*Math.cos(f.face)+dy*Math.sin(f.face)>0)travel=Math.min(travel,Math.max(0,gap-radius-BODY_GAP));
  f.stepTaken+=travel;
  f.x+=Math.cos(f.face)*travel;f.y+=Math.sin(f.face)*travel;

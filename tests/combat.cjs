@@ -291,7 +291,7 @@ function exercise() {
   tick(26);
   check(!P.st.dmg && P.whiff, 'one unit beyond opener range');
   {
-    const tapReach = 89;
+    const limit = 168;
     const name = STR[HEAVY_ID].n;
     function alternate(distance, hold) {
       fresh(distance);
@@ -303,24 +303,15 @@ function exercise() {
       padKey('KeyU', false);
       return distance/2-P.y;
     }
-    alternate(tapReach, 0);
-    check(P.st.dmg===8,name+' 89-unit tap');
-    alternate(tapReach+1, 0);
-    check(P.whiff,name+' outside tap reach');
-    alternate(223,.45);
-    check(P.st.dmg>8,name+' 223-unit full charge');
-    alternate(224,.45);
-    check(P.whiff,name+' outside full reach');
-    alternate(tapReach+12, 0);
-    check(!P.st.dmg, name + ' tap has limited range');
-    alternate(tapReach+12, .21);
-    check(P.st.dmg === STR[HEAVY_ID].dmg && !P.chgd, name + ' partial extends before guard break');
-    const partial = alternate(236, .23);
-    const travel = alternate(236, .45);
-    check(!P.st.dmg && travel > partial && Math.abs(travel-188)<.01, name + ' full drive capped at 6.27 m');
-    alternate(214, .45);
-    check(P.st.dmg > STR[HEAVY_ID].dmg && fullHeavy(P) && Math.abs(P.y-A.y-26)<.01,
-      name + ' closes seven metres before contact');
+    for(const hold of [0,.08,.21,.32,.45]){
+      const travel=alternate(limit,hold);
+      check(P.contact&&Math.abs(travel-133)<.01,name+' reaches 5.6 m at '+hold);
+      check(P.chgd===(hold>=.32)&&P.st.dmg===(hold>=.32?10.8:8),name+' damage at '+hold+' '+P.st.dmg);
+      const miss=alternate(limit+1,hold);
+      check(P.whiff&&!P.st.dmg&&Math.abs(miss-travel)<.01,name+' misses beyond 5.6 m at '+hold);
+    }
+    alternate(150,.45);
+    check(P.st.dmg>8&&fullHeavy(P)&&Math.abs(P.y-A.y-26)<.01,name+' closes before contact');
     tap('KeyJ');
     let linked = 0;
     for (let i=0; i<270 && !P.st.combos; i++) {
@@ -1047,7 +1038,7 @@ function exercise() {
   padKey('KeyU',true);
   tick(92);
   padKey('KeyU',false);
-  check(Math.abs(origin-P.y-188)<.01, 'untargeted heavy still has a bounded forward rush');
+  check(Math.abs(origin-P.y-133)<.01, 'untargeted heavy still has a bounded forward rush');
 
   // All four motions must stay aligned to the gameplay clock.
   for (const q of STR) {
@@ -1511,7 +1502,7 @@ function exercise() {
         check(!P.onG&&P.heldDive&&Math.abs(P.z-height)<.01,'free dive can hang while charging')
       }
       for(let i=0;i<80&&!P.hit;i++)tick(1);
-      check(P.whiff&&!P.st.dmg&&P.stepTaken<=FULL_DRIVE+.01&&moveKey(P)==='dive','free dive has finite reach');
+      check(P.whiff&&!P.st.dmg&&Math.abs(P.stepTaken-133)<.01&&moveKey(P)==='dive','free dive has finite reach');
       padKey('KeyU',false);tick(85);
       check(P.onG&&P.atk<0&&P.atkN===1,'dive recovers once');
     }
@@ -1555,17 +1546,20 @@ function exercise() {
       check(P.heavyTurns[slot]===1-v,label+' advanced once')
     }
     check(heavies.size===18,'unique grounded, diving and rising heavy attacks');
-    // Move the target after the wind-up. Charging from point blank must
-    // never inherit the far rush when the target retreats.
-    for(const above of [false,true])for(const [d,limit] of [[32,117],[54,168],[85,223]]){
-      for(const extra of [0,1]){
+    // Move the target during wind-up. The initial gap selects the motion
+    // while the actual reach stays the same at every charge level.
+    for(const above of [false,true])for(const d of [32,54,85]){
+      for(const hold of [0,.21,.45])for(const extra of [0,1]){
         fresh(d);
         if(above){P.onG=false;P.z=74}
-        padKey('KeyU',true);tick(30);
-        A.y=P.y-limit-extra;
-        for(let n=0;n<100&&!P.hit;n++)tick(1);
+        padKey('KeyU',true);tick(6);
+        A.y=P.y-168-extra;
+        for(let n=0;n<110&&!P.hit;n++){
+          if(P.chg>=hold)padKey('KeyU',false);
+          tick(1);
+        }
         padKey('KeyU',false);
-        check(P.hit&&P.contact===(extra===0),'locked charge range '+[d,limit,extra,above])
+        check(P.hit&&P.contact===(extra===0),'fixed heavy range '+[d,hold,extra,above])
       }
     }
     // Inspect real rig contacts with hit-stop active. A descending kick
