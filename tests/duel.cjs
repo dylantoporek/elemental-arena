@@ -17,7 +17,7 @@ function install(){
     P.pursuits={close:host?2:1};
     P.heavyTurns=[0,0,host?0:1];
     if(!host){P.face=Math.PI/2;A.face=-Math.PI/2}
-    P.y=(host?1:-1)*(heavy?111.5:16);A.y=-P.y;
+    P.y=(host?1:-1)*(heavy?HEAVY_REACH/2:16);A.y=-P.y;
     NET.rm={
       presence:async packet=>{outgoing=packet},
       peers:()=>[{isMe:false,kind:'viewer',presence:incoming||{g:{r:host?'g':'h'}}}]
@@ -29,7 +29,7 @@ function install(){
     incoming=packet;
     if(attacking){
       if(heavy&&n===5)padKey('KeyU',true);
-      if(heavy&&n===52)padKey('KeyU',false);
+      if(heavy&&n===(heavy==='tap'?5:52))padKey('KeyU',false);
       if(air&&P.atkN===2&&P.contact&&!P.jumpAfter){
         padKey('Space',true);padKey('Space',false)
       }
@@ -63,8 +63,8 @@ async function main(){
       await page.waitForFunction(()=>window.ready?.(),null,{timeout:90000});
       return page
     }));
-    for(const route of ['lights','heavy','air'])for(const lag of [.027,.18])for(const striker of [0,1]){
-      const heavy=route==='heavy',air=route==='air';
+    for(const route of ['lights','heavy','tap','air'])for(const lag of [.027,.18])for(const striker of [0,1]){
+      const heavy=(route==='heavy'||route==='tap')&&route,air=route==='air';
       let packets=await Promise.all(pages.map((p,j)=>p.evaluate(a=>begin(a),[!j,lag,heavy])));
       const sequences=[[],[]];
       let result;
@@ -80,10 +80,10 @@ async function main(){
       assert.deepEqual(sequences[0],sequences[1],label);
       assert.equal(sequences[0].length,heavy?4:air?5:6,label);
       if(air)assert.deepEqual(sequences[0].slice(2),['dive','chop','stomp'],label);
-      assert(Math.abs(result[1-striker].maxHp-result[1-striker].hp-(heavy?33.8:air?36:46))<.01,label)
+      assert(Math.abs(result[1-striker].maxHp-result[1-striker].hp-(heavy==='tap'?31:heavy?33.8:air?36:46))<.01,label)
     }
     assert.deepEqual(errors,[]);
-    console.log('Both clients agree on six-hit pursuits, jump transitions and charged heavy links in both directions')
+    console.log('Both clients agree on six-hit pursuits, jump transitions and tapped and charged heavy links in both directions')
   }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

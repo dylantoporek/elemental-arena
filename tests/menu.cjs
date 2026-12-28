@@ -14,7 +14,7 @@ function exercise(){
   pick(id).click();
   check(state==='menu'&&!get('#diff').hidden&&get('#home').hidden,'prompt '+id);
   get('[data-d="'+level+'"]').click();
-  check(state==='play'&&style===id&&diff===level,'duel '+id+' '+level);
+  check(state==='play'&&!watchBrain&&style===id&&diff===level,'duel '+id+' '+level);
   showMenu()
  }
  pick('melee').click();padKey('Escape',true);padKey('Escape',false);
@@ -26,7 +26,42 @@ function exercise(){
  press(1);check(home(),'controller back');
  press(14);press(0);press(12);press(0);
  check(state==='play'&&style==='mixed'&&diff==='normal','controller starts selected duel');
+ showMenu();
+ for(const id of ['melee','mixed']){
+  pick(id).click();
+  check(get('#playDuel').getAttribute('aria-pressed')==='true','play is default');
+  get('#watchDuel').click();
+  check(get('#watchDuel').getAttribute('aria-pressed')==='true','watch selected');
+  get('[data-d="hard"]').click();
+  check(watchBrain&&watchBrain!==ai&&!playerFighter(P)&&!playerFighter(A)&&
+    P.name==='CPU 1'&&A.name==='CPU 2'&&diff==='hard','independent CPUs '+id);
+  for(const c of ['KeyJ','KeyK','KeyU','KeyW','KeyC','Digit1','Space','Tab']){
+   padKey(c,true);padKey(c,false)
+  }
+  gp.buttons[7].pressed=true;press(2);gp.buttons[7].pressed=false;
+  check(!P.ctl.cast&&!P.ctl.jump&&!P.ctl.alt&&!P.ctl.punch&&!P.guardTap&&lockOn,'ignore spectator input');
+  press(9);check(state==='pause'&&!get('#pauseLoadout'),'spectator pause');
+  press(9);check(state==='play','spectator resume');
+  const random=Math.random;
+  let seed=207;
+  Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let n=0;n<60*25&&state==='play';n++){
+   advancePlay(1/60);
+   if(id==='mixed'?P.nCast&&A.nCast:P.atkN&&A.atkN)break
+  }
+  Math.random=random;
+  check(id==='mixed'?P.nCast&&A.nCast:P.atkN&&A.atkN&&!P.nCast&&!A.nCast,'autonomous '+id);
+  syncFighters(clock,1/60);drawHUD();
+  A.hp=0;gameOver();
+  check(state==='over'&&get('#again').textContent.includes('Watch again')&&get('#ov').textContent.includes('CPU 1 wins'),'spectator result');
+  const prev=watchBrain;
+  get('#again').click();
+  check(watchBrain&&prev!==watchBrain&&P.hp===150&&A.hp===150&&style===id&&diff==='hard','watch again');
+  pause(true);get('#quit').click();
+  check(home()&&!watchBrain,'exit watch')
+ }
  delete navigator.getGamepads;
+
  showMenu();pick('practice').click();
  check(state==='play'&&training()&&P.mana===100,'practice');
  syncFighters(0,1/60);
@@ -125,7 +160,7 @@ async function main(){
   await p.waitForFunction(()=>window.ready?.(),null,{timeout:90000});
   await p.evaluate(()=>exercise());
   assert.deepEqual(errors,[]);
-  console.log('Passed mode selection, controller, Colossus recoil, wave variants and slam guard')
+  console.log('Passed mode selection, CPU duels, controller, Colossus recoil, wave variants and slam guard')
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1});

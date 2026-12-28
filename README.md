@@ -6,6 +6,10 @@ Open `index.html` through any web server (for example GitHub Pages) and play wit
 
 A duel starts with **150 HP**, **100 stamina** and **40 magic** per fighter. Stamina and magic both cap at 100.
 
+## Watch a duel
+
+Choose **Elemental** or **Sparring**, select **Watch CPU vs CPU**, then pick Easy, Normal or Hard for both fighters. Elemental allows melee and spells, including live clashes. Sparring is hand to hand. Both fighters make their own decisions each match. Press **P**, **Esc** or **Options** to pause or leave. After a knockout, choose **Watch again** for a fresh match with the same settings. Returning to the menu defaults to **Play vs CPU**.
+
 ## Air transitions and status effects
 
 During a light, tap jump to leave the ground once the strike connects. For example, press Square twice, tap Cross during the second hit, then press Square again to start an aerial string. Use J, J, Space, J on the keyboard. Jumping alone never throws the next hit. A block or miss takes normal recovery, and a parry, slip, stun or bind stops the transition.
@@ -163,6 +167,8 @@ At default speed, the first light connects in 111 ms. The second and third take 
 
 These are pauses at default tuning in the normal duel. The **Melee parry and slip** slider sets the timing for both defenses. The default is 190 ms before contact. Both players follow the host’s pause preset in two-player rooms. Battle Royale keeps the arena clock running. Guard movement and trap rules apply to both presets.
 
+In the default animation set, a successful ordinary block redirects a straight punch with the forearm, rolls the shoulders with a hook, tucks an elbow against a body shot, or braces with both arms for a heavy. The brace follows the existing pushback. These animations grant no evasion or counter window. Low sweeps, spells, guard breaks and timed parries keep their own reactions.
+
 **Holding guard** costs no stamina on its own. A blocked melee hit spends 1.65 times the base damage and delays regeneration for 0.65 s. The three lights cost 8.25, 13.2 and 16.5 stamina and move a stationary blocker about 10, 17 and 30 cm on level ground. A tapped heavy moves them about 40 cm. Charging can break guard as before. A parry avoids the slide.
 
 **Attacking spells** cost the blocker no stamina. At full strength, a typical single hit moves a stationary blocker about 2–4 cm at tier one, 6–12 cm at tier two or 17–28 cm at tier three. Volleys use smaller pushes per hit. Holding guard against Tidal Wave stops the carry. Its crash still hits anyone in range. A trap or pull adds no outward shove. Glacier freezes through guard for 1.15 s, Quicksand and Fire Tornado still pull inward, and lingering damage never adds a slide.
@@ -196,15 +202,15 @@ A grounded long opener reaches up to 4.53 m with up to 75 ms of extra startup. T
 
 ### Heavy attacks
 
-Tap Triangle or U for a heavy. Each range alternates between two attacks for each height. The starting distance sets the maximum rush, even if the opponent moves away while you charge. Jumping allows a diving attack in empty space. The horizontal range includes the strike itself.
+Tap or hold Triangle or U for a heavy. Every heavy reaches up to **5.60 m** horizontally, including the final strike. The starting distance and height select the animation. You can still dive in empty space and miss from too far away.
 
-| Initial gap | Ground | Diving | Rising | Full charge reach |
-| --- | --- | --- | --- | --- |
-| Close | Driving knee / twin palm | Falling elbow / knife hand | Rising elbow / rising palm | 3.90 m |
-| Medium | Turning back kick / lunging cross | Double hammer / twin stomp | Spiral uppercut / skyward fist | 5.60 m |
-| Long | Flying elbow / flying kick | Diving heel / plunging fist | Rising instep / spring knee | 7.43 m |
+| Initial gap | Ground | Diving | Rising |
+| --- | --- | --- | --- |
+| Close | Driving knee / twin palm | Falling elbow / knife hand | Rising elbow / rising palm |
+| Medium | Turning back kick / lunging cross | Double hammer / twin stomp | Spiral uppercut / skyward fist |
+| Long | Flying elbow / flying kick | Diving heel / plunging fist | Rising instep / spring knee |
 
-A tap reaches up to 2.97 m. The white mark at 320 ms signals a guard break. At 450 ms the fighter automatically rushes forward. The direction locks on release so a well-timed step can still evade the attack.
+Holding delays the strike and increases knockback. At the white mark (320 ms), a clean hit deals 35% more damage and a blocked hit breaks guard. At 450 ms the fighter automatically rushes forward. The direction locks on release so a well-timed step can still evade the attack.
 
 Press Square or J on any clean heavy hit to begin a new light string. The fighter skips an opening string if it contains the heavy you just used. In open space a tap leaves about 1.20 m, a half charge 1.93 m and a full charge 2.67 m between fighters. A wall can shorten the slide. The Colossus resists displacement. The defender can guard, parry or dodge before the light connects.
 

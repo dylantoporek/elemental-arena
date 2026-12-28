@@ -93,6 +93,10 @@ button{font:600 14px system-ui,sans-serif}
 #online:after{content:"+";margin-left:.5em}
 #online[aria-expanded=true]:after{content:"−"}
 #ov #diff p{max-width:34ch;margin:0 0 1.8cqw}
+#duelSeat{display:flex;gap:6px;margin:0 0 1.1cqw}
+#duelSeat button{flex:1;white-space:nowrap;padding:0 .65cqw}
+#duelSeat button[aria-pressed=true]{background:#f9cf8426;color:var(--acc);border-color:var(--acc)}
+#duelSeat button:is(:focus-visible,.padf){outline:2px solid #fff;outline-offset:2px}
 #ov .levels{grid-template-columns:1fr}
 #ov .levels button:after{content:"→";margin-left:auto;color:var(--acc)}
 #ov .levels button:before{content:"";width:5px;height:14px;transform:skew(-16deg);background:var(--acc);margin-right:15px}
@@ -103,6 +107,7 @@ button{font:600 14px system-ui,sans-serif}
 summary{cursor:pointer}
 .mp{margin-top:.4cqw;padding-top:.5cqw}
 .help{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:center;font-size:13px;margin:18px 0;color:var(--mute)}
+body.watching .help:not(.watch-help),body:not(.watching) .watch-help{display:none}
 .help b{color:var(--acc);margin-right:5px}
 section h2,#tune summary{font:normal 27px Georgia,serif}
 @container (max-width:850px){#ovBody{width:53cqw}#ov h2{font-size:5.2cqw;margin:6px 0 14px}#ov p{margin:6px 0}}
@@ -189,6 +194,10 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
   <div id="diff" hidden>
    <div class="kicker">Duel &nbsp; / &nbsp; Choose difficulty</div>
    <h2 id="duelTitle"></h2>
+   <div id="duelSeat" role="group" aria-label="Duel type">
+    <button id="playDuel" aria-pressed="true">Play vs CPU</button>
+    <button id="watchDuel" aria-pressed="false">Watch CPU vs CPU</button>
+   </div>
    <p id="hint"></p>
    <div class="levels" role="group" aria-label="Choose difficulty">
     <button data-d="easy">Easy</button>
@@ -202,6 +211,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 </div>
 
 <p id="storageNote" role="status" hidden>Browser storage is unavailable. Your loadout will last until you reload.</p>
+<div class="help watch-help"><span><b>CPU 1</b> vs <b>CPU 2</b></span><span><b>P / Options</b> Pause</span><span><b>R</b> Watch again after knockout</span></div>
 <div class="help">
 <span><b>WASD</b> Move</span><span><b>J</b> Strike</span><span><b>U</b> Heavy</span><span><b>K</b> Guard</span><span><b>Shift</b> Step</span><span id="castHelp"><b>Arrows</b> Bar &nbsp; <b>1–5</b> Cast</span><span><b>P</b> Pause</span>
 </div>
@@ -225,7 +235,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt><kbd>Space</kbd></dt><dd>Jump. Clears spells flying at chest height.</dd>
 <dt><kbd>Shift</kbd></dt><dd>Tap without a direction to slip in place at melee range or step back farther out. Hold a direction to travel, including back to retreat. Time the slip just before a hit to counter. In a duel you can step out of guard. Close steps evade spells for 0.26 seconds and cost stamina. At range or in the air you dash.</dd>
 <dt><kbd>J</kbd></dt><dd><span id="lightGuide">Tap once per hit. Your distance and height on the first tap select the three-hit string. Tap again after a finisher to continue. A parry opens a rising palm counter. A close evade opens a rib counter.</span> Forward or neutral keeps your lock. Aim sideways or back to redirect. A long opener steps in from up to 4.53 m.</dd>
-<dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Hold to break guard. A full charge reaches up to 3.9 m, 5.6 m or 7.43 m depending on your starting distance. Tap J on a clean hit to start a light chain.</dd>
+<dt><kbd>U</kbd></dt><dd><span id="heavyGuide">Use a heavy strike based on spacing and height</span> at any point in a combo. Tap or hold for the same 5.6 m reach. Hold to delay impact, hit harder and break guard. Tap J on a clean hit to start a light chain.</dd>
 <dt><kbd>K</kbd> (hold)</dt><dd>Guard. Tap on impact to parry a strike or vanish through an incoming spell. Use WASD to aim the vanish. Press J while the white shockwave is visible to start a counter. A block costs stamina. Keep guarding, parry or dodge to escape a string. After being parried, time a fresh tap to parry back or vanish through a spell.</dd>
 <dt><kbd>K</kbd> + <kbd>1–5</kbd></dt><dd>Raise a wall using the spell’s first element (25 mana). Stone blocks bodies; water soaks and slows; fire burns; air throws back bodies and turns spells round; lightning stuns. Spells of the element that beats a wall smash through it.</dd>
 <dt><kbd>1</kbd>–<kbd>5</kbd></dt><dd>Cast from the active bar. Switch bars with the arrow keys.</dd>
@@ -243,7 +253,7 @@ section h2,#tune summary{font:normal 27px Georgia,serif}
 <dt>Left stick</dt><dd>Face your target up close. Run in or hold a direction after a dodge to sprint past them. Ease off to square up again. Use R1 to block.</dd>
 <dt>Right stick</dt><dd>Flick sideways to change targets in a crowd. Look around when unlocked.</dd>
 <dt>✕ / ○</dt><dd>Jump / dodge. Tap ○ with the stick centered to slip at close range. Hold back and tap ○ to retreat.</dd>
-<dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Hold △ to break guard and rush in. Tap □ on contact to follow up.</dd>
+<dt>□ / △</dt><dd>Light combo / heavy strike. Aim with the left stick. Tap or hold △ to rush up to 5.6 m. Hold to break guard. Tap □ on contact to follow up.</dd>
 <dt>R1 (hold)</dt><dd>Guard. Tap at impact to parry a strike or vanish through a spell. Aim with the left stick. Tap □ during the white shockwave to counter.</dd>
 <dt>D-pad</dt><dd>Select a spell bar.</dd>
 <dt>R2 + □, △, ○, ✕ or L1</dt><dd>Cast a spell. Hold R1 as well to raise a wall. Tap □ repeatedly during a clash.</dd>
@@ -2749,7 +2759,11 @@ function clearWorld(){
  for(const mesh of slipstreams)mesh.visible=false;
  if(SG)endBeams();SG=null;
 }
+// A second, independent decision clock exists only in a local watched duel.
+let watchBrain=null;
 function reset(){
+ watchBrain=null;
+ document.body.classList.remove('watching');
  bars.close();
  brCleanup();clearWorld();foes.forEach(f=>f.M.root.visible=false);foes=[];tgt=null;
  allies.forEach(a=>a.M.root.visible=false);allies=[];if(boss){boss.M.root.visible=false;boss=null}grove.visible=false;if(window.ARENA_OBJS)ARENA_OBJS.forEach(o=>o.visible=true);gPlane.visible=gGlow.visible=true;
@@ -2759,7 +2773,17 @@ function reset(){
  for(const M of [models.P,models.A]){M.ft=M.flow=null;M.climb=M.stw=M.rush=M.soleLift=0}
  for(const k in keys)keys[k]=false;
 }
-function start(){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
+function start({watch=false}={}){if(NET.rm&&!NET.host&&!NET.follow)return;reset();mode='arena';groundForMode();lockOn=true;
+ if(watch&&!NET.rm&&!NET.on&&!training()){
+  document.body.classList.add('watching');
+  P.name='CPU 1';A.name='CPU 2';
+  watchBrain={...ai};
+  // Vary the initial reaction times so the fighters do not always strike in sync.
+  for(const brain of [ai,watchBrain]){
+   brain.t=.6+Math.random()*.4;
+   brain.strafe=Math.random()<.5?-1:1
+  }
+ }
  if(training())P.mana=100;
  if(!NET.on){P.y=training()?16:55;A.y=-P.y}
  P.face=-Math.PI/2;A.face=Math.PI/2;camInit=true;camHold=0;solids=[];state='play';ov.hidden=true;introT=training()?0:1.15;netStarted()}
@@ -2972,8 +2996,17 @@ function moveMenuFocus(buttons,dir,vertical){
 function difficulty(button){
  const panel=document.getElementById('diff');
  document.getElementById('duelTitle').textContent=button.textContent;
- document.getElementById('hint').textContent=button.dataset.style==='mixed'?
-  'Face a rival who uses both melee attacks and spells.':'Your rival fights hand to hand. You can still cast spells.';
+ const mixed=button.dataset.style==='mixed';
+ const play=document.getElementById('playDuel'),watch=document.getElementById('watchDuel');
+ function selectSeat(watching){
+  play.setAttribute('aria-pressed',String(!watching));
+  watch.setAttribute('aria-pressed',String(watching));
+  document.getElementById('hint').textContent=watching?
+   (mixed?'Both CPUs use melee and spells.':'Both CPUs fight hand to hand.')+' Choose their difficulty.':
+   mixed?'Face a rival who uses both melee attacks and spells.':'Your rival fights hand to hand. You can still cast spells.'
+ }
+ play.onclick=()=>selectSeat(false);watch.onclick=()=>selectSeat(true);
+ selectSeat(false);
  document.getElementById('home').hidden=true;
  panel.hidden=false;
  const selected=panel.querySelector('[data-d="'+diff+'"]');
@@ -2989,7 +3022,7 @@ function difficulty(button){
   if(state!=='menu'||panel.hidden||NET.rm)return;
   diff=level.dataset.d;
   style=button.dataset.style;
-  start()
+  start({watch:watch.getAttribute('aria-pressed')==='true'})
  }
 }
 function bindMenu(){
@@ -3022,10 +3055,13 @@ function pause(on){
   return
  }
  if(on){
-  cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;
-  if(P.ctl.quick){P.ctl.quick=null;P.ctl.cast=false}
+  if(!watchBrain){
+   cancelRecharge();P.afterStep=null;P.stepBuffer=0;P.ctl.dash=P.ctl.punch=P.ctl.alt=false;
+   if(P.ctl.quick){P.ctl.quick=null;P.ctl.cast=false}
+  }
   state='pause';ovBody.innerHTML='<h2>Paused</h2><p>Press P or Esc to resume.</p><div class="row"><button class="go" id="res">Resume</button><button id="pauseLoadout">Edit loadout</button><button id="quit">Quit to menu</button></div>';ov.hidden=false;
-  document.getElementById('pauseLoadout').onclick=openLoadout;
+  const edit=document.getElementById('pauseLoadout');
+  if(watchBrain)edit.remove();else edit.onclick=openLoadout;
   document.getElementById('res').onclick=()=>pause(false);
   document.getElementById('quit').onclick=showMenu
  }
@@ -3039,6 +3075,14 @@ function gameOver0(){
   ov.hidden=false;document.getElementById('again').onclick=startBoss;document.getElementById('menu').onclick=showMenu;return}
  if(mode==='horde'){state='over';ovBody.innerHTML=`<h2>Overwhelmed</h2><p>You reached wave ${hz.wave} and knocked out ${hz.kills} foe${hz.kills===1?'':'s'} in ${clock.toFixed(1)}s. Damage dealt ${Math.round(P.st.dmg)} · attacks blocked ${P.st.blocks} · dodged ${P.st.dodges}.</p><div class="row"><button class="go" id="again">Retry (R)</button><button id="menu">Menu</button></div>`;ov.hidden=false;document.getElementById('again').onclick=startHorde;document.getElementById('menu').onclick=showMenu;return}
  state='over';const win=A.hp<=0&&P.hp>0;
+ if(watchBrain){
+  const result=P.hp<=0&&A.hp<=0?'Draw':(win?P:A).name+' wins';
+  const stats=f=>f.name+' · '+Math.round(f.st.dmg)+' damage · '+f.st.blocks+' blocks';
+  ovBody.innerHTML=`<h2>${result}</h2><p>${style==='melee'?'Sparring':'Elemental'} · ${diff} · ${clock.toFixed(1)}s</p>
+   <p>${stats(P)}<br>${stats(A)}</p><div class="row"><button class="go" id="again">Watch again (R)</button><button id="menu">Menu</button></div>`;
+  ov.hidden=false;document.getElementById('again').onclick=()=>start({watch:true});
+  document.getElementById('menu').onclick=showMenu;return
+ }
  ovBody.innerHTML=`<h2>${win?'Victory':'Defeat'}</h2><p>Damage dealt ${Math.round(P.st.dmg)} · taken ${Math.round(A.st.dmg)} · clashes won ${P.st.won} of ${P.st.clash} · full combos ${P.st.combos} · casts interrupted ${P.st.intr} · attacks dodged ${P.st.dodges}<br>Fight time ${clock.toFixed(1)}s${NET.rm?'':' on '+diff}.</p><div class="row"><button class="go" id="again">Rematch (R)</button><button id="menu">Menu</button></div>`;
  ov.hidden=false;document.getElementById('again').onclick=start;document.getElementById('menu').onclick=showMenu;
 }
@@ -3053,7 +3097,7 @@ addEventListener('keydown',e=>{
  if(e.target.closest?.('input,textarea,select')&&!(state==='play'&&e.target.type==='range'&&/^(Key|Digit|Shift)/.test(c)))return;
  if(state==='lobby'){if(c==='Escape')showMenu();return}
  if(state==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace','Tab'].includes(c))e.preventDefault();
- if(state==='over'&&inRoyale()&&(c==='KeyR'||c==='Enter')){document.getElementById('again')?.click();return}
+ if(state==='over'&&(inRoyale()||watchBrain)&&(c==='KeyR'||c==='Enter'&&!e.target.closest?.('button'))){document.getElementById('again')?.click();return}
  if(state==='menu'){
   if(e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();return}
   if(c.startsWith('Arrow')){
@@ -3070,7 +3114,7 @@ addEventListener('keydown',e=>{
   }
   return
  }
- if(state==='over'&&(c==='KeyR'||c==='Enter')){if(NET.rm&&!NET.host)return;(mode==='horde'?startHorde:mode==='boss'?startBoss:start)();return}
+ if(state==='over'&&!watchBrain&&(c==='KeyR'||c==='Enter')){if(NET.rm&&!NET.host)return;(mode==='horde'?startHorde:mode==='boss'?startBoss:start)();return}
  if(spectating()){if(['KeyQ','ArrowLeft','Digit3'].includes(c)&&!e.repeat){specCycle(-1);return}if(['KeyE','ArrowRight','Digit2'].includes(c)&&!e.repeat){specCycle(1);return}
   if(restartShown()&&(c==='KeyR'||c==='Space')&&!e.repeat){document.getElementById('midRestart').click();return}}
  if(state==='play'&&mode==='arena'&&!e.repeat){
@@ -3082,6 +3126,7 @@ addEventListener('keydown',e=>{
   document.getElementById('t_weight').click();
   notice(P,weighted?'Weighted impacts':'Original impacts');return
  }
+ if(watchBrain&&state==='play'&&c!=='KeyP'&&c!=='Escape')return;
  if(state==='play'&&c==='Tab'){if(!e.repeat)toggleLock();return}
  if(state==='play'&&multi()&&tgt&&(c==='KeyQ'||c==='KeyE')&&!e.repeat){switchTarget(c==='KeyE'?1:-1);return}
  if(c==='Escape'||c==='KeyP'){if(e.repeat)return;if(state==='play')pause(true);else if(state==='pause')pause(false);return}
@@ -3200,10 +3245,11 @@ function spendMagic(f,cost){
 // unit. All extra range comes from travel before the hit frame.
 const extended=distance=>Math.round(distance*4/3);
 const stepBudget=(hit,step)=>[hit,extended(hit+step)-hit];
+// One horizontal limit for every heavy, including the contact distance.
+const HEAVY_REACH=168,HEAVY_CONTACT=35,HEAVY_DRIVE=HEAVY_REACH-HEAVY_CONTACT;
 const reach={'Snap jab':stepBudget(31,33),'Wide cross':stepBudget(34,37),
- 'Lead uppercut':stepBudget(28,31),'Rear uppercut':stepBudget(35,32)};
+ 'Lead uppercut':stepBudget(28,31),'Rear uppercut':[HEAVY_CONTACT,HEAVY_DRIVE]};
 const CHARGE_TIME=.45,CHARGED_SWING=.19,BREAK_TIME=.32,CHAIN_STEP=extended(18);
-const HEAVY_REACH=extended(35+132),FULL_DRIVE=HEAVY_REACH-reach['Rear uppercut'][0];
 const chargeFraction=f=>clamp(f.chg/CHARGE_TIME,0,1);
 const fullHeavy=f=>f.chgOk&&f.chg>=CHARGE_TIME;
 // The four timing slots remain stable for input buffers, AI and network replay.
@@ -3298,13 +3344,12 @@ function chooseForm(f,target){
  return gap<=CLOSE_RANGE?'close':gap<=64?'medium':'long'
 }
 // Two signatures per distance, with separate level, descending and
-// rising sets. Lock both the technique and its reach tier on button down.
+// rising sets. Only the technique depends on the initial distance.
 const heavyKeys=[
  'knee','thrust', 'heel','cross', 'spear','fly',
  'chop','axe', 'hammer','stomp', 'dive','bolt',
  'rake','palm', 'spiral','rise', 'instep','piston'
 ];
-const heavyDrives=[117-35,168-35,FULL_DRIVE];
 function selectHeavy(f,target,form,commit=false){
  const gap=target?Math.hypot(f.x-target.x,f.y-target.y)-extraRadius(target):Infinity;
  const band=gap<=CLOSE_RANGE?0:gap<=64?1:2;
@@ -3400,6 +3445,14 @@ function reaction(f,kind,duration){
  const immediate=deflects(kind);
  f.response={kind,duration,left:duration*(immediate ? 1-DEFLECT_START : 1)}
 }
+// Only the render pose depends on this selection. Some light strings
+// borrow a heavy's technique, so read the actual attack slot first.
+function guardMotion(key,Q){
+ if(Q===STR[HEAVY_ID])return 'brace';
+ if(key==='hook'||key==='backfist'||key==='elbow'||key==='wheel'||key==='crescent'||key==='kick')return 'roll';
+ if(bodyStrike(key)||key==='dive'||key==='bolt'||key==='instep')return 'tuck';
+ return 'redirect'
+}
 // Resolve a pair only after the simulation confirms contact. Snapshot the
 // strike, since a parry clears the attack and a fast link replaces it early.
 const pairSource=new WeakMap();
@@ -3407,6 +3460,9 @@ function pairContact(f,o,Q,key,oldResponse){
  if(!key||!o.response||o.response===oldResponse)return;
  const follow=(Q.dur-Q.hitAt)/duelRate(f);
  const pair={key,seq:f.atkN,follow,force:f.chgd?1.18:Q===STR[HEAVY_ID]||f.cmbStep===3?1:f.cmbStep===2?.78:.56,side:techniques[key].tip.endsWith('R')?-1:1};
+ // Keep the existing block result and clock. Parry, broken guard, low
+ // checks and spell reactions never pick up a melee cover animation.
+ if(o.response.kind==='catch'||o.response.kind==='brace')pair.cover=guardMotion(key,Q);
  pairSource.set(pair,f);
  o.response.pair=pair;
  if(f.response?.kind==='turned')f.response.pair=pair
@@ -3546,12 +3602,12 @@ function prepareStep(f,o,Q){
 }
 function advanceStrike(f,o,Q,from,to){
  if(from>=Q.hitAt||to<=from)return;
- const wind=f.chgOk?Q.wu/Q.h:.08;
+ const wind=.08;
  // Carry momentum into the kick and brake just before extension.
  const phase=t=>E3((t/Q.hitAt-wind)/(1-wind-Math.min(.22,f.entryTime||0)*1.6));
  const dx=o?o.x-f.x:0,dy=o?o.y-f.y:0;
  const gap=o?Math.hypot(dx,dy):Infinity,radius=(o?.rad||FR)-FR;
- if(from<Q.hitAt*.58&&f.aimT&&!f.pup&&!f.chg){
+ if(from<Q.hitAt*.58&&f.aimT&&!f.pup&&!f.chg&&f.chargeAt==null){
   const turn=Math.min(to-from,Q.hitAt*.58-from)*5;
   f.face+=clamp(angDiff(Math.atan2(dy,dx),f.face),-turn,turn);
  }
@@ -3569,18 +3625,19 @@ function advanceStrike(f,o,Q,from,to){
    f.drive+=extra/left
   }
  }
- let travel=f.drive*(phase(to)-phase(from));
- if(f.chg>0){
-  // Pick one route on release. A sidestep after commitment still wins.
+ let travel;
+ if(f.chgOk){
+  // Taps and holds commit once, after the wind-up. Do not spend any
+  // travel while charging or steer after the rush has started.
+  const windup=Q.wu*Q.dur;
+  if(to<=windup||f.ctl.altHeld&&f.chg<CHARGE_TIME)return;
   if(f.chargeAt==null){
-   f.chargeAt=from;
-   const power=chargeFraction(f),angle=Math.atan2(dy,dx);
+   f.chargeAt=Math.max(from,windup);
+   const angle=Math.atan2(dy,dx);
    const targetable=o&&o.hp>0&&o.dashT<=0&&o.evd<=0&&Math.cos(angle-f.face)>.64;
    if(targetable&&!f.pup)f.face=angle;
-   const limit=f.heavyIndex==null?FULL_DRIVE:heavyDrives[(f.heavyIndex>>1)%3];
-   const budget=f.stepLimit+(limit-f.stepLimit)*power-f.stepTaken;
-   const goal=targetable?gap-radius-26:f.stepGap-f.stepTaken;
-   f.extraDrive=clamp(goal,0,Math.max(0,budget));
+   const goal=targetable?gap-radius-26:f.stepGap;
+   f.extraDrive=clamp(goal,0,HEAVY_DRIVE);
    if(fullHeavy(f)&&f.extraDrive>12){
     markLaunch(f);shock(f.x,f.y,f.z+2,Q.tint,1.05,true,.18)
    }
@@ -3588,7 +3645,7 @@ function advanceStrike(f,o,Q,from,to){
   // Drive first, then extend the limb in the last part of the swing.
   const release=t=>E3((t-f.chargeAt)/((Q.hitAt-f.chargeAt)*.8));
   travel=f.extraDrive*(release(to)-release(from))
- }else if(f.chgOk&&f.ctl.altHeld)travel=0;
+ }else travel=f.drive*(phase(to)-phase(from));
  if(dx*Math.cos(f.face)+dy*Math.sin(f.face)>0)travel=Math.min(travel,Math.max(0,gap-radius-BODY_GAP));
  f.stepTaken+=travel;
  f.x+=Math.cos(f.face)*travel;f.y+=Math.sin(f.face)*travel;
@@ -3912,51 +3969,51 @@ function drillThink(dt){
 }
 // The rival picks a short sequence, then yields space. Each attack gets a single
 // reaction roll, independent of render rate. Magic remains available to the player.
-function sparThink(dt){
- const I=A.ctl,D=DIFF[diff],dx=P.x-A.x,dy=P.y-A.y,d=Math.hypot(dx,dy)||1;
+function sparThink(dt,f=A,o=P,brain=ai){
+ const I=f.ctl,D=DIFF[diff],dx=o.x-f.x,dy=o.y-f.y,d=Math.hypot(dx,dy)||1;
  const x=dx/d,y=dy/d;
- ai.t-=dt;ai.guardT-=dt;ai.hold-=dt;ai.modeT-=dt;
- I.mx=I.my=0;I.guard=ai.guardT>0;A.coverOnly=I.guard;I.altHeld=ai.hold>0;
- if(avoidSeal(A,D))return;
- if(A.stun>0){ai.remaining=0;ai.t=Math.max(ai.t,.09);return}
- if(A.atk>=0&&!A.slippedStrike){
-  if(ai.remaining>0&&A.contact&&!A.buffer&&A.atkT>=STR[A.atk].hitAt+.07&&d<60&&A.sta>14){
-   ai.remaining--;if(Math.random()<.24)I.alt=true;else I.punch=true;
+ brain.t-=dt;brain.guardT-=dt;brain.hold-=dt;brain.modeT-=dt;
+ I.mx=I.my=0;I.guard=brain.guardT>0;f.coverOnly=I.guard;I.altHeld=brain.hold>0;
+ if(avoidSeal(f,D))return;
+ if(f.stun>0){brain.remaining=0;brain.t=Math.max(brain.t,.09);return}
+ if(f.atk>=0&&!f.slippedStrike){
+  if(brain.remaining>0&&f.contact&&!f.buffer&&f.atkT>=STR[f.atk].hitAt+.07&&d<60&&f.sta>14){
+   brain.remaining--;if(Math.random()<.24)I.alt=true;else I.punch=true;
   }
   return;
  }
- if(P.atk>=0&&!P.hit&&ai.seen!==P.atkN&&d<78){
-  ai.seen=P.atkN;
+ if(o.atk>=0&&!o.hit&&brain.seen!==o.atkN&&d<78){
+  brain.seen=o.atkN;
   const r=Math.random(),delay=diff==='hard'?(exchanges()?.084:.11):diff==='easy'?.26:.17;
   // A held cover is not a timed read. Keep the overall defensive odds
   // but reserve a portion of the guard decisions for a real parry.
   const step=D.dg*.32;
-  ai.reaction=r<step?'step':r<D.ag*.72?(r<step+D.ag*.135?'parry':'block'):null;
-  ai.reactAt=clock+delay;
+  brain.reaction=r<step?'step':r<D.ag*.72?(r<step+D.ag*.135?'parry':'block'):null;
+  brain.reactAt=clock+delay;
  }
- if(ai.reaction&&clock>=ai.reactAt){
-  if(ai.seen===P.atkN&&P.atk>=0&&!P.hit){
-   if(ai.reaction==='step'&&A.sta>22&&A.dashCd<=0){
-    I.mx=-y*ai.strafe;I.my=x*ai.strafe;I.dash=true;I.guard=false;
-   }else{I.guard=true;A.coverOnly=ai.reaction!=='parry';ai.guardT=.32}
+ if(brain.reaction&&clock>=brain.reactAt){
+  if(brain.seen===o.atkN&&o.atk>=0&&!o.hit){
+   if(brain.reaction==='step'&&f.sta>22&&f.dashCd<=0){
+    I.mx=-y*brain.strafe;I.my=x*brain.strafe;I.dash=true;I.guard=false;
+   }else{I.guard=true;f.coverOnly=brain.reaction!=='parry';brain.guardT=.32}
   }
-  ai.reaction=null;
+  brain.reaction=null;
  }
- // Punish a successful read, using the same input and stamina rules as P.
- if(counterReady(A)&&diff!=='easy'&&!I.dash&&A.dashT<=0&&A.sta>=15&&d<=59&&A.punchCd<=0){
-  I.punch=true;I.guard=false;ai.guardT=0;ai.remaining=diff==='hard'?2:1;ai.t=.58;return
+ // Punish a successful read, using the same input and stamina rules as the opponent.
+ if(counterReady(f)&&diff!=='easy'&&!I.dash&&f.dashT<=0&&f.sta>=15&&d<=59&&f.punchCd<=0){
+  I.punch=true;I.guard=false;brain.guardT=0;brain.remaining=diff==='hard'?2:1;brain.t=.58;return
  }
- if(I.dash||I.guard||A.dashT>0||A.atk>=0)return;
- if(ai.modeT<=0){ai.strafe=Math.random()<.5?-1:1;ai.modeT=.65+Math.random()*.85}
- const tired=A.sta<22||A.tired,ready=ai.t<=0&&!tired;
+ if(I.dash||I.guard||f.dashT>0||f.atk>=0)return;
+ if(brain.modeT<=0){brain.strafe=Math.random()<.5?-1:1;brain.modeT=.65+Math.random()*.85}
+ const tired=f.sta<22||f.tired,ready=brain.t<=0&&!tired;
  const gap=ready?32:tired?100:57;
- const toward=clamp((d-gap)/27,-.78,1),circle=(ready?.05:.36)*ai.strafe;
+ const toward=clamp((d-gap)/27,-.78,1),circle=(ready?.05:.36)*brain.strafe;
  I.mx=x*toward-y*circle;I.my=y*toward+x*circle;
  if(ready&&d<44){
-  ai.remaining=Math.floor(Math.random()*(diff==='easy'?2:3));
-  if(P.guard||Math.random()<.21){I.alt=true;ai.hold=P.guard?.65:0;I.altHeld=P.guard}
+  brain.remaining=Math.floor(Math.random()*(diff==='easy'?2:3));
+  if(o.guard||Math.random()<.21){I.alt=true;brain.hold=o.guard?.65:0;I.altHeld=o.guard}
   else I.punch=true;
-  ai.t=.55+D.th*(1+Math.random()*1.7);
+  brain.t=.55+D.th*(1+Math.random()*1.7);
  }
 }
 let sound=null,noise=null,muted=false;
@@ -4104,7 +4161,7 @@ function updateFootwork(f,o,I){
 }
 const closeFootwork=f=>f.closeReady&&f.onG&&!f.wall&&f.dashT<=0;
 
-const playerFighter=f=>f===P||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
+const playerFighter=f=>(f===P&&!watchBrain)||(f===A&&NET.on)||(inRoyale()&&!f.brBot);
 const freeStride=f=>!closeFootwork(f)&&!f.guard&&f.atk<0&&f.cast<=0&&f.evd<=0;
 function stanceOn(f){
  return (closeFootwork(f)||f.guard||f.atk>=0||f.evd>0)&&striker(f)&&!f.recharging&&
@@ -4388,6 +4445,10 @@ function animateExchange(M,f){
  const stop=stoppedStrike(f),key=stop?.key||action;
  const Q=STR[stop?.id??f.atk],b=M.bones,V=THREE.Vector3;
  const rest=readyPose;
+ const cover=!Q&&f.response.pair?.cover;
+ // Mirror the attacker: their right arm arrives at our left side.
+ const guardSide=cover?-f.response.pair.side:0;
+ let followThrough=0;
  let load=0,hit=0,through=0,phase=0,pose,time=0,prepare=0,coil=0;
  if(Q){
   const u=stop?Q.h:f.chgOk?strikePoseTime(f,Q):clamp(f.atkT/Q.dur,0,1);
@@ -4455,6 +4516,42 @@ function animateExchange(M,f){
    pose[4]+=across*.44;
    pose[0]-=(line.high?.02:.055)*Math.abs(drive);
    pose[5]-=(deflect?.025:.05)*drive
+  }
+  if(cover){
+   // Meet the blow first. Let the shoulder and hip follow in sequence
+   // through the attacker's recovery, then return to the normal guard.
+   followThrough=E3((phase-DEFLECT_START)/(.5-DEFLECT_START))*(1-E3((phase-.52)/.48));
+   const turn=guardSide*(RM?.68:1);
+   switch(cover){
+    case 'redirect':
+     pose[1]-=turn*.15*followThrough;
+     pose[2]-=turn*(.18*hit+.39*followThrough);
+     pose[4]+=turn*.17*followThrough;
+     break;
+    case 'roll':
+     pose[0]-=.083*followThrough;
+     pose[1]+=turn*.36*followThrough;
+     pose[2]+=turn*(.32*hit+.55*followThrough);
+     pose[3]+=.22*followThrough;
+     pose[4]+=turn*(.14*hit+.23*followThrough);
+     pose[5]-=.055*followThrough;
+     break;
+    case 'tuck':
+     pose[1]-=turn*.24*followThrough;
+     pose[2]-=turn*.45*hit;
+     pose[3]+=.19*hit;
+     pose[4]-=turn*.26*hit;
+     pose[5]-=.052*followThrough;
+     break;
+    case 'brace':
+     pose[0]-=.085*followThrough;
+     pose[1]+=.19*hit;
+     pose[2]+=.28*hit;
+     pose[3]+=.24*hit-.18*followThrough;
+     pose[4]*=1-hit;
+     pose[5]-=.087*followThrough;
+     break
+   }
   }
   if(f.response.pair&&recoil){
    // Load the back leg just after the shoulders turn, then push off it.
@@ -4648,6 +4745,9 @@ function animateExchange(M,f){
     leg(Math.max(hit,float),[.05-.47*float,.14+.35*float,-.54*hit],[.5,.52,-.13],[.04,-1,-.28])
    }
    else leg(hit,[-.24,.11,.29],[-.43,.67,.69],[-.42,-.4,.9])
+  }else if(cover==='brace'){
+   // Widen the base around the existing guard slide. No root displacement.
+   leg(followThrough,[s*.245,.105,left?.28:-.34],[s*.38,.55,.59],[s*.38,-.38,1])
   }else if(key==='slip'||key==='lean'){
    ankle.lerp(v(.18*s,.11,s*.31),hit);
    if(!left)pole.lerp(v(-.21,.21,.48),hit)
@@ -4840,8 +4940,32 @@ function animateExchange(M,f){
    case 'fold':
     arm(hit,weighted?[s*.165,left?.75:.88,.29]:[s*.13,left?.91:1.04,.37],[s*.38,.8,-.035]);
     break;
-   case 'catch':case 'check': arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31]);break;
-   case 'brace': arm(hit,[s*.16,1.13,.38],[s*.29,.86,.2]);break;
+   case 'check': arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31]);break;
+   case 'catch':case 'brace':{
+    const near=s===guardSide;
+    if(!cover){
+     // Preserve unpaired reactions, including the raised spell guard.
+     if(key==='brace')arm(hit,[s*.16,1.13,.38],[s*.29,.86,.2]);
+     else arm(hit,[s*.135,1.58,.32],[s*.23,1.26,.31])
+    }else if(cover==='redirect'){
+     if(near)arm(hit,[s*(.065+.35*followThrough),1.52-.12*followThrough,.44-.10*followThrough],
+       [s*(.22+.22*followThrough),1.12,.21]);
+     else arm(hit,[s*.165,1.48,.19],[s*.33,1.13,.05])
+    }else if(cover==='roll'){
+     const low=f.response.pair.key==='hook';
+     if(near)arm(hit,[s*.23,(low?1.28:1.56)-.1*followThrough,.23],
+       [s*.41,low?.86:1.19,.12]);
+     else arm(hit,[-s*.025,1.44-.08*followThrough,.36],[s*.31,1.12,.22])
+    }else if(cover==='tuck'){
+     if(near)arm(hit,[s*.09,1.22,.315],[s*.195,.79,.15]);
+     else arm(hit,[s*.18,1.43,.17],[s*.38,1.06,.05])
+    }else{
+     const level=techniques[f.response.pair.key].height<36?1.31:1.55;
+     arm(hit,[s*.074,level-.095*followThrough,.42-.17*followThrough],
+       [s*.245,level-.36,.27-.14*followThrough])
+    }
+    break
+   }
    case 'parry':
     if(f.response.hold){
      const low=bodyStrike(f.response.hold.key);
@@ -6314,7 +6438,7 @@ function startStruggle(a,b){
  const b0=clamp((pa-pb)/(pa+pb),-.6,.6);
  const arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(36*3),3));
  const arc=new THREE.LineSegments(arcGeo,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,blending:THREE.AdditiveBlending}));arc.frustumCulled=false;scene.add(arc);
- SG={a,b,t:0,dur:1.5,bal:b0*.5,drift:b0,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ch:(a.h+b.h)/2,pSide:a.o===P?1:-1,acc:0,ring:0,
+ SG={a,b,t:0,dur:1.5,bal:b0*.5,drift:b0,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d,cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,ch:(a.h+b.h)/2,pSide:a.o===P?1:-1,acc:0,watchAcc:0,ring:0,
   beams:[mkBeam(VCOL[vkOf(a.sp)]),mkBeam(VCOL[vkOf(b.sp)])],arc,key:reactKey(a,b)};
  a.locked=b.locked=true;
  bigTxt('Clash!','#ffe08a',.9);impact(1.2);
@@ -6325,6 +6449,10 @@ const MASH={easy:3.2,normal:5.6,hard:8};
 function updateStruggle(dt){
  const s=SG;s.t+=dt;s.bal+=s.drift*.45*dt;
  s.acc+=dt*MASH[diff]*(.7+Math.random()*.6);while(s.acc>=1){s.acc--;mash(-s.pSide)}
+ if(watchBrain){
+  s.watchAcc+=dt*MASH[diff]*(.7+Math.random()*.6);
+  while(s.watchAcc>=1){s.watchAcc--;mash(s.pSide)}
+ }
  const off=clamp(s.bal,-1,1)*45,x=s.cx+s.ux*off,y=s.cy+s.uy*off;
  s.a.x=x-s.ux*s.a.r*.9;s.a.y=y-s.uy*s.a.r*.9;s.a.h=s.ch;s.b.x=x+s.ux*s.b.r*.9;s.b.y=y+s.uy*s.b.r*.9;s.b.h=s.ch;
  {const w=new THREE.Vector3(x*K,s.ch*K,y*K);ambientFX(s.key,w);ambientFX(s.key,w)}
@@ -6334,7 +6462,7 @@ function updateStruggle(dt){
  if(Math.abs(s.bal)>=1||s.t>=s.dur){
   const a=s.a,b=s.b;a.locked=b.locked=false;endBeams();SG=null;sgCool=1.6;
   const w=clashOutcome(a,b,s.bal,x,y,s.ch);impact(2);hitstop=.1;
-  bigTxt(w?(w.o===P?'You win the clash!':'Clash lost!'):'Even!',w?(w.o===P?'#4ff0dd':'#ff5c7a'):'#ffffff',1);
+  bigTxt(w?(watchBrain?w.o.name+' wins the clash!':w.o===P?'You win the clash!':'Clash lost!'):'Even!',w?(w.o===P?'#4ff0dd':'#ff5c7a'):'#ffffff',1);
  }
 }
 
@@ -6477,12 +6605,19 @@ function update(dt){
  clock+=introT>0?0:dt;sgCool=Math.max(0,sgCool-dt);
  const free=introT<=0;
  if(free){
-  readMovement(P.ctl);
-  // A buffered parry after guard release must not turn a quick cast into a wall.
-  P.ctl.guard=!!keys.KeyK||(!P.ctl.quick&&P.guardTap>0);
-  P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU;
+  if(!watchBrain){
+   readMovement(P.ctl);
+   // A buffered parry after guard release must not turn a quick cast into a wall.
+   P.ctl.guard=!!keys.KeyK||(!P.ctl.quick&&P.guardTap>0);
+   P.guardTap=Math.max(0,(P.guardTap||0)-dt);P.ctl.altHeld=!!keys.KeyU
+  }
   if(koT<=0&&mode==='arena'&&!NET.on){
-   if(training())drillThink(dt);else if(style==='melee')sparThink(dt);else aiThink(dt)
+   if(training())drillThink(dt);
+   else{
+    const think=style==='melee'?sparThink:aiThink;
+    if(watchBrain)think(dt,P,A,watchBrain);
+    think(dt,A,P,ai)
+   }
   }
   if(multi()){if(lockOn){tgt=pickTarget();if(!tgt)lockOn=false}else tgt=null;if(koT<=0&&mode==='horde'&&owner())for(const f of foes)foeThink(f,dt)}
  }
@@ -6822,7 +6957,12 @@ function meetGuard(M,f,other,o){
   if(r.hold){
    if(!holdingParry(r)||o.response?.hold!==r.hold)return;
    weight=1
-  }else weight=1-E3(age/(parry?.132:pair.follow*.46))
+  }else{
+   // Meet the actual strike before rotating away. Release a moving
+   // cover earlier so the contact solver cannot pin the wrist in place.
+   const fitTime=pair.cover&&pair.cover!=='brace'?.32:.46;
+   weight=1-E3(age/(parry?.132:pair.follow*fitTime))
+  }
  }else{
   const q=STR[o.atk];
   if(!f.guard||f.stun>0||!q||o.hit||o.aimT!==f||o.chgOk&&o.chg&&o.chargeAt==null)return;
@@ -7179,9 +7319,14 @@ function duelHUD(){
    hc.globalAlpha=1
   }
  };
- meter(P,false,'YOU',jade);meter(A,true,NET.on?(NET.host?'P2':'P1'):training()?'PARTNER':'RIVAL',red);
+ meter(P,false,watchBrain?P.name:'YOU',jade);meter(A,true,watchBrain?A.name:NET.on?(NET.host?'P2':'P1'):training()?'PARTNER':'RIVAL',red);
  const seconds=Math.floor(clock),minutes=Math.floor(seconds/60);
  label(minutes+' : '+String(seconds%60).padStart(2,'0'),480,43,24,white,'center','Georgia,serif');
+ if(watchBrain){
+  label((style==='melee'?'SPARRING':'ELEMENTAL')+'  ·  '+diff.toUpperCase(),480,62,10,gold,'center');
+  label(padOn?'OPTIONS   PAUSE':'P   PAUSE',480,512,11,white,'center');
+  hc.restore();return
+ }
  label(lockOn?'LOCKED':'FREE',480,62,10,gold,'center');
  if(SG){hc.restore();return}
  const move=STR[P.atk],input=padOn?['□','△']:['J','U'];
@@ -7285,14 +7430,14 @@ function drawHUD(){
   const pc=EL[(s.pSide===1?s.a:s.b).els[0]].c,ac=EL[(s.pSide===1?s.b:s.a).els[0]].c;
   hc.fillStyle='#140a0b';hc.fillRect(x-4,y-4,w+8,26);hc.fillStyle=pc;hc.fillRect(x,y,w*pv,18);hc.fillStyle=ac;hc.fillRect(x+w*pv,y,w*(1-pv),18);
   hc.fillStyle='#ffffff';hc.fillRect(x+w*pv-3,y-8,6,34);hc.strokeStyle='#fff';hc.lineWidth=2;hc.strokeRect(x-1,y-1,w+2,20);
-  if(Math.floor(performance.now()/120)%2)outText(padOn&&bars.enabled?'Mash □!':'Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
+  if(!watchBrain&&Math.floor(performance.now()/120)%2)outText(padOn&&bars.enabled?'Mash □!':'Mash L!',W/2,y+64,44,'#ffe08a','center',7)}
  }
  fighterOverlay();
  // big text
  if(big&&mode==='arena'){hc.save();hc.globalAlpha=clamp(big.t/big.m*3,0,1);hc.textAlign='center';
   hc.font='italic 42px Georgia,serif';hc.fillStyle='#ffefcf';hc.shadowColor='#081014';hc.shadowBlur=8;hc.fillText(big.s,W/2,H*.29);hc.restore()}
  else if(big){const u=1-big.t/big.m,sc=u<.1?2-u*10:1,al=clamp(big.t/big.m*4,0,1);hc.save();hc.globalAlpha=al;hc.translate(W/2,H*.42);hc.scale(sc,sc);hc.rotate(-.05);outText(big.s,0,0,96,big.c,'center',12);hc.restore()}
- if(bars.enabled&&!SG&&P.hp>0){
+ if(bars.enabled&&!watchBrain&&!SG&&P.hp>0){
   bars.draw(hc,P,padOn,padPrev[7],training(),WCOST)
  }else if(mode!=='arena'){
  // bottom strip
@@ -7418,6 +7563,8 @@ function padPoll(dt){
   if(edge(1)&&state==='menu'&&!document.getElementById('diff').hidden)document.getElementById('modeBack').click();
   else if(edge(0)&&bs.length)(i<0?(ovBody.querySelector('.go')||bs[0]):bs[i]).click();
   if(edge(9)&&state==='pause')pause(false);
+ }else if(watchBrain){
+  if(edge(9))pause(true)
  }else{
   if(edge(6))beginRecharge('L2');
   if(!b[6]&&padPrev[6])releaseRecharge('L2');

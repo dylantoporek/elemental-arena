@@ -44,10 +44,41 @@ function exercise(){
    }
   }
   contact(0,true,true);
-  check(!A.guardSlide&&near(hitstop,on?.110:.084),'parry avoids slide');
+  check(!A.response?.pair?.cover&&!A.guardSlide&&near(hitstop,on?.110:.084),'parry avoids slide');
   signatures.push(JSON.stringify(signature))
  }
  check(signatures[0]===signatures[1],'identical damage, stamina and displacement');
+ // Render blocked strikes on the same clock used by CPU matches. A knee
+ // can be either a light or a heavy, with different defensive poses.
+ for(const [move,heavy,expected] of [
+  ['jab',false,'redirect'],['hook',false,'roll'],['body',false,'tuck'],
+  ['knee',false,'tuck'],['knee',true,'brace'],['cross',true,'brace']
+ ]){
+  setup();drill=1;
+  for(let i=0;i<15;i++){advancePlay(1/60);syncFighters(clock,1/60)}
+  const id=heavy?HEAVY_ID:CHAIN[0];
+  P.cmbStep=heavy?0:1;
+  startStrike(P,id);
+  if(heavy)P.heavyIndex=heavyKeys.indexOf(move);
+  else P.route=[move,'hook','kick'];
+  let reacted=false;
+  for(let n=0;n<42;n++){
+   advancePlay(1/60);syncFighters(clock,1/60);
+   const r=A.response;
+   if(!r?.pair)continue;
+   check(r.pair.cover===expected&&r.pair.key===move,'guard pose '+move);
+   check(A.guard&&!A.pWin&&!A.evd&&!A.stun&&!counterReady(A)&&A.st.blocks===1,
+     'ordinary guard only '+move);
+   check(near(A.sta,100-STR[id].dmg*GUARD_COST)&&A.hp===A.maxHp,'block cost '+move);
+   for(const joint of ['head','handL','handR','footL','footR']){
+    check(jointAt(models.A,joint).toArray().every(Number.isFinite),'finite '+move+' '+joint)
+   }
+   reacted=true
+  }
+  check(reacted&&!A.response&&A.guard,'returns to guard '+move)
+ }
+ contact(4,true);
+ check(A.response?.kind==='open'&&!A.response.pair?.cover,'guard break overrides brace');
  toggle.click();setup();
  for(let i=0;i<8;i++)guardPush(A,0,-1,8);
  check(near(A.guardSlide.y,-18),'simultaneous hits capped');
